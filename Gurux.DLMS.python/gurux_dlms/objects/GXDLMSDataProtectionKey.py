@@ -1,36 +1,33 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http:#www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSDataProtectionKey; obsolete spellings remain compatible."""
+
+from .._api_migration import _canonical_api, _deprecated_property
+
 from .enums.DataProtectionKeyType import DataProtectionKeyType
 from .GXDLMSDataProtectionIdentifiedKey import GXDLMSDataProtectionIdentifiedKey
 from .GXDLMSDataProtectionWrappeddKey import GXDLMSDataProtectionWrappeddKey
@@ -53,45 +50,65 @@ class GXDLMSDataProtectionKey:
         self.__dataProtectionKeyType = DataProtectionKeyType.IDENTIFIED
 
     @property
-    def dataProtectionKeyType(self):
-        """
-        Data protection key type.
-        """
+    @_canonical_api(
+        "dataProtectionKeyType", "data_protection_key_type", "instance", {}, "fget"
+    )
+    def data_protection_key_type(self):
+        """Data protection key type."""
         return self.__dataProtectionKeyType
 
-    @dataProtectionKeyType.setter
-    def dataProtectionKeyType(self, value):
+    @data_protection_key_type.setter
+    @_canonical_api(
+        "dataProtectionKeyType", "data_protection_key_type", "instance", {}, "fset"
+    )
+    def data_protection_key_type(self, value):
+        """Execute the data protection key type operation using the supplied protocol state."""
         self.__dataProtectionKeyType = value
 
+    dataProtectionKeyType = _deprecated_property(
+        data_protection_key_type, "dataProtectionKeyType", "data_protection_key_type"
+    )
+
     @property
-    def identifiedKey(self):
-        """
-        Identified key parameters.
-        """
+    @_canonical_api("identifiedKey", "identified_key", "instance", {}, "fget")
+    def identified_key(self):
+        """Identified key parameters."""
         return self.__identifiedKey
 
-    @identifiedKey.setter
-    def identifiedKey(self, value):
+    @identified_key.setter
+    @_canonical_api("identifiedKey", "identified_key", "instance", {}, "fset")
+    def identified_key(self, value):
+        """Execute the identified key operation using the supplied protocol state."""
         self.__identifiedKey = value
 
+    identifiedKey = _deprecated_property(
+        identified_key, "identifiedKey", "identified_key"
+    )
+
     @property
-    def wrappedKey(self):
-        """
-        Wrapped key parameters.
-        """
+    @_canonical_api("wrappedKey", "wrapped_key", "instance", {}, "fget")
+    def wrapped_key(self):
+        """Wrapped key parameters."""
         return self.__wrappedKey
 
-    @wrappedKey.setter
-    def wrappedKey(self, value):
+    @wrapped_key.setter
+    @_canonical_api("wrappedKey", "wrapped_key", "instance", {}, "fset")
+    def wrapped_key(self, value):
+        """Execute the wrapped key operation using the supplied protocol state."""
         self.__wrappedKey = value
 
+    wrappedKey = _deprecated_property(wrapped_key, "wrappedKey", "wrapped_key")
+
     @property
-    def agreedKey(self):
-        """
-        Agreed key parameters.
-        """
+    @_canonical_api("agreedKey", "agreed_key", "instance", {}, "fget")
+    def agreed_key(self):
+        """Agreed key parameters."""
         return self.__agreedKey
 
-    @agreedKey.setter
-    def agreedKey(self, value):
+    @agreed_key.setter
+    @_canonical_api("agreedKey", "agreed_key", "instance", {}, "fset")
+    def agreed_key(self, value):
+        """Execute the agreed key operation using the supplied protocol state."""
         self.__agreedKey = value
+
+    agreedKey = _deprecated_property(agreed_key, "agreedKey", "agreed_key")

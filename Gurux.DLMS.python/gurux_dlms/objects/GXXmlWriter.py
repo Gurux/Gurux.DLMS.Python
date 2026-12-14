@@ -1,36 +1,38 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXXmlWriter; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
 import xml.etree.cElementTree as ET
 
 # pylint: disable=broad-except,no-name-in-module
@@ -57,76 +59,118 @@ class GXXmlWriter:
         Constructor.
         """
         self.objects = []
-        self.skipDefaults = False
+        self.skip_defaults = False
 
-    def getTarget(self):
+    @_canonical_api("getTarget", "get_target", "instance", {}, "method")
+    def get_target(self):
+        """Return the current target value."""
         return self.objects[len(self.objects) - 1]
 
+    getTarget = _deprecated_method(get_target, "getTarget", "get_target")
+
     # pylint: disable=unused-argument
-    def writeStartElement(
-        self, elementName, attributeName=None, value=None, newLine=True
+    @_canonical_api(
+        "writeStartElement",
+        "write_start_element",
+        "instance",
+        {
+            "elementName": "element_name",
+            "attributeName": "attribute_name",
+            "newLine": "new_line",
+        },
+        "method",
+    )
+    def write_start_element(
+        self, element_name, attribute_name=None, value=None, new_line=True
     ):
+        """Execute the write start element operation using the supplied protocol state."""
         target = None
         if value:
-            target = ET.SubElement(self.getTarget(), elementName)
+            target = ET.SubElement(self.get_target(), element_name)
         else:
-            target = ET.SubElement(self.getTarget(), elementName)
+            target = ET.SubElement(self.get_target(), element_name)
 
-        if attributeName:
-            target.set(attributeName, value)
+        if attribute_name:
+            target.set(attribute_name, value)
         self.objects.append(target)
         return target
 
-    def writeEndElement(self):
+    writeStartElement = _deprecated_method(
+        write_start_element, "writeStartElement", "write_start_element"
+    )
+
+    @_canonical_api("writeEndElement", "write_end_element", "instance", {}, "method")
+    def write_end_element(self):
+        """Execute the write end element operation using the supplied protocol state."""
         self.objects.pop()
 
-    def writeElementString(self, name, value, defaultValue=None):
+    writeEndElement = _deprecated_method(
+        write_end_element, "writeEndElement", "write_end_element"
+    )
+
+    @_canonical_api(
+        "writeElementString",
+        "write_element_string",
+        "instance",
+        {"defaultValue": "default_value"},
+        "method",
+    )
+    def write_element_string(self, name, value, default_value=None):
+        """Execute the write element string operation using the supplied protocol state."""
         if isinstance(value, (GXIntEnum, GXIntFlag)):
             value = int(value)
 
-        if not (value and self.skipDefaults) or value != defaultValue:
+        if not (value and self.skip_defaults) or value != default_value:
             if value is None:
-                ET.SubElement(self.getTarget(), name)
+                ET.SubElement(self.get_target(), name)
             elif isinstance(value, str):
-                ET.SubElement(self.getTarget(), name).text = value
+                ET.SubElement(self.get_target(), name).text = value
             elif isinstance(value, GXDateTime):
-                ET.SubElement(self.getTarget(), name).text = value.toFormatMeterString(
-                    "%m/%d/%Y %H:%M:%S"
-                )
+                ET.SubElement(self.get_target(), name).text = _api_value(
+                    value, "to_format_meter_string", "toFormatMeterString"
+                )("%m/%d/%Y %H:%M:%S")
             elif isinstance(value, bool):
                 if value:
-                    ET.SubElement(self.getTarget(), name).text = "1"
+                    ET.SubElement(self.get_target(), name).text = "1"
                 else:
-                    ET.SubElement(self.getTarget(), name).text = "0"
+                    ET.SubElement(self.get_target(), name).text = "0"
             elif isinstance(value, int):
-                ET.SubElement(self.getTarget(), name).text = str(value)
+                ET.SubElement(self.get_target(), name).text = str(value)
             elif isinstance(value, (bytearray, bytes)):
-                ET.SubElement(self.getTarget(), name).text = GXByteBuffer.hex(value)
+                ET.SubElement(self.get_target(), name).text = GXByteBuffer.hex(value)
             elif isinstance(value, (float)):
-                ET.SubElement(self.getTarget(), name).text = str(value).replace(
+                ET.SubElement(self.get_target(), name).text = str(value).replace(
                     ",", "."
                 )
 
-    def writeArray(self, data):
+    writeElementString = _deprecated_method(
+        write_element_string, "writeElementString", "write_element_string"
+    )
+
+    @_canonical_api("writeArray", "write_array", "instance", {}, "method")
+    def write_array(self, data):
+        """Execute the write array operation using the supplied protocol state."""
         if isinstance(data, (list)):
             arr = data
             for tmp in arr:
                 if isinstance(tmp, bytearray):
-                    self.writeElementObject("Item", tmp)
+                    self.write_element_object("Item", tmp)
                 elif isinstance(tmp, (GXArray,)):
-                    self.writeStartElement(
+                    self.write_start_element(
                         "Item", "Type", str(int(DataType.ARRAY)), True
                     )
-                    self.writeArray(tmp)
-                    self.writeEndElement()
+                    self.write_array(tmp)
+                    self.write_end_element()
                 elif isinstance(tmp, (GXStructure,)):
-                    self.writeStartElement(
+                    self.write_start_element(
                         "Item", "Type", str(int(DataType.STRUCTURE)), True
                     )
-                    self.writeArray(tmp)
-                    self.writeEndElement()
+                    self.write_array(tmp)
+                    self.write_end_element()
                 else:
-                    self.writeElementObject("Item", tmp)
+                    self.write_element_object("Item", tmp)
+
+    writeArray = _deprecated_method(write_array, "writeArray", "write_array")
 
     #
     # Write object value to file.
@@ -137,40 +181,52 @@ class GXXmlWriter:
     # Object value.
     #
     # pylint: disable=too-many-arguments
-    def writeElementObject(self, name, value, dt=DataType.NONE, uiType=DataType.NONE):
+    @_canonical_api(
+        "writeElementObject",
+        "write_element_object",
+        "instance",
+        {"uiType": "ui_type"},
+        "method",
+    )
+    def write_element_object(
+        self, name, value, dt=DataType.NONE, ui_type=DataType.NONE
+    ):
+        """Write object value to file. Object name. Object value."""
         if isinstance(value, (GXIntEnum, GXIntFlag)):
             value = int(value)
 
-        if value or not self.skipDefaults:
+        if value or not self.skip_defaults:
             if value is None:
-                target = self.writeStartElement(name)
-                self.writeEndElement()
+                target = self.write_start_element(name)
+                self.write_end_element()
                 return
             if dt == DataType.OCTET_STRING:
-                if uiType == DataType.STRING:
+                if ui_type == DataType.STRING:
                     value = str(value)
-                elif uiType == DataType.OCTET_STRING:
+                elif ui_type == DataType.OCTET_STRING:
                     value = GXByteBuffer.hex(value)
             elif dt != DataType.NONE and not isinstance(value, (float, GXDateTime)):
-                value = GXDLMSConverter.changeType(value, dt)
+                value = GXDLMSConverter.change_type(value, dt)
 
             if dt == DataType.NONE:
-                dt = _GXCommon.getDLMSDataType(value)
+                dt = _GXCommon.get_dlms_data_type(value)
 
-            target = self.writeStartElement(name, "Type", str(int(dt)), False)
+            target = self.write_start_element(name, "Type", str(int(dt)), False)
             if (
-                uiType != DataType.NONE
-                and uiType != dt
-                and (uiType != DataType.STRING or dt == DataType.OCTET_STRING)
+                ui_type != DataType.NONE
+                and ui_type != dt
+                and (ui_type != DataType.STRING or dt == DataType.OCTET_STRING)
             ):
-                target.set("UIType", str(int(uiType)))
+                target.set("UIType", str(int(ui_type)))
             if dt in (DataType.ARRAY, DataType.STRUCTURE):
-                self.writeArray(value)
+                self.write_array(value)
             else:
                 if isinstance(value, (float)):
                     target.set("UIType", str(int(DataType.FLOAT64)))
                 if isinstance(value, GXDateTime):
-                    target.text = value.toFormatMeterString("%m/%d/%Y %H:%M:%S")
+                    target.text = _api_value(
+                        value, "to_format_meter_string", "toFormatMeterString"
+                    )("%m/%d/%Y %H:%M:%S")
                 elif isinstance(value, (bytearray, bytes)):
                     target.text = GXByteBuffer.hex(value)
                 elif isinstance(value, bool):
@@ -180,4 +236,10 @@ class GXXmlWriter:
                         target.text = "0"
                 else:
                     target.text = str(value)
-            self.writeEndElement()
+            self.write_end_element()
+
+    writeElementObject = _deprecated_method(
+        write_element_object, "writeElementObject", "write_element_object"
+    )
+
+    skip_defaults, skipDefaults = _migrated_attribute("skipDefaults", "skip_defaults")

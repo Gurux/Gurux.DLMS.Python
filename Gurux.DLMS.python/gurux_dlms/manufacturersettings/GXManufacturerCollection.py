@@ -1,37 +1,36 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXManufacturerCollection; obsolete spellings remain compatible."""
+
 from __future__ import print_function
+
+from .._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+
+
 import xml.etree.cElementTree as ET
 import datetime
 import sys
@@ -50,6 +49,7 @@ from .StartProtocolType import StartProtocolType
 from .HDLCAddressType import HDLCAddressType
 from ..enums import Authentication, DataType, ObjectType
 
+
 #
 class GXManufacturerCollection(list):
     #
@@ -59,11 +59,21 @@ class GXManufacturerCollection(list):
     #            Manufacturer id.
     # found manufacturer or null.
     #
-    def findByIdentification(self, id_):
+    """Protocol state and operations for GXManufacturerCollection."""
+
+    @_canonical_api(
+        "findByIdentification", "find_by_identification", "instance", {}, "method"
+    )
+    def find_by_identification(self, id_):
+        """* Find manufacturer settings by manufacturer id. Manufacturer id. found manufacturer or null."""
         for it in self:
             if it.identification == id_:
                 return it
         return None
+
+    findByIdentification = _deprecated_method(
+        find_by_identification, "findByIdentification", "find_by_identification"
+    )
 
     #
     # @param path
@@ -71,13 +81,17 @@ class GXManufacturerCollection(list):
     # Settings directory.
     #
     @classmethod
-    def isFirstRun(cls, path):
+    @_canonical_api("isFirstRun", "is_first_run", "class", {}, "method")
+    def is_first_run(cls, path):
+        """Is this first run. Settings directory."""
         if not os.path.isdir(path):
             os.mkdir(path)
             return True
         if not os.path.isfile(os.path.join(path, "files.xml")):
             return True
         return False
+
+    isFirstRun = _deprecated_method(is_first_run, "isFirstRun", "is_first_run")
 
     #
     # Check if there are any updates available in Gurux www server.
@@ -87,7 +101,9 @@ class GXManufacturerCollection(list):
     # Returns true if there are any updates available.
     #
     @classmethod
-    def isUpdatesAvailable(cls, path):
+    @_canonical_api("isUpdatesAvailable", "is_updates_available", "class", {}, "method")
+    def is_updates_available(cls, path):
+        """Check if there are any updates available in Gurux www server. Settings directory. Returns true if there are any updates available."""
         if sys.version_info < (3, 0):
             return False
         # pylint: disable=broad-except
@@ -97,7 +113,9 @@ class GXManufacturerCollection(list):
             available = dict()
             for it in ET.parse(os.path.join(path, "files.xml")).iter():
                 if it.tag == "File":
-                    available[it.text] = datetime.datetime.strptime(it.attrib["Modified"], "%d-%m-%Y")
+                    available[it.text] = datetime.datetime.strptime(
+                        it.attrib["Modified"], "%d-%m-%Y"
+                    )
 
             path = NamedTemporaryFile()
             path.close()
@@ -112,13 +130,25 @@ class GXManufacturerCollection(list):
             return True
         return False
 
+    isUpdatesAvailable = _deprecated_method(
+        is_updates_available, "isUpdatesAvailable", "is_updates_available"
+    )
+
     @classmethod
-    def updateManufactureSettings(cls, directory):
+    @_canonical_api(
+        "updateManufactureSettings",
+        "update_manufacture_settings",
+        "class",
+        {},
+        "method",
+    )
+    def update_manufacture_settings(cls, directory):
         #
         # Update manufacturer settings from the Gurux www server.
         #
         # directory: Target directory.
         #
+        """Execute the update manufacture settings operation using the supplied protocol state."""
         if sys.version_info >= (3, 0):
             return
         if not os.path.isdir(directory):
@@ -132,19 +162,37 @@ class GXManufacturerCollection(list):
                 path = os.path.join(directory, it.text)
                 urllib.request.urlretrieve("https://www.gurux.fi/obis/" + it.text, path)
 
+    updateManufactureSettings = _deprecated_method(
+        update_manufacture_settings,
+        "updateManufactureSettings",
+        "update_manufacture_settings",
+    )
+
     @classmethod
-    def readManufacturerSettings(cls, manufacturers, path):
+    @_canonical_api(
+        "readManufacturerSettings", "read_manufacturer_settings", "class", {}, "method"
+    )
+    def read_manufacturer_settings(cls, manufacturers, path):
         # pylint: disable=broad-except
+        """Execute the read manufacturer settings operation using the supplied protocol state."""
         manufacturers = []
         files = [f for f in listdir(path) if isfile(join(path, f))]
         if files:
             for it in files:
                 if it.endswith(".obx"):
                     try:
-                        manufacturers.append(GXManufacturerCollection.__parse(os.path.join(path, it)))
+                        manufacturers.append(
+                            GXManufacturerCollection.__parse(os.path.join(path, it))
+                        )
                     except Exception as e:
                         print(e)
                         continue
+
+    readManufacturerSettings = _deprecated_method(
+        read_manufacturer_settings,
+        "readManufacturerSettings",
+        "read_manufacturer_settings",
+    )
 
     #
     # Serialize manufacturer from the xml.
@@ -155,6 +203,7 @@ class GXManufacturerCollection(list):
     #
     @classmethod
     def __parse(cls, file):
+        """Serialize manufacturer from the xml. Input stream. Serialized manufacturer."""
         man = None
         authentication = None
         for it in ET.parse(file).iter():
@@ -162,13 +211,15 @@ class GXManufacturerCollection(list):
                 man = GXManufacturer()
             elif it.tag == "GXObisCode":
                 obisCode = GXObisCode()
-                man.obisCodes.append(obisCode)
+                _api_value(man, "obis_codes", "obisCodes").append(obisCode)
             elif it.tag == "GXAuthentication":
                 authentication = GXAuthentication()
                 man.settings.append(authentication)
             elif it.tag == "GXServerAddress":
                 serveraddress = GXServerAddress()
-                man.serverSettings.append(serveraddress)
+                _api_value(man, "server_settings", "serverSettings").append(
+                    serveraddress
+                )
             elif it.tag == "GXDLMSAttributeSettings":
                 att = GXDLMSAttribute()
                 obisCode.attributes.append(att)
@@ -177,29 +228,41 @@ class GXManufacturerCollection(list):
             elif it.tag == "Name":
                 man.name = it.text
             elif it.tag == "UseLN":
-                man.useLogicalNameReferencing = bool(it.text)
+                _api_slot(
+                    man, "use_logical_name_referencing", "useLogicalNameReferencing"
+                ).value = bool(it.text)
             elif it.tag == "UseIEC47":
-                man.useIEC47 = bool(it.text)
+                _api_slot(man, "use_iec47", "useIEC47").value = bool(it.text)
             elif it.tag == "ClientAddress":
                 if authentication:
-                    authentication.clientAddress = int(it.text)
+                    _api_slot(
+                        authentication, "client_address", "clientAddress"
+                    ).value = int(it.text)
             elif it.tag == "PhysicalAddress":
                 if serveraddress:
-                    serveraddress.physicalAddress = int(it.text)
+                    _api_slot(
+                        serveraddress, "physical_address", "physicalAddress"
+                    ).value = int(it.text)
             elif it.tag == "LogicalAddress":
                 if serveraddress:
-                    serveraddress.logicalAddress = int(it.text)
+                    _api_slot(
+                        serveraddress, "logical_address", "logicalAddress"
+                    ).value = int(it.text)
             elif it.tag == "Formula":
                 if serveraddress:
                     serveraddress.formula = it.text
             elif it.tag == "HDLCAddress":
                 if serveraddress:
-                    serveraddress.HDLCAddress = (HDLCAddressType(int(it.text)))
+                    _api_slot(serveraddress, "hdlc_address", "HDLCAddress").value = (
+                        HDLCAddressType(int(it.text))
+                    )
             elif it.tag == "Selected":
                 #  Old functionality.
                 continue
             elif it.tag == "InactivityMode":
-                man.inactivityMode = InactivityMode[it.text.upper()]
+                _api_slot(man, "inactivity_mode", "inactivityMode").value = (
+                    InactivityMode[it.text.upper()]
+                )
             elif it.tag == "Type":
                 if authentication:
                     str_ = it.text.upper().replace("HIGH", "HIGH_")
@@ -215,28 +278,34 @@ class GXManufacturerCollection(list):
                         att.type_ = DataType[it.text.upper()]
             elif it.tag == "UIType":
                 if it.text == "BinaryCodedDesimal":
-                    att.uiType = DataType.BCD
+                    _api_slot(att, "ui_type", "uiType").value = DataType.BCD
                 elif it.text == "OctetString":
-                    att.uiType = DataType.OCTET_STRING
+                    _api_slot(att, "ui_type", "uiType").value = DataType.OCTET_STRING
                 else:
-                    att.uiType = DataType[it.text.upper()]
+                    _api_slot(att, "ui_type", "uiType").value = DataType[
+                        it.text.upper()
+                    ]
             elif it.tag == "GXAuthentication":
                 authentication = None
             elif it.tag == "LogicalName":
-                obisCode.logicalName = it.text
+                _api_slot(obisCode, "logical_name", "logicalName").value = it.text
             elif it.tag == "Description":
                 obisCode.description = it.text
             elif it.tag == "ObjectType":
-                obisCode.objectType = ObjectType(int(it.text))
+                _api_slot(obisCode, "object_type", "objectType").value = ObjectType(
+                    int(it.text)
+                )
             elif it.tag == "Interface":
                 #  Old way.  ObjectType is used now.
                 continue
             elif it.tag == "Index":
                 att.index = int(it.text)
             elif it.tag == "StartProtocol":
-                man.startProtocol = StartProtocolType[it.text]
+                _api_slot(man, "start_protocol", "startProtocol").value = (
+                    StartProtocolType[it.text]
+                )
             elif it.tag == "WebAddress":
-                man.webAddress = it.text
+                _api_slot(man, "web_address", "webAddress").value = it.text
             elif it.tag == "Info":
                 man.info = it.text
         return man

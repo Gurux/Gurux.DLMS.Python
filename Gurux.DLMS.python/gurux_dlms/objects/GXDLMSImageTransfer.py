@@ -1,36 +1,38 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSImageTransfer; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -57,109 +59,103 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
         sn : Short Name of the object.
         """
         GXDLMSObject.__init__(self, ObjectType.IMAGE_TRANSFER, ln, sn)
-        self.imageBlockSize = 200
-        self.imageTransferredBlocksStatus = ""
-        self.imageFirstNotTransferredBlockNumber = 0
-        self.imageTransferEnabled = True
-        self.imageActivateInfo = []
-        self.imageTransferStatus = ImageTransferStatus.IMAGE_TRANSFER_NOT_INITIATED
-        self.imageSize = 0
-        self.imageData = None
+        self.image_block_size = 200
+        self.image_transferred_blocks_status = ""
+        self.image_first_not_transferred_block_number = 0
+        self.image_transfer_enabled = True
+        self.image_activate_info = []
+        self.image_transfer_status = ImageTransferStatus.IMAGE_TRANSFER_NOT_INITIATED
+        self.image_size = 0
+        self.image_data = None
 
-    def getValues(self):
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
         return [
-            self.logicalName,
-            self.imageBlockSize,
-            self.imageTransferredBlocksStatus,
-            self.imageFirstNotTransferredBlockNumber,
-            self.imageTransferEnabled,
-            self.imageTransferStatus,
-            self.imageActivateInfo,
+            self.logical_name,
+            self.image_block_size,
+            self.image_transferred_blocks_status,
+            self.image_first_not_transferred_block_number,
+            self.image_transfer_enabled,
+            self.image_transfer_status,
+            self.image_activate_info,
         ]
 
-    def getAttributeIndexToRead(self, all_):
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
+
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
         #  LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
         #  ImageBlockSize
-        if all_ or not self.isRead(2):
+        if all_ or not self.is_read(2):
             attributes.append(2)
         #  ImageTransferredBlocksStatus
-        if all_ or not self.isRead(3):
+        if all_ or not self.is_read(3):
             attributes.append(3)
         #  ImageFirstNotTransferredBlockNumber
-        if all_ or not self.isRead(4):
+        if all_ or not self.is_read(4):
             attributes.append(4)
         #  ImageTransferEnabled
-        if all_ or not self.isRead(5):
+        if all_ or not self.is_read(5):
             attributes.append(5)
         #  ImageTransferStatus
-        if all_ or not self.isRead(6):
+        if all_ or not self.is_read(6):
             attributes.append(6)
         #  ImageActivateInfo
-        if all_ or not self.isRead(7):
+        if all_ or not self.is_read(7):
             attributes.append(7)
         return attributes
 
-    def getAttributeCount(self):
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
+
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         return 7
 
-    def getMethodCount(self):
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
+
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         return 4
 
-    def invoke(self, settings, e):
-        #  Image transfer initiate
-        if e.index == 1:
-            self.imageFirstNotTransferredBlockNumber = 0
-            self.imageTransferredBlocksStatus = ""
-            value = e.parameters
-            imageIdentifier = value[0]
-            self.imageSize = value[1]
-            self.imageTransferStatus = ImageTransferStatus.IMAGE_TRANSFER_INITIATED
-            list_ = []
-            list_.append(self.imageActivateInfo)
-            item = None
-            for it in self.imageActivateInfo:
-                if it.identification == imageIdentifier:
-                    item = it
-                    break
-            if item is None:
-                item = GXDLMSImageActivateInfo()
-                list_.append(item)
-            item.size = self.imageSize
-            item.identification = imageIdentifier
-            self.imageActivateInfo = list_
-            cnt = int((self.imageSize / self.imageBlockSize))
-            if self.imageSize % self.imageBlockSize != 0:
-                cnt += 1
-            sb = ""
-            pos = 0
-            while pos < cnt:
-                sb += "0"
-                pos += 1
-            self.imageTransferredBlocksStatus = sb
-            return None
-        if e.index == 2:
-            #  Image block transfer
-            value = e.parameters
-            imageIndex = (value[0]).longValue()
-            tmp = self.imageTransferredBlocksStatus.encode()
-            tmp[int(imageIndex)] = "1"
-            self.imageTransferredBlocksStatus = str(tmp)
-            self.imageFirstNotTransferredBlockNumber = imageIndex + 1
-            self.imageData.put(imageIndex, value[1])
-            self.imageTransferStatus = ImageTransferStatus.IMAGE_TRANSFER_INITIATED
-            return None
-        if e.index == 3:
-            #  Image verify.
-            return None
-        if e.index == 4:
-            return None
-        e.error = ErrorCode.READ_WRITE_DENIED
-        return None
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
 
-    def getNames(self):
+    def configure_storage(self,directory,maximum,verify=None,activate=None):
+        """Use bounded staging storage; verification and activation require application hooks."""
+        from ._image_storage import ImageStorage
+        self._storage=ImageStorage(self,directory,maximum,verify,activate)
+
+    def invoke(self,settings,e):
+        if not hasattr(self,'_storage'):
+            e.error=ErrorCode.READ_WRITE_DENIED
+            return None
+        return self._storage.invoke(e)
+
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
         return (
             _GXLocalizer.gettext("Logical name"),
             _GXLocalizer.gettext("Image block size"),
@@ -170,7 +166,11 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Image activate info"),
         )
 
-    def getMethodNames(self):
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Return display labels in COSEM method-index order."""
         return (
             _GXLocalizer.gettext("Image transfer initiate"),
             _GXLocalizer.gettext("Image block transfer"),
@@ -178,7 +178,13 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Image activate"),
         )
 
-    def getDataType(self, index):
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         if index == 1:
             ret = DataType.OCTET_STRING
         elif index == 2:
@@ -197,181 +203,292 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
             raise ValueError("getDataType failed. Invalid attribute index.")
         return ret
 
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     #
     # Returns value of given attribute.
     #
-    def getValue(self, settings, e):
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
         # pylint: disable=bad-option-value,redefined-variable-type
+        """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            ret = _GXCommon.logicalNameToBytes(self.logicalName)
+            ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
-            ret = self.imageBlockSize
+            ret = self.image_block_size
         elif e.index == 3:
-            ret = self.imageTransferredBlocksStatus
+            ret = self.image_transferred_blocks_status
         elif e.index == 4:
-            ret = self.imageFirstNotTransferredBlockNumber
+            ret = self.image_first_not_transferred_block_number
         elif e.index == 5:
-            ret = self.imageTransferEnabled
+            ret = self.image_transfer_enabled
         elif e.index == 6:
-            ret = self.imageTransferStatus
+            ret = self.image_transfer_status
         elif e.index == 7:
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
             #  Count
-            data.setUInt8(len(self.imageActivateInfo))
-            for it in self.imageActivateInfo:
-                data.setUInt8(DataType.STRUCTURE)
+            _api_value(data, "set_uint8", "setUInt8")(len(self.image_activate_info))
+            for it in self.image_activate_info:
+                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
                 #  Item count.
-                data.setUInt8(int(3))
-                _GXCommon.setData(settings, data, DataType.UINT32, it.size)
-                _GXCommon.setData(
+                _api_value(data, "set_uint8", "setUInt8")(int(3))
+                _GXCommon.set_data(settings, data, DataType.UINT32, it.size)
+                _GXCommon.set_data(
                     settings, data, DataType.OCTET_STRING, it.identification
                 )
-                _GXCommon.setData(settings, data, DataType.OCTET_STRING, it.signature)
+                _GXCommon.set_data(settings, data, DataType.OCTET_STRING, it.signature)
             ret = data
         else:
             ret = None
             e.error = ErrorCode.READ_WRITE_DENIED
         return ret
 
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
+
     #
     # Set value of given attribute.
     #
-    def setValue(self, settings, e):
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
             if e.value is None:
-                self.imageBlockSize = 0
+                self.image_block_size = 0
             else:
-                self.imageBlockSize = e.value
+                self.image_block_size = e.value
         elif e.index == 3:
-            self.imageTransferredBlocksStatus = str(e.value)
+            self.image_transferred_blocks_status = str(e.value)
         elif e.index == 4:
             if e.value is None:
-                self.imageFirstNotTransferredBlockNumber = 0
+                self.image_first_not_transferred_block_number = 0
             else:
-                self.imageFirstNotTransferredBlockNumber = e.value
+                self.image_first_not_transferred_block_number = e.value
         elif e.index == 5:
             if e.value is None:
-                self.imageTransferEnabled = False
+                self.image_transfer_enabled = False
             else:
-                self.imageTransferEnabled = e.value
+                self.image_transfer_enabled = e.value
         elif e.index == 6:
             # pylint: disable=bad-option-value,redefined-variable-type
             if e.value is None:
-                self.imageTransferStatus = (
+                self.image_transfer_status = (
                     ImageTransferStatus.IMAGE_TRANSFER_NOT_INITIATED
                 )
             else:
-                self.imageTransferStatus = e.value
+                self.image_transfer_status = e.value
         elif e.index == 7:
-            self.imageActivateInfo = []
+            self.image_activate_info = []
             if e.value:
                 for it in e.value:
                     item = GXDLMSImageActivateInfo()
                     item.size = it[0]
                     item.identification = it[1]
                     item.signature = it[2]
-                    self.imageActivateInfo.append(item)
+                    self.image_activate_info.append(item)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
-    def imageTransferInitiate(self, client, imageIdentifier, imageSize):
-        if self.imageBlockSize == 0:
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
+    @_canonical_api(
+        "imageTransferInitiate",
+        "image_transfer_initiate",
+        "instance",
+        {"imageIdentifier": "image_identifier", "imageSize": "image_size"},
+        "method",
+    )
+    def image_transfer_initiate(self, client, image_identifier, image_size):
+        """Execute the image transfer initiate operation using the supplied protocol state."""
+        if self.image_block_size == 0:
             raise ValueError("Invalid image block size.")
-        if self.imageBlockSize > client.maxReceivePDUSize:
+        if self.image_block_size > _api_value(
+            client, "max_receive_pdu_size", "maxReceivePDUSize"
+        ):
             raise ValueError("Image block size is bigger than max PDU size.")
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(
-            None, data, DataType.OCTET_STRING, _GXCommon.getBytes(imageIdentifier)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(
+            None, data, DataType.OCTET_STRING, _GXCommon.get_bytes(image_identifier)
         )
-        _GXCommon.setData(None, data, DataType.UINT32, imageSize)
+        _GXCommon.set_data(None, data, DataType.UINT32, image_size)
         return client.method(self, 1, data, DataType.ARRAY)
 
-    def imageBlockTransfer(self, client, imageBlockValue, imageBlockCount):
-        cnt = int(len(imageBlockValue) / self.imageBlockSize)
-        if (len(imageBlockValue) % self.imageBlockSize) != 0:
+    imageTransferInitiate = _deprecated_method(
+        image_transfer_initiate, "imageTransferInitiate", "image_transfer_initiate"
+    )
+
+    @_canonical_api(
+        "imageBlockTransfer",
+        "image_block_transfer",
+        "instance",
+        {
+            "imageBlockValue": "image_block_value",
+            "imageBlockCount": "image_block_count",
+        },
+        "method",
+    )
+    def image_block_transfer(self, client, image_block_value, image_block_count):
+        """Execute the image block transfer operation using the supplied protocol state."""
+        cnt = int(len(image_block_value) / self.image_block_size)
+        if (len(image_block_value) % self.image_block_size) != 0:
             cnt += 1
-        if imageBlockCount:
-            imageBlockCount[0] = cnt
+        if image_block_count:
+            image_block_count[0] = cnt
         packets = []
         pos = 0
         while pos != cnt:
             data = GXByteBuffer()
-            data.setUInt8(DataType.STRUCTURE)
-            data.setUInt8(2)
-            _GXCommon.setData(None, data, DataType.UINT32, pos)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            _api_value(data, "set_uint8", "setUInt8")(2)
+            _GXCommon.set_data(None, data, DataType.UINT32, pos)
             tmp = None
-            len_ = len(imageBlockValue) - ((pos + 1) * self.imageBlockSize)
+            len_ = len(image_block_value) - ((pos + 1) * self.image_block_size)
             #  If last packet
             if len_ < 0:
-                tmp = imageBlockValue[pos * self.imageBlockSize :]
+                tmp = image_block_value[pos * self.image_block_size :]
             else:
-                tmp = imageBlockValue[
-                    pos * self.imageBlockSize : pos * self.imageBlockSize
-                    + self.imageBlockSize
+                tmp = image_block_value[
+                    pos * self.image_block_size : pos * self.image_block_size
+                    + self.image_block_size
                 ]
-            _GXCommon.setData(None, data, DataType.OCTET_STRING, tmp)
+            _GXCommon.set_data(None, data, DataType.OCTET_STRING, tmp)
             packets.append(client.method(self, 2, data, DataType.ARRAY))
             pos += 1
         return packets
 
-    def imageVerify(self, client):
+    imageBlockTransfer = _deprecated_method(
+        image_block_transfer, "imageBlockTransfer", "image_block_transfer"
+    )
+
+    @_canonical_api("imageVerify", "image_verify", "instance", {}, "method")
+    def image_verify(self, client):
+        """Execute the image verify operation using the supplied protocol state."""
         return client.method(self, 3, int(0), DataType.INT8)
 
-    def imageActivate(self, client):
+    imageVerify = _deprecated_method(image_verify, "imageVerify", "image_verify")
+
+    @_canonical_api("imageActivate", "image_activate", "instance", {}, "method")
+    def image_activate(self, client):
+        """Execute the image activate operation using the supplied protocol state."""
         return client.method(self, 4, int(0), DataType.INT8)
 
+    imageActivate = _deprecated_method(
+        image_activate, "imageActivate", "image_activate"
+    )
+
     def load(self, reader):
-        self.imageBlockSize = reader.readElementContentAsInt("ImageBlockSize")
-        self.imageTransferredBlocksStatus = reader.readElementContentAsString(
-            "ImageTransferredBlocksStatus"
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
+        self.image_block_size = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("ImageBlockSize")
+        self.image_transferred_blocks_status = _api_value(
+            reader, "read_element_content_as_string", "readElementContentAsString"
+        )("ImageTransferredBlocksStatus")
+        self.image_first_not_transferred_block_number = _api_value(
+            reader, "read_element_content_as_long", "readElementContentAsLong"
+        )("ImageFirstNotTransferredBlockNumber")
+        self.image_transfer_enabled = (
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("ImageTransferEnabled")
+            != 0
         )
-        self.imageFirstNotTransferredBlockNumber = reader.readElementContentAsLong(
-            "ImageFirstNotTransferredBlockNumber"
-        )
-        self.imageTransferEnabled = (
-            reader.readElementContentAsInt("ImageTransferEnabled") != 0
-        )
-        self.imageTransferStatus = reader.readElementContentAsInt("ImageTransferStatus")
-        self.imageActivateInfo = []
-        if reader.isStartElement("ImageActivateInfo", True):
-            while reader.isStartElement("Item", True):
+        self.image_transfer_status = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("ImageTransferStatus")
+        self.image_activate_info = []
+        if _api_value(reader, "is_start_element", "isStartElement")(
+            "ImageActivateInfo", True
+        ):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
                 it = GXDLMSImageActivateInfo()
-                it.size = reader.readElementContentAsULong("Size")
-                it.identification = GXByteBuffer.hexToBytes(
-                    reader.readElementContentAsString("Identification")
+                it.size = _api_value(
+                    reader,
+                    "read_element_content_as_u_long",
+                    "readElementContentAsULong",
+                )("Size")
+                it.identification = GXByteBuffer.hex_to_bytes(
+                    _api_value(
+                        reader,
+                        "read_element_content_as_string",
+                        "readElementContentAsString",
+                    )("Identification")
                 )
-                it.signature = GXByteBuffer.hexToBytes(
-                    reader.readElementContentAsString("Signature")
+                it.signature = GXByteBuffer.hex_to_bytes(
+                    _api_value(
+                        reader,
+                        "read_element_content_as_string",
+                        "readElementContentAsString",
+                    )("Signature")
                 )
-                self.imageActivateInfo.append(it)
-            reader.readEndElement("ImageActivateInfo")
+                self.image_activate_info.append(it)
+            _api_value(reader, "read_end_element", "readEndElement")(
+                "ImageActivateInfo"
+            )
 
     def save(self, writer):
-        writer.writeElementString("ImageBlockSize", self.imageBlockSize)
-        writer.writeElementString(
-            "ImageTransferredBlocksStatus", self.imageTransferredBlocksStatus
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "ImageBlockSize", self.image_block_size
         )
-        writer.writeElementString(
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "ImageTransferredBlocksStatus", self.image_transferred_blocks_status
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
             "ImageFirstNotTransferredBlockNumber",
-            self.imageFirstNotTransferredBlockNumber,
+            self.image_first_not_transferred_block_number,
         )
-        writer.writeElementString("ImageTransferEnabled", self.imageTransferEnabled)
-        writer.writeElementString("ImageTransferStatus", int(self.imageTransferStatus))
-        writer.writeStartElement("ImageActivateInfo")
-        if self.imageActivateInfo:
-            for it in self.imageActivateInfo:
-                writer.writeStartElement("Item")
-                writer.writeElementString("Size", it.size)
-                writer.writeElementString(
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "ImageTransferEnabled", self.image_transfer_enabled
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "ImageTransferStatus", int(self.image_transfer_status)
+        )
+        _api_value(writer, "write_start_element", "writeStartElement")(
+            "ImageActivateInfo"
+        )
+        if self.image_activate_info:
+            for it in self.image_activate_info:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Size", it.size
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
                     "Identification", GXByteBuffer.hex(it.identification, False)
                 )
-                writer.writeElementString(
+                _api_value(writer, "write_element_string", "writeElementString")(
                     "Signature", GXByteBuffer.hex(it.signature, False)
                 )
-                writer.writeEndElement()
-        writer.writeEndElement()
+                _api_value(writer, "write_end_element", "writeEndElement")()
+        _api_value(writer, "write_end_element", "writeEndElement")()
+
+    image_activate_info, imageActivateInfo = _migrated_attribute(
+        "imageActivateInfo", "image_activate_info"
+    )
+    image_block_size, imageBlockSize = _migrated_attribute(
+        "imageBlockSize", "image_block_size"
+    )
+    image_data, imageData = _migrated_attribute("imageData", "image_data")
+    image_first_not_transferred_block_number, imageFirstNotTransferredBlockNumber = (
+        _migrated_attribute(
+            "imageFirstNotTransferredBlockNumber",
+            "image_first_not_transferred_block_number",
+        )
+    )
+    image_size, imageSize = _migrated_attribute("imageSize", "image_size")
+    image_transfer_enabled, imageTransferEnabled = _migrated_attribute(
+        "imageTransferEnabled", "image_transfer_enabled"
+    )
+    image_transfer_status, imageTransferStatus = _migrated_attribute(
+        "imageTransferStatus", "image_transfer_status"
+    )
+    image_transferred_blocks_status, imageTransferredBlocksStatus = _migrated_attribute(
+        "imageTransferredBlocksStatus", "image_transferred_blocks_status"
+    )
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

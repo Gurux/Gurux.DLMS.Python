@@ -1,37 +1,40 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http:#www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
-import random
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+
+"""Public protocol APIs for GXEcdsa; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _keyword_aliases,
+)
+
+import os
 import hashlib
 from ..GXByteBuffer import GXByteBuffer
 from .enums.Ecc import Ecc
@@ -82,7 +85,12 @@ class GXEcdsa:
             Returns:
                 Random number as byte array.
         """
-        return random.randbytes(cls.__schemeSize(scheme))
+        size = cls.__schemeSize(scheme)
+        order = GXCurve(scheme).n
+        while True:
+            value = os.urandom(size)
+            if 0 < int.from_bytes(value, "big") < order:
+                return value
 
     def sign(self, data):
         """
@@ -98,7 +106,7 @@ class GXEcdsa:
             raise ValueError("Invalid private key.")
         if self.__privateKey.scheme == Ecc.P256:
             h = hashlib.sha256()
-        elif self.__privateKey.scheme == Ecc.P256:
+        elif self.__privateKey.scheme == Ecc.P384:
             h = hashlib.sha384()
         else:
             raise ValueError("Invalid private key scheme.")
@@ -107,9 +115,13 @@ class GXEcdsa:
         k = int.from_bytes(
             self.__getRandomNumber(self.__privateKey.scheme), byteorder="big"
         )
-        pk = int.from_bytes(self.__privateKey.rawValue, byteorder="big")
+        pk = int.from_bytes(
+            _api_value(self.__privateKey, "raw_value", "rawValue"), byteorder="big"
+        )
+        if not 0 < pk < self.__curve.n:
+            raise ValueError("Invalid private key scalar.")
         R = GXEccPoint(0, 0)
-        _GXShamirs.pointMulti(self.__curve, R, self.__curve.g, k)
+        _GXShamirs.point_multi(self.__curve, R, self.__curve.g, k)
         r = int(R.x)
         r %= self.__curve.n
         # s = (k ^ -1 * (e + d * r)) mod n
@@ -124,47 +136,62 @@ class GXEcdsa:
         signature.extend(bytearray(s.to_bytes(size, byteorder="big")))
         return bytes(signature)
 
-    def generateSecret(self, publicKey):
-        """
-        Generate shared secret from public and private key.
+    @_canonical_api(
+        "generateSecret",
+        "generate_secret",
+        "instance",
+        {"publicKey": "public_key"},
+        "method",
+    )
+    def generate_secret(self, public_key):
+        """Generate shared secret from public and private key.
 
         Parameters:
-            publicKey: Public key.
+            public_key: Public key.
 
         Returns:
-            Generated secret.
-        """
+            Generated secret."""
         if self.__privateKey is None:
             raise ValueError("Invalid private key.")
-        if self.__privateKey.scheme != publicKey.scheme:
+        if self.__privateKey.scheme != public_key.scheme:
             raise ValueError("Private key scheme is different than public key.")
-        pk = int(self.__privateKey.rawValue)
+        self.validate(public_key)
+        pk = int.from_bytes(self.__privateKey.raw_value, "big")
+        if not 0 < pk < self.__curve.n:
+            raise ValueError("Invalid private key scalar.")
         bb = GXByteBuffer()
-        bb.set(publicKey.rawValue)
+        bb.set(_api_value(public_key, "raw_value", "rawValue"))
         size = self.__schemeSize(self.__privateKey.scheme)
-        x = int(bb.subArray(1, size))
-        y = int(bb.subArray(1 + size, size))
+        x = int.from_bytes(bb.sub_array(1, size), "big")
+        y = int.from_bytes(bb.sub_array(1 + size, size), "big")
         p = GXEccPoint(x, y)
         curve = GXCurve(self.__privateKey.scheme)
         ret = GXEccPoint()
-        _GXShamirs.pointMulti(curve, ret, p, pk)
-        return ret.x.toArray
+        _GXShamirs.point_multi(curve, ret, p, pk)
+        return ret.x.to_bytes(size, "big")
+
+    generateSecret = _deprecated_method(
+        generate_secret, "generateSecret", "generate_secret"
+    )
 
     # pylint: disable=import-outside-toplevel
     @classmethod
-    def generateKeyPair(cls, scheme):
-        """
-        Generate public and private key pair.
+    @_canonical_api("generateKeyPair", "generate_key_pair", "class", {}, "method")
+    def generate_key_pair(cls, scheme):
+        """Generate public and private key pair.
 
         Returns:
-            Generated public and private keys.
-        """
+            Generated public and private keys."""
         from .GXPrivateKey import GXPrivateKey
 
         raw = cls.__getRandomNumber(scheme)
-        pk = GXPrivateKey.fromRawBytes(raw)
-        pub = pk.getPublicKey()
+        pk = GXPrivateKey.from_raw_bytes(raw)
+        pub = _api_value(pk, "get_public_key", "getPublicKey")()
         return (pub, pk)
+
+    generateKeyPair = _deprecated_method(
+        generate_key_pair, "generateKeyPair", "generate_key_pair"
+    )
 
     def verify(self, signature, data):
         """
@@ -180,19 +207,27 @@ class GXEcdsa:
         if self.__publicKey is None:
             if self.__privateKey is None:
                 raise ValueError("Invalid private key.")
-            self.__publicKey = self.__privateKey.getPublicKey()
+            self.__publicKey = _api_value(
+                self.__privateKey, "get_public_key", "getPublicKey"
+            )()
+
+        self.validate(self.__publicKey)
 
         if self.__publicKey.scheme == Ecc.P256:
             h = hashlib.sha256()
-        elif self.__publicKey.scheme == Ecc.P256:
+        elif self.__publicKey.scheme == Ecc.P384:
             h = hashlib.sha384()
         else:
             raise ValueError("Invalid private key scheme.")
         h.update(data)
         msg = int.from_bytes(h.digest(), byteorder="big")
         size = self.__schemeSize(self.__publicKey.scheme)
+        if len(signature) != 2 * size:
+            return False
         sigR = int.from_bytes(signature[0:size], byteorder="big")
         sigS = int.from_bytes(signature[size:], byteorder="big")
+        if not (0 < sigR < self.__curve.n and 0 < sigS < self.__curve.n):
+            return False
         w = pow(sigS, -1, self.__curve.n)
         u1 = msg
         u1 *= w
@@ -206,16 +241,25 @@ class GXEcdsa:
         return tmp.x == sigR
 
     @classmethod
-    def validate(cls, publicKey):
-        """
-        Check that this is correct public key.
-        """
-        if publicKey is None:
+    @_keyword_aliases({"publicKey": "public_key"})
+    def validate(cls, public_key):
+        """Reject noncanonical encodings and points outside the selected curve."""
+        if public_key is None:
             raise ValueError("Invalid public key.")
-        size = cls.__schemeSize(publicKey.scheme)
-        x = int.from_bytes(publicKey.rawValue[1 : 1 + size], byteorder="big")
-        y = int.from_bytes(publicKey.rawValue[1 + size :], byteorder="big")
-        curve = GXCurve(publicKey.scheme)
+        size = cls.__schemeSize(public_key.scheme)
+        raw = _api_value(public_key, "raw_value", "rawValue")
+        if len(raw) != 1 + 2 * size or raw[0] != 4:
+            raise ValueError("Invalid uncompressed public key encoding.")
+        x = int.from_bytes(
+            _api_value(public_key, "raw_value", "rawValue")[1 : 1 + size],
+            byteorder="big",
+        )
+        y = int.from_bytes(
+            _api_value(public_key, "raw_value", "rawValue")[1 + size :], byteorder="big"
+        )
+        curve = GXCurve(public_key.scheme)
+        if not (0 <= x < curve.p and 0 <= y < curve.p):
+            raise ValueError("Public key coordinates are outside the field.")
         y *= y
         y %= curve.p
         tmpX = x
@@ -241,6 +285,8 @@ class GXEcdsa:
         from .GXPrivateKey import GXPrivateKey
         from .GXPublicKey import GXPublicKey
 
+        self.__privateKey = None
+        self.__publicKey = None
         if isinstance(value, GXPrivateKey):
             self.__privateKey = value
             self.__curve = GXCurve(value.scheme)

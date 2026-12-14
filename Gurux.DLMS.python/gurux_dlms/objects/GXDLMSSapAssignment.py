@@ -1,36 +1,38 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSSapAssignment; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -38,6 +40,7 @@ from ..internal._GXCommon import _GXCommon
 from ..GXByteBuffer import GXByteBuffer
 from ..enums import ObjectType, DataType
 from ..internal._GXLocalizer import _GXLocalizer
+
 
 # pylint: disable=too-many-instance-attributes
 class GXDLMSSapAssignment(GXDLMSObject, IGXDLMSBase):
@@ -54,130 +57,217 @@ class GXDLMSSapAssignment(GXDLMSObject, IGXDLMSBase):
         sn : Short Name of the object.
         """
         super(GXDLMSSapAssignment, self).__init__(ObjectType.SAP_ASSIGNMENT, ln, sn)
-        self.sapAssignmentList = []
+        self.sap_assignment_list = []
 
-    def getValues(self):
-        return [self.logicalName, self.sapAssignmentList]
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
+        return [self.logical_name, self.sap_assignment_list]
 
-    def addSap(self, client, id_, name):
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
+
+    @_canonical_api("addSap", "add_sap", "instance", {}, "method")
+    def add_sap(self, client, id_, name):
         """Add new SAP item."""
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
         # Add structure size.
-        data.setUInt8(2)
-        _GXCommon.setData(client.settings, data, DataType.UINT16, id_)
-        _GXCommon.setData(client.settings, data, DataType.OCTET_STRING, name.encode())
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(client.settings, data, DataType.UINT16, id_)
+        _GXCommon.set_data(client.settings, data, DataType.OCTET_STRING, name.encode())
         return client.method(self, 1, data.array(), DataType.STRUCTURE)
 
-    def removeSap(self, client, name):
+    addSap = _deprecated_method(add_sap, "addSap", "add_sap")
+
+    @_canonical_api("removeSap", "remove_sap", "instance", {}, "method")
+    def remove_sap(self, client, name):
         """Remove SAP item."""
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
         # Add structure size.
-        data.setUInt8(2)
-        _GXCommon.setData(client.settings, data, DataType.UINT16, 0)
-        _GXCommon.setData(client.settings, data, DataType.OCTET_STRING, name.encode())
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(client.settings, data, DataType.UINT16, 0)
+        _GXCommon.set_data(client.settings, data, DataType.OCTET_STRING, name.encode())
         return client.method(self, 1, data.array(), DataType.STRUCTURE)
+
+    removeSap = _deprecated_method(remove_sap, "removeSap", "remove_sap")
 
     #
     # Returns collection of attributes to read.  If attribute is static and
     # already read or device is returned HW error it is not returned.
     #
-    def getAttributeIndexToRead(self, all_):
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
         #  LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
         #  SapAssignmentList
-        if all_ or not self.isRead(2):
+        if all_ or not self.is_read(2):
             attributes.append(2)
         return attributes
+
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
 
     #
     # Returns amount of attributes.
     #
-    def getAttributeCount(self):
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         return 2
+
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
 
     #
     # Returns amount of methods.
     #
-    def getMethodCount(self):
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         return 1
 
-    def getNames(self):
-        return (_GXLocalizer.gettext("Logical name"),\
-            _GXLocalizer.gettext("Sap assignment list"))
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
 
-    def getMethodNames(self):
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
+        return (
+            _GXLocalizer.gettext("Logical name"),
+            _GXLocalizer.gettext("Sap assignment list"),
+        )
+
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Return display labels in COSEM method-index order."""
         return (_GXLocalizer.gettext("Connect logical device"),)
 
-    def getDataType(self, index):
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         if index == 1:
             return DataType.OCTET_STRING
         if index == 2:
             return DataType.ARRAY
         raise ValueError("getDataType failed. Invalid attribute index.")
 
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     #
     # Returns value of given attribute.
     #
-    def getValue(self, settings, e):
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
+        """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            return _GXCommon.logicalNameToBytes(self.logicalName)
+            return _GXCommon.logical_name_to_bytes(self.logical_name)
         if e.index == 2:
-            cnt = len(self.sapAssignmentList)
+            cnt = len(self.sap_assignment_list)
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
             #  Add count
-            _GXCommon.setObjectCount(cnt, data)
+            _GXCommon.set_object_count(cnt, data)
             if cnt != 0:
-                for k, v in self.sapAssignmentList:
-                    data.setUInt8(DataType.STRUCTURE)
-                    data.setUInt8(2)
+                for k, v in self.sap_assignment_list:
+                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                    _api_value(data, "set_uint8", "setUInt8")(2)
                     #  Count
-                    _GXCommon.setData(settings, data, DataType.UINT16, k)
-                    _GXCommon.setData(
-                        settings, data, DataType.OCTET_STRING, _GXCommon.getBytes(v)
+                    _GXCommon.set_data(settings, data, DataType.UINT16, k)
+                    _GXCommon.set_data(
+                        settings, data, DataType.OCTET_STRING, _GXCommon.get_bytes(v)
                     )
             return data
         e.error = ErrorCode.READ_WRITE_DENIED
         return None
 
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
+
     #
     # Set value of given attribute.
     #
-    def setValue(self, settings, e):
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
-            self.sapAssignmentList = []
+            self.sap_assignment_list = []
             if e.value:
                 for item in e.value:
                     str_ = None
                     if isinstance(item[1], bytearray):
-                        str_ = _GXCommon.changeType(settings, item[1], DataType.STRING)
+                        str_ = _GXCommon.change_type(settings, item[1], DataType.STRING)
                     else:
                         str_ = str(item[1])
-                    self.sapAssignmentList.append((item[0], str_))
+                    self.sap_assignment_list.append((item[0], str_))
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     def load(self, reader):
-        self.sapAssignmentList = []
-        if reader.isStartElement("SapAssignmentList", True):
-            while reader.isStartElement("Item", True):
-                sap = reader.readElementContentAsInt("SAP")
-                ldn = reader.readElementContentAsString("LDN")
-                self.sapAssignmentList.append((sap, ldn))
-            reader.readEndElement("SapAssignmentList")
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
+        self.sap_assignment_list = []
+        if _api_value(reader, "is_start_element", "isStartElement")(
+            "SapAssignmentList", True
+        ):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
+                sap = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("SAP")
+                ldn = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("LDN")
+                self.sap_assignment_list.append((sap, ldn))
+            _api_value(reader, "read_end_element", "readEndElement")(
+                "SapAssignmentList"
+            )
 
     def save(self, writer):
-        if self.sapAssignmentList:
-            writer.writeStartElement("SapAssignmentList")
-            for k, v in self.sapAssignmentList:
-                writer.writeStartElement("Item")
-                writer.writeElementString("SAP", k)
-                writer.writeElementString("LDN", v)
-                writer.writeEndElement()
-            writer.writeEndElement()
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        if self.sap_assignment_list:
+            _api_value(writer, "write_start_element", "writeStartElement")(
+                "SapAssignmentList"
+            )
+            for k, v in self.sap_assignment_list:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "SAP", k
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "LDN", v
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+            _api_value(writer, "write_end_element", "writeEndElement")()
+
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
+    sap_assignment_list, sapAssignmentList = _migrated_attribute(
+        "sapAssignmentList", "sap_assignment_list"
+    )

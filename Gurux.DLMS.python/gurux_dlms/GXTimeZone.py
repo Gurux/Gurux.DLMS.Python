@@ -64,3 +64,6 @@ class GXTimeZone(datetime.tzinfo):
 
     def tzname(self, dt):
         return self._name
+
+    def __reduce__(self):
+        return (type(self), (int(self._offset.total_seconds() // 60),))

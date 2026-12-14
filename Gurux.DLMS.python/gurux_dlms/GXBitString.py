@@ -1,44 +1,40 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
-#
-#  --------------------------------------------------------------------------
-#
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXBitString; obsolete spellings remain compatible."""
+
+from ._api_migration import _canonical_api, _deprecated_method, _deprecated_property
 
 
 class GXBitString:
     # pylint: disable=import-outside-toplevel
+    """Protocol state and operations for GXBitString."""
+
     def __init__(self, value=None, pad_count=None):
+        """Initialize independent protocol state using the supplied configuration."""
         from .internal._GXCommon import _GXCommon
 
         self.__padBits = 0
@@ -72,38 +68,50 @@ class GXBitString:
             length = (pad_count // 8) + (1 if self.pad_bits else 0)
             self.value = bytearray()
             for _ in range(length):
-                self.value.append(_GXCommon.swapBits(value & 0xFF))
+                self.value.append(_GXCommon.swap_bits(value & 0xFF))
                 value >>= 8
 
     @property
-    def padBits(self):
+    @_canonical_api("padBits", "pad_bits_legacy", "instance", {}, "fget")
+    def pad_bits_legacy(self):
         """Number of extra bits at the end of the string."""
         return self.__padBits
+
+    padBits = _deprecated_property(pad_bits_legacy, "padBits", "pad_bits_legacy")
 
     @property
     def length(self):
         return 0 if not self.value else (8 * len(self.value)) - self.pad_bits
 
     def __str__(self):
-        return self.toString(False)
+        """Return the existing textual representation of this protocol value."""
+        return self.to_string(False)
 
     # pylint: disable=import-outside-toplevel
-    def toString(self, show_bits=False):
+    @_canonical_api("toString", "to_string", "instance", {}, "method")
+    def to_string(self, show_bits=False):
+        """Execute the to string operation using the supplied protocol state."""
         from .internal._GXCommon import _GXCommon
 
         if not self.value:
             return ""
-        bits = "".join(_GXCommon.toBitString(byte, 8) for byte in self.value)
+        bits = "".join(_GXCommon.to_bit_string(byte, 8) for byte in self.value)
         bits = bits[: len(bits) - self.pad_bits]
 
         return f"{len(bits)} bit {bits}" if show_bits else bits
 
-    def toInteger(self):
+    toString = _deprecated_method(to_string, "toString", "to_string")
+
+    @_canonical_api("toInteger", "to_integer", "instance", {}, "method")
+    def to_integer(self):
+        """Execute the to integer operation using the supplied protocol state."""
         from .internal._GXCommon import _GXCommon
 
         result = 0
         pos = 0
         for byte in self.value:
-            result |= _GXCommon.swapBits(byte) << pos
+            result |= _GXCommon.swap_bits(byte) << pos
             pos += 8
         return result
+
+    toInteger = _deprecated_method(to_integer, "toInteger", "to_integer")

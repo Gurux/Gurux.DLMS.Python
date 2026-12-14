@@ -1,54 +1,79 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXAuthenticationMechanismName; obsolete spellings remain compatible."""
+
+from .._api_migration import _migrated_attribute
+
 from ..enums import Authentication
 
+
 ###Python 2 requires this
-#pylint: disable=bad-option-value,old-style-class
+# pylint: disable=bad-option-value,old-style-class
 class GXAuthenticationMechanismName:
     # pylint: disable=too-many-instance-attributes,too-few-public-methods
 
+    """Protocol state and operations for GXAuthenticationMechanismName."""
+
     def __init__(self):
         # Constructor.
-        self.mechanismId = Authentication.NONE
-        self.jointIsoCtt = 2
+        """Initialize independent protocol state using the supplied configuration."""
+        self.mechanism_id = Authentication.NONE
+        self.joint_iso_ctt = 2
         self.country = 16
-        self.countryName = 756
-        self.identifiedOrganization = 5
-        self.dlmsUA = 8
-        self.authenticationMechanismName = 2
+        self.country_name = 756
+        self.identified_organization = 5
+        self.dlms_ua = 8
+        self.authentication_mechanism_name = 2
 
     def __str__(self):
-        return str(self.jointIsoCtt) + " " + str(self.country) + " " + str(self.countryName) + " " + \
-            str(self.identifiedOrganization) + " " + str(self.dlmsUA) + " " + \
-            str(self.authenticationMechanismName) + " " + str(self.mechanismId)
+        """Return the existing textual representation of this protocol value."""
+        return (
+            str(self.joint_iso_ctt)
+            + " "
+            + str(self.country)
+            + " "
+            + str(self.country_name)
+            + " "
+            + str(self.identified_organization)
+            + " "
+            + str(self.dlms_ua)
+            + " "
+            + str(self.authentication_mechanism_name)
+            + " "
+            + str(self.mechanism_id)
+        )
+
+    authentication_mechanism_name, authenticationMechanismName = _migrated_attribute(
+        "authenticationMechanismName", "authentication_mechanism_name"
+    )
+    country_name, countryName = _migrated_attribute("countryName", "country_name")
+    dlms_ua, dlmsUA = _migrated_attribute("dlmsUA", "dlms_ua")
+    identified_organization, identifiedOrganization = _migrated_attribute(
+        "identifiedOrganization", "identified_organization"
+    )
+    joint_iso_ctt, jointIsoCtt = _migrated_attribute("jointIsoCtt", "joint_iso_ctt")
+    mechanism_id, mechanismId = _migrated_attribute("mechanismId", "mechanism_id")

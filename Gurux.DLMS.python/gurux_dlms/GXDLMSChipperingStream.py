@@ -1,39 +1,45 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+
+"""Public protocol APIs for GXDLMSChipperingStream; obsolete spellings remain compatible."""
+
 from __future__ import print_function
+
+from ._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _keyword_aliases,
+    _migrated_attribute,
+)
+
 from .GXByteBuffer import GXByteBuffer
 from .enums.Security import Security
+
 
 # pylint: disable=too-many-public-methods,too-many-instance-attributes,too-many-arguments
 class GXDLMSChipperingStream:
@@ -47,176 +53,1081 @@ class GXDLMSChipperingStream:
     TAG_SIZE = 0x10
     IV = [0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6]
 
-     #schedule Vector (powers of x).
-    R_CON = (0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80,\
-        0x1b, 0x36, 0x6c, 0xd8, 0xab, 0x4d, 0x9a, 0x2f, 0x5e, 0xbc,\
-        0x63, 0xc6, 0x97, 0x35, 0x6a, 0xd4, 0xb3, 0x7d, 0xfa, 0xef,\
-        0xc5, 0x91)
+    # schedule Vector (powers of x).
+    R_CON = (
+        0x01,
+        0x02,
+        0x04,
+        0x08,
+        0x10,
+        0x20,
+        0x40,
+        0x80,
+        0x1B,
+        0x36,
+        0x6C,
+        0xD8,
+        0xAB,
+        0x4D,
+        0x9A,
+        0x2F,
+        0x5E,
+        0xBC,
+        0x63,
+        0xC6,
+        0x97,
+        0x35,
+        0x6A,
+        0xD4,
+        0xB3,
+        0x7D,
+        0xFA,
+        0xEF,
+        0xC5,
+        0x91,
+    )
 
-    #S box
-    S_BOX = (0x63, 0x7C, 0x77, 0x7B, 0xF2, 0x6B, 0x6F, 0xC5,\
-        0x30, 0x01, 0x67, 0x2B, 0xFE, 0xD7, 0xAB, 0x76, 0xCA, 0x82,\
-        0xC9, 0x7D, 0xFA, 0x59, 0x47, 0xF0, 0xAD, 0xD4, 0xA2, 0xAF,\
-        0x9C, 0xA4, 0x72, 0xC0, 0xB7, 0xFD, 0x93, 0x26, 0x36, 0x3F,\
-        0xF7, 0xCC, 0x34, 0xA5, 0xE5, 0xF1, 0x71, 0xD8, 0x31, 0x15,\
-        0x04, 0xC7, 0x23, 0xC3, 0x18, 0x96, 0x05, 0x9A, 0x07, 0x12,\
-        0x80, 0xE2, 0xEB, 0x27, 0xB2, 0x75, 0x09, 0x83, 0x2C, 0x1A,\
-        0x1B, 0x6E, 0x5A, 0xA0, 0x52, 0x3B, 0xD6, 0xB3, 0x29, 0xE3,\
-        0x2F, 0x84, 0x53, 0xD1, 0x00, 0xED, 0x20, 0xFC, 0xB1, 0x5B,\
-        0x6A, 0xCB, 0xBE, 0x39, 0x4A, 0x4C, 0x58, 0xCF, 0xD0, 0xEF,\
-        0xAA, 0xFB, 0x43, 0x4D, 0x33, 0x85, 0x45, 0xF9, 0x02, 0x7F,\
-        0x50, 0x3C, 0x9F, 0xA8, 0x51, 0xA3, 0x40, 0x8F, 0x92, 0x9D,\
-        0x38, 0xF5, 0xBC, 0xB6, 0xDA, 0x21, 0x10, 0xFF, 0xF3, 0xD2,\
-        0xCD, 0x0C, 0x13, 0xEC, 0x5F, 0x97, 0x44, 0x17, 0xC4, 0xA7,\
-        0x7E, 0x3D, 0x64, 0x5D, 0x19, 0x73, 0x60, 0x81, 0x4F, 0xDC,\
-        0x22, 0x2A, 0x90, 0x88, 0x46, 0xEE, 0xB8, 0x14, 0xDE, 0x5E,\
-        0x0B, 0xDB, 0xE0, 0x32, 0x3A, 0x0A, 0x49, 0x06, 0x24, 0x5C,\
-        0xC2, 0xD3, 0xAC, 0x62, 0x91, 0x95, 0xE4, 0x79, 0xE7, 0xC8,\
-        0x37, 0x6D, 0x8D, 0xD5, 0x4E, 0xA9, 0x6C, 0x56, 0xF4, 0xEA,\
-        0x65, 0x7A, 0xAE, 0x08, 0xBA, 0x78, 0x25, 0x2E, 0x1C, 0xA6,\
-        0xB4, 0xC6, 0xE8, 0xDD, 0x74, 0x1F, 0x4B, 0xBD, 0x8B, 0x8A,\
-        0x70, 0x3E, 0xB5, 0x66, 0x48, 0x03, 0xF6, 0x0E, 0x61, 0x35,\
-        0x57, 0xB9, 0x86, 0xC1, 0x1D, 0x9E, 0xE1, 0xF8, 0x98, 0x11,\
-        0x69, 0xD9, 0x8E, 0x94, 0x9B, 0x1E, 0x87, 0xE9, 0xCE, 0x55,\
-        0x28, 0xDF, 0x8C, 0xA1, 0x89, 0x0D, 0xBF, 0xE6, 0x42, 0x68,\
-        0x41, 0x99, 0x2D, 0x0F, 0xB0, 0x54, 0xBB, 0x16)
+    # S box
+    S_BOX = (
+        0x63,
+        0x7C,
+        0x77,
+        0x7B,
+        0xF2,
+        0x6B,
+        0x6F,
+        0xC5,
+        0x30,
+        0x01,
+        0x67,
+        0x2B,
+        0xFE,
+        0xD7,
+        0xAB,
+        0x76,
+        0xCA,
+        0x82,
+        0xC9,
+        0x7D,
+        0xFA,
+        0x59,
+        0x47,
+        0xF0,
+        0xAD,
+        0xD4,
+        0xA2,
+        0xAF,
+        0x9C,
+        0xA4,
+        0x72,
+        0xC0,
+        0xB7,
+        0xFD,
+        0x93,
+        0x26,
+        0x36,
+        0x3F,
+        0xF7,
+        0xCC,
+        0x34,
+        0xA5,
+        0xE5,
+        0xF1,
+        0x71,
+        0xD8,
+        0x31,
+        0x15,
+        0x04,
+        0xC7,
+        0x23,
+        0xC3,
+        0x18,
+        0x96,
+        0x05,
+        0x9A,
+        0x07,
+        0x12,
+        0x80,
+        0xE2,
+        0xEB,
+        0x27,
+        0xB2,
+        0x75,
+        0x09,
+        0x83,
+        0x2C,
+        0x1A,
+        0x1B,
+        0x6E,
+        0x5A,
+        0xA0,
+        0x52,
+        0x3B,
+        0xD6,
+        0xB3,
+        0x29,
+        0xE3,
+        0x2F,
+        0x84,
+        0x53,
+        0xD1,
+        0x00,
+        0xED,
+        0x20,
+        0xFC,
+        0xB1,
+        0x5B,
+        0x6A,
+        0xCB,
+        0xBE,
+        0x39,
+        0x4A,
+        0x4C,
+        0x58,
+        0xCF,
+        0xD0,
+        0xEF,
+        0xAA,
+        0xFB,
+        0x43,
+        0x4D,
+        0x33,
+        0x85,
+        0x45,
+        0xF9,
+        0x02,
+        0x7F,
+        0x50,
+        0x3C,
+        0x9F,
+        0xA8,
+        0x51,
+        0xA3,
+        0x40,
+        0x8F,
+        0x92,
+        0x9D,
+        0x38,
+        0xF5,
+        0xBC,
+        0xB6,
+        0xDA,
+        0x21,
+        0x10,
+        0xFF,
+        0xF3,
+        0xD2,
+        0xCD,
+        0x0C,
+        0x13,
+        0xEC,
+        0x5F,
+        0x97,
+        0x44,
+        0x17,
+        0xC4,
+        0xA7,
+        0x7E,
+        0x3D,
+        0x64,
+        0x5D,
+        0x19,
+        0x73,
+        0x60,
+        0x81,
+        0x4F,
+        0xDC,
+        0x22,
+        0x2A,
+        0x90,
+        0x88,
+        0x46,
+        0xEE,
+        0xB8,
+        0x14,
+        0xDE,
+        0x5E,
+        0x0B,
+        0xDB,
+        0xE0,
+        0x32,
+        0x3A,
+        0x0A,
+        0x49,
+        0x06,
+        0x24,
+        0x5C,
+        0xC2,
+        0xD3,
+        0xAC,
+        0x62,
+        0x91,
+        0x95,
+        0xE4,
+        0x79,
+        0xE7,
+        0xC8,
+        0x37,
+        0x6D,
+        0x8D,
+        0xD5,
+        0x4E,
+        0xA9,
+        0x6C,
+        0x56,
+        0xF4,
+        0xEA,
+        0x65,
+        0x7A,
+        0xAE,
+        0x08,
+        0xBA,
+        0x78,
+        0x25,
+        0x2E,
+        0x1C,
+        0xA6,
+        0xB4,
+        0xC6,
+        0xE8,
+        0xDD,
+        0x74,
+        0x1F,
+        0x4B,
+        0xBD,
+        0x8B,
+        0x8A,
+        0x70,
+        0x3E,
+        0xB5,
+        0x66,
+        0x48,
+        0x03,
+        0xF6,
+        0x0E,
+        0x61,
+        0x35,
+        0x57,
+        0xB9,
+        0x86,
+        0xC1,
+        0x1D,
+        0x9E,
+        0xE1,
+        0xF8,
+        0x98,
+        0x11,
+        0x69,
+        0xD9,
+        0x8E,
+        0x94,
+        0x9B,
+        0x1E,
+        0x87,
+        0xE9,
+        0xCE,
+        0x55,
+        0x28,
+        0xDF,
+        0x8C,
+        0xA1,
+        0x89,
+        0x0D,
+        0xBF,
+        0xE6,
+        0x42,
+        0x68,
+        0x41,
+        0x99,
+        0x2D,
+        0x0F,
+        0xB0,
+        0x54,
+        0xBB,
+        0x16,
+    )
 
-     #Inverse sbox
-    S_BOX_REVERSED = (0x52, 0x09, 0x6a, 0xd5, 0x30, 0x36, 0xa5,\
-        0x38, 0xbf, 0x40, 0xa3, 0x9e, 0x81, 0xf3, 0xd7, 0xfb, 0x7c,\
-        0xe3, 0x39, 0x82, 0x9b, 0x2f, 0xff, 0x87, 0x34, 0x8e, 0x43,\
-        0x44, 0xc4, 0xde, 0xe9, 0xcb, 0x54, 0x7b, 0x94, 0x32, 0xa6,\
-        0xc2, 0x23, 0x3d, 0xee, 0x4c, 0x95, 0x0b, 0x42, 0xfa, 0xc3,\
-        0x4e, 0x08, 0x2e, 0xa1, 0x66, 0x28, 0xd9, 0x24, 0xb2, 0x76,\
-        0x5b, 0xa2, 0x49, 0x6d, 0x8b, 0xd1, 0x25, 0x72, 0xf8, 0xf6,\
-        0x64, 0x86, 0x68, 0x98, 0x16, 0xd4, 0xa4, 0x5c, 0xcc, 0x5d,\
-        0x65, 0xb6, 0x92, 0x6c, 0x70, 0x48, 0x50, 0xfd, 0xed, 0xb9,\
-        0xda, 0x5e, 0x15, 0x46, 0x57, 0xa7, 0x8d, 0x9d, 0x84, 0x90,\
-        0xd8, 0xab, 0x00, 0x8c, 0xbc, 0xd3, 0x0a, 0xf7, 0xe4, 0x58,\
-        0x05, 0xb8, 0xb3, 0x45, 0x06, 0xd0, 0x2c, 0x1e, 0x8f, 0xca,\
-        0x3f, 0x0f, 0x02, 0xc1, 0xaf, 0xbd, 0x03, 0x01, 0x13, 0x8a,\
-        0x6b, 0x3a, 0x91, 0x11, 0x41, 0x4f, 0x67, 0xdc, 0xea, 0x97,\
-        0xf2, 0xcf, 0xce, 0xf0, 0xb4, 0xe6, 0x73, 0x96, 0xac, 0x74,\
-        0x22, 0xe7, 0xad, 0x35, 0x85, 0xe2, 0xf9, 0x37, 0xe8, 0x1c,\
-        0x75, 0xdf, 0x6e, 0x47, 0xf1, 0x1a, 0x71, 0x1d, 0x29, 0xc5,\
-        0x89, 0x6f, 0xb7, 0x62, 0x0e, 0xaa, 0x18, 0xbe, 0x1b, 0xfc,\
-        0x56, 0x3e, 0x4b, 0xc6, 0xd2, 0x79, 0x20, 0x9a, 0xdb, 0xc0,\
-        0xfe, 0x78, 0xcd, 0x5a, 0xf4, 0x1f, 0xdd, 0xa8, 0x33, 0x88,\
-        0x07, 0xc7, 0x31, 0xb1, 0x12, 0x10, 0x59, 0x27, 0x80, 0xec,\
-        0x5f, 0x60, 0x51, 0x7f, 0xa9, 0x19, 0xb5, 0x4a, 0x0d, 0x2d,\
-        0xe5, 0x7a, 0x9f, 0x93, 0xc9, 0x9c, 0xef, 0xa0, 0xe0, 0x3b,\
-        0x4d, 0xae, 0x2a, 0xf5, 0xb0, 0xc8, 0xeb, 0xbb, 0x3c, 0x83,\
-        0x53, 0x99, 0x61, 0x17, 0x2b, 0x04, 0x7e, 0xba, 0x77, 0xd6,\
-        0x26, 0xe1, 0x69, 0x14, 0x63, 0x55, 0x21, 0x0c, 0x7d)
+    # Inverse sbox
+    S_BOX_REVERSED = (
+        0x52,
+        0x09,
+        0x6A,
+        0xD5,
+        0x30,
+        0x36,
+        0xA5,
+        0x38,
+        0xBF,
+        0x40,
+        0xA3,
+        0x9E,
+        0x81,
+        0xF3,
+        0xD7,
+        0xFB,
+        0x7C,
+        0xE3,
+        0x39,
+        0x82,
+        0x9B,
+        0x2F,
+        0xFF,
+        0x87,
+        0x34,
+        0x8E,
+        0x43,
+        0x44,
+        0xC4,
+        0xDE,
+        0xE9,
+        0xCB,
+        0x54,
+        0x7B,
+        0x94,
+        0x32,
+        0xA6,
+        0xC2,
+        0x23,
+        0x3D,
+        0xEE,
+        0x4C,
+        0x95,
+        0x0B,
+        0x42,
+        0xFA,
+        0xC3,
+        0x4E,
+        0x08,
+        0x2E,
+        0xA1,
+        0x66,
+        0x28,
+        0xD9,
+        0x24,
+        0xB2,
+        0x76,
+        0x5B,
+        0xA2,
+        0x49,
+        0x6D,
+        0x8B,
+        0xD1,
+        0x25,
+        0x72,
+        0xF8,
+        0xF6,
+        0x64,
+        0x86,
+        0x68,
+        0x98,
+        0x16,
+        0xD4,
+        0xA4,
+        0x5C,
+        0xCC,
+        0x5D,
+        0x65,
+        0xB6,
+        0x92,
+        0x6C,
+        0x70,
+        0x48,
+        0x50,
+        0xFD,
+        0xED,
+        0xB9,
+        0xDA,
+        0x5E,
+        0x15,
+        0x46,
+        0x57,
+        0xA7,
+        0x8D,
+        0x9D,
+        0x84,
+        0x90,
+        0xD8,
+        0xAB,
+        0x00,
+        0x8C,
+        0xBC,
+        0xD3,
+        0x0A,
+        0xF7,
+        0xE4,
+        0x58,
+        0x05,
+        0xB8,
+        0xB3,
+        0x45,
+        0x06,
+        0xD0,
+        0x2C,
+        0x1E,
+        0x8F,
+        0xCA,
+        0x3F,
+        0x0F,
+        0x02,
+        0xC1,
+        0xAF,
+        0xBD,
+        0x03,
+        0x01,
+        0x13,
+        0x8A,
+        0x6B,
+        0x3A,
+        0x91,
+        0x11,
+        0x41,
+        0x4F,
+        0x67,
+        0xDC,
+        0xEA,
+        0x97,
+        0xF2,
+        0xCF,
+        0xCE,
+        0xF0,
+        0xB4,
+        0xE6,
+        0x73,
+        0x96,
+        0xAC,
+        0x74,
+        0x22,
+        0xE7,
+        0xAD,
+        0x35,
+        0x85,
+        0xE2,
+        0xF9,
+        0x37,
+        0xE8,
+        0x1C,
+        0x75,
+        0xDF,
+        0x6E,
+        0x47,
+        0xF1,
+        0x1A,
+        0x71,
+        0x1D,
+        0x29,
+        0xC5,
+        0x89,
+        0x6F,
+        0xB7,
+        0x62,
+        0x0E,
+        0xAA,
+        0x18,
+        0xBE,
+        0x1B,
+        0xFC,
+        0x56,
+        0x3E,
+        0x4B,
+        0xC6,
+        0xD2,
+        0x79,
+        0x20,
+        0x9A,
+        0xDB,
+        0xC0,
+        0xFE,
+        0x78,
+        0xCD,
+        0x5A,
+        0xF4,
+        0x1F,
+        0xDD,
+        0xA8,
+        0x33,
+        0x88,
+        0x07,
+        0xC7,
+        0x31,
+        0xB1,
+        0x12,
+        0x10,
+        0x59,
+        0x27,
+        0x80,
+        0xEC,
+        0x5F,
+        0x60,
+        0x51,
+        0x7F,
+        0xA9,
+        0x19,
+        0xB5,
+        0x4A,
+        0x0D,
+        0x2D,
+        0xE5,
+        0x7A,
+        0x9F,
+        0x93,
+        0xC9,
+        0x9C,
+        0xEF,
+        0xA0,
+        0xE0,
+        0x3B,
+        0x4D,
+        0xAE,
+        0x2A,
+        0xF5,
+        0xB0,
+        0xC8,
+        0xEB,
+        0xBB,
+        0x3C,
+        0x83,
+        0x53,
+        0x99,
+        0x61,
+        0x17,
+        0x2B,
+        0x04,
+        0x7E,
+        0xBA,
+        0x77,
+        0xD6,
+        0x26,
+        0xE1,
+        0x69,
+        0x14,
+        0x63,
+        0x55,
+        0x21,
+        0x0C,
+        0x7D,
+    )
 
-     #Rijndael (AES) Encryption fast table.
-    AES = (0xa56363c6, 0x847c7cf8, 0x997777ee,\
-        0x8d7b7bf6, 0x0df2f2ff, 0xbd6b6bd6, 0xb16f6fde, 0x54c5c591,\
-        0x50303060, 0x03010102, 0xa96767ce, 0x7d2b2b56, 0x19fefee7,\
-        0x62d7d7b5, 0xe6abab4d, 0x9a7676ec, 0x45caca8f, 0x9d82821f,\
-        0x40c9c989, 0x877d7dfa, 0x15fafaef, 0xeb5959b2, 0xc947478e,\
-        0x0bf0f0fb, 0xecadad41, 0x67d4d4b3, 0xfda2a25f, 0xeaafaf45,\
-        0xbf9c9c23, 0xf7a4a453, 0x967272e4, 0x5bc0c09b, 0xc2b7b775,\
-        0x1cfdfde1, 0xae93933d, 0x6a26264c, 0x5a36366c, 0x413f3f7e,\
-        0x02f7f7f5, 0x4fcccc83, 0x5c343468, 0xf4a5a551, 0x34e5e5d1,\
-        0x08f1f1f9, 0x937171e2, 0x73d8d8ab, 0x53313162, 0x3f15152a,\
-        0x0c040408, 0x52c7c795, 0x65232346, 0x5ec3c39d, 0x28181830,\
-        0xa1969637, 0x0f05050a, 0xb59a9a2f, 0x0907070e, 0x36121224,\
-        0x9b80801b, 0x3de2e2df, 0x26ebebcd, 0x6927274e, 0xcdb2b27f,\
-        0x9f7575ea, 0x1b090912, 0x9e83831d, 0x742c2c58, 0x2e1a1a34,\
-        0x2d1b1b36, 0xb26e6edc, 0xee5a5ab4, 0xfba0a05b, 0xf65252a4,\
-        0x4d3b3b76, 0x61d6d6b7, 0xceb3b37d, 0x7b292952, 0x3ee3e3dd,\
-        0x712f2f5e, 0x97848413, 0xf55353a6, 0x68d1d1b9, 0x00000000,\
-        0x2cededc1, 0x60202040, 0x1ffcfce3, 0xc8b1b179, 0xed5b5bb6,\
-        0xbe6a6ad4, 0x46cbcb8d, 0xd9bebe67, 0x4b393972, 0xde4a4a94,\
-        0xd44c4c98, 0xe85858b0, 0x4acfcf85, 0x6bd0d0bb, 0x2aefefc5,\
-        0xe5aaaa4f, 0x16fbfbed, 0xc5434386, 0xd74d4d9a, 0x55333366,\
-        0x94858511, 0xcf45458a, 0x10f9f9e9, 0x06020204, 0x817f7ffe,\
-        0xf05050a0, 0x443c3c78, 0xba9f9f25, 0xe3a8a84b, 0xf35151a2,\
-        0xfea3a35d, 0xc0404080, 0x8a8f8f05, 0xad92923f, 0xbc9d9d21,\
-        0x48383870, 0x04f5f5f1, 0xdfbcbc63, 0xc1b6b677, 0x75dadaaf,\
-        0x63212142, 0x30101020, 0x1affffe5, 0x0ef3f3fd, 0x6dd2d2bf,\
-        0x4ccdcd81, 0x140c0c18, 0x35131326, 0x2fececc3, 0xe15f5fbe,\
-        0xa2979735, 0xcc444488, 0x3917172e, 0x57c4c493, 0xf2a7a755,\
-        0x827e7efc, 0x473d3d7a, 0xac6464c8, 0xe75d5dba, 0x2b191932,\
-        0x957373e6, 0xa06060c0, 0x98818119, 0xd14f4f9e, 0x7fdcdca3,\
-        0x66222244, 0x7e2a2a54, 0xab90903b, 0x8388880b, 0xca46468c,\
-        0x29eeeec7, 0xd3b8b86b, 0x3c141428, 0x79dedea7, 0xe25e5ebc,\
-        0x1d0b0b16, 0x76dbdbad, 0x3be0e0db, 0x56323264, 0x4e3a3a74,\
-        0x1e0a0a14, 0xdb494992, 0x0a06060c, 0x6c242448, 0xe45c5cb8,\
-        0x5dc2c29f, 0x6ed3d3bd, 0xefacac43, 0xa66262c4, 0xa8919139,\
-        0xa4959531, 0x37e4e4d3, 0x8b7979f2, 0x32e7e7d5, 0x43c8c88b,\
-        0x5937376e, 0xb76d6dda, 0x8c8d8d01, 0x64d5d5b1, 0xd24e4e9c,\
-        0xe0a9a949, 0xb46c6cd8, 0xfa5656ac, 0x07f4f4f3, 0x25eaeacf,\
-        0xaf6565ca, 0x8e7a7af4, 0xe9aeae47, 0x18080810, 0xd5baba6f,\
-        0x887878f0, 0x6f25254a, 0x722e2e5c, 0x241c1c38, 0xf1a6a657,\
-        0xc7b4b473, 0x51c6c697, 0x23e8e8cb, 0x7cdddda1, 0x9c7474e8,\
-        0x211f1f3e, 0xdd4b4b96, 0xdcbdbd61, 0x868b8b0d, 0x858a8a0f,\
-        0x907070e0, 0x423e3e7c, 0xc4b5b571, 0xaa6666cc, 0xd8484890,\
-        0x05030306, 0x01f6f6f7, 0x120e0e1c, 0xa36161c2, 0x5f35356a,\
-        0xf95757ae, 0xd0b9b969, 0x91868617, 0x58c1c199, 0x271d1d3a,\
-        0xb99e9e27, 0x38e1e1d9, 0x13f8f8eb, 0xb398982b, 0x33111122,\
-        0xbb6969d2, 0x70d9d9a9, 0x898e8e07, 0xa7949433, 0xb69b9b2d,\
-        0x221e1e3c, 0x92878715, 0x20e9e9c9, 0x49cece87, 0xff5555aa,\
-        0x78282850, 0x7adfdfa5, 0x8f8c8c03, 0xf8a1a159, 0x80898909,\
-        0x170d0d1a, 0xdabfbf65, 0x31e6e6d7, 0xc6424284, 0xb86868d0,\
-        0xc3414182, 0xb0999929, 0x772d2d5a, 0x110f0f1e, 0xcbb0b07b,\
-        0xfc5454a8, 0xd6bbbb6d, 0x3a16162c)
+    # Rijndael (AES) Encryption fast table.
+    AES = (
+        0xA56363C6,
+        0x847C7CF8,
+        0x997777EE,
+        0x8D7B7BF6,
+        0x0DF2F2FF,
+        0xBD6B6BD6,
+        0xB16F6FDE,
+        0x54C5C591,
+        0x50303060,
+        0x03010102,
+        0xA96767CE,
+        0x7D2B2B56,
+        0x19FEFEE7,
+        0x62D7D7B5,
+        0xE6ABAB4D,
+        0x9A7676EC,
+        0x45CACA8F,
+        0x9D82821F,
+        0x40C9C989,
+        0x877D7DFA,
+        0x15FAFAEF,
+        0xEB5959B2,
+        0xC947478E,
+        0x0BF0F0FB,
+        0xECADAD41,
+        0x67D4D4B3,
+        0xFDA2A25F,
+        0xEAAFAF45,
+        0xBF9C9C23,
+        0xF7A4A453,
+        0x967272E4,
+        0x5BC0C09B,
+        0xC2B7B775,
+        0x1CFDFDE1,
+        0xAE93933D,
+        0x6A26264C,
+        0x5A36366C,
+        0x413F3F7E,
+        0x02F7F7F5,
+        0x4FCCCC83,
+        0x5C343468,
+        0xF4A5A551,
+        0x34E5E5D1,
+        0x08F1F1F9,
+        0x937171E2,
+        0x73D8D8AB,
+        0x53313162,
+        0x3F15152A,
+        0x0C040408,
+        0x52C7C795,
+        0x65232346,
+        0x5EC3C39D,
+        0x28181830,
+        0xA1969637,
+        0x0F05050A,
+        0xB59A9A2F,
+        0x0907070E,
+        0x36121224,
+        0x9B80801B,
+        0x3DE2E2DF,
+        0x26EBEBCD,
+        0x6927274E,
+        0xCDB2B27F,
+        0x9F7575EA,
+        0x1B090912,
+        0x9E83831D,
+        0x742C2C58,
+        0x2E1A1A34,
+        0x2D1B1B36,
+        0xB26E6EDC,
+        0xEE5A5AB4,
+        0xFBA0A05B,
+        0xF65252A4,
+        0x4D3B3B76,
+        0x61D6D6B7,
+        0xCEB3B37D,
+        0x7B292952,
+        0x3EE3E3DD,
+        0x712F2F5E,
+        0x97848413,
+        0xF55353A6,
+        0x68D1D1B9,
+        0x00000000,
+        0x2CEDEDC1,
+        0x60202040,
+        0x1FFCFCE3,
+        0xC8B1B179,
+        0xED5B5BB6,
+        0xBE6A6AD4,
+        0x46CBCB8D,
+        0xD9BEBE67,
+        0x4B393972,
+        0xDE4A4A94,
+        0xD44C4C98,
+        0xE85858B0,
+        0x4ACFCF85,
+        0x6BD0D0BB,
+        0x2AEFEFC5,
+        0xE5AAAA4F,
+        0x16FBFBED,
+        0xC5434386,
+        0xD74D4D9A,
+        0x55333366,
+        0x94858511,
+        0xCF45458A,
+        0x10F9F9E9,
+        0x06020204,
+        0x817F7FFE,
+        0xF05050A0,
+        0x443C3C78,
+        0xBA9F9F25,
+        0xE3A8A84B,
+        0xF35151A2,
+        0xFEA3A35D,
+        0xC0404080,
+        0x8A8F8F05,
+        0xAD92923F,
+        0xBC9D9D21,
+        0x48383870,
+        0x04F5F5F1,
+        0xDFBCBC63,
+        0xC1B6B677,
+        0x75DADAAF,
+        0x63212142,
+        0x30101020,
+        0x1AFFFFE5,
+        0x0EF3F3FD,
+        0x6DD2D2BF,
+        0x4CCDCD81,
+        0x140C0C18,
+        0x35131326,
+        0x2FECECC3,
+        0xE15F5FBE,
+        0xA2979735,
+        0xCC444488,
+        0x3917172E,
+        0x57C4C493,
+        0xF2A7A755,
+        0x827E7EFC,
+        0x473D3D7A,
+        0xAC6464C8,
+        0xE75D5DBA,
+        0x2B191932,
+        0x957373E6,
+        0xA06060C0,
+        0x98818119,
+        0xD14F4F9E,
+        0x7FDCDCA3,
+        0x66222244,
+        0x7E2A2A54,
+        0xAB90903B,
+        0x8388880B,
+        0xCA46468C,
+        0x29EEEEC7,
+        0xD3B8B86B,
+        0x3C141428,
+        0x79DEDEA7,
+        0xE25E5EBC,
+        0x1D0B0B16,
+        0x76DBDBAD,
+        0x3BE0E0DB,
+        0x56323264,
+        0x4E3A3A74,
+        0x1E0A0A14,
+        0xDB494992,
+        0x0A06060C,
+        0x6C242448,
+        0xE45C5CB8,
+        0x5DC2C29F,
+        0x6ED3D3BD,
+        0xEFACAC43,
+        0xA66262C4,
+        0xA8919139,
+        0xA4959531,
+        0x37E4E4D3,
+        0x8B7979F2,
+        0x32E7E7D5,
+        0x43C8C88B,
+        0x5937376E,
+        0xB76D6DDA,
+        0x8C8D8D01,
+        0x64D5D5B1,
+        0xD24E4E9C,
+        0xE0A9A949,
+        0xB46C6CD8,
+        0xFA5656AC,
+        0x07F4F4F3,
+        0x25EAEACF,
+        0xAF6565CA,
+        0x8E7A7AF4,
+        0xE9AEAE47,
+        0x18080810,
+        0xD5BABA6F,
+        0x887878F0,
+        0x6F25254A,
+        0x722E2E5C,
+        0x241C1C38,
+        0xF1A6A657,
+        0xC7B4B473,
+        0x51C6C697,
+        0x23E8E8CB,
+        0x7CDDDDA1,
+        0x9C7474E8,
+        0x211F1F3E,
+        0xDD4B4B96,
+        0xDCBDBD61,
+        0x868B8B0D,
+        0x858A8A0F,
+        0x907070E0,
+        0x423E3E7C,
+        0xC4B5B571,
+        0xAA6666CC,
+        0xD8484890,
+        0x05030306,
+        0x01F6F6F7,
+        0x120E0E1C,
+        0xA36161C2,
+        0x5F35356A,
+        0xF95757AE,
+        0xD0B9B969,
+        0x91868617,
+        0x58C1C199,
+        0x271D1D3A,
+        0xB99E9E27,
+        0x38E1E1D9,
+        0x13F8F8EB,
+        0xB398982B,
+        0x33111122,
+        0xBB6969D2,
+        0x70D9D9A9,
+        0x898E8E07,
+        0xA7949433,
+        0xB69B9B2D,
+        0x221E1E3C,
+        0x92878715,
+        0x20E9E9C9,
+        0x49CECE87,
+        0xFF5555AA,
+        0x78282850,
+        0x7ADFDFA5,
+        0x8F8C8C03,
+        0xF8A1A159,
+        0x80898909,
+        0x170D0D1A,
+        0xDABFBF65,
+        0x31E6E6D7,
+        0xC6424284,
+        0xB86868D0,
+        0xC3414182,
+        0xB0999929,
+        0x772D2D5A,
+        0x110F0F1E,
+        0xCBB0B07B,
+        0xFC5454A8,
+        0xD6BBBB6D,
+        0x3A16162C,
+    )
 
-    AES1_REVERSED = (0x50a7f451, 0x5365417e,\
-    0xc3a4171a, 0x965e273a, 0xcb6bab3b, 0xf1459d1f, 0xab58faac,\
-    0x9303e34b, 0x55fa3020, 0xf66d76ad, 0x9176cc88, 0x254c02f5,\
-    0xfcd7e54f, 0xd7cb2ac5, 0x80443526, 0x8fa362b5, 0x495ab1de,\
-    0x671bba25, 0x980eea45, 0xe1c0fe5d, 0x02752fc3, 0x12f04c81,\
-    0xa397468d, 0xc6f9d36b, 0xe75f8f03, 0x959c9215, 0xeb7a6dbf,\
-    0xda595295, 0x2d83bed4, 0xd3217458, 0x2969e049, 0x44c8c98e,\
-    0x6a89c275, 0x78798ef4, 0x6b3e5899, 0xdd71b927, 0xb64fe1be,\
-    0x17ad88f0, 0x66ac20c9, 0xb43ace7d, 0x184adf63, 0x82311ae5,\
-    0x60335197, 0x457f5362, 0xe07764b1, 0x84ae6bbb, 0x1ca081fe,\
-    0x942b08f9, 0x58684870, 0x19fd458f, 0x876cde94, 0xb7f87b52,\
-    0x23d373ab, 0xe2024b72, 0x578f1fe3, 0x2aab5566, 0x0728ebb2,\
-    0x03c2b52f, 0x9a7bc586, 0xa50837d3, 0xf2872830, 0xb2a5bf23,\
-    0xba6a0302, 0x5c8216ed, 0x2b1ccf8a, 0x92b479a7, 0xf0f207f3,\
-    0xa1e2694e, 0xcdf4da65, 0xd5be0506, 0x1f6234d1, 0x8afea6c4,\
-    0x9d532e34, 0xa055f3a2, 0x32e18a05, 0x75ebf6a4, 0x39ec830b,\
-    0xaaef6040, 0x069f715e, 0x51106ebd, 0xf98a213e, 0x3d06dd96,\
-    0xae053edd, 0x46bde64d, 0xb58d5491, 0x055dc471, 0x6fd40604,\
-    0xff155060, 0x24fb9819, 0x97e9bdd6, 0xcc434089, 0x779ed967,\
-    0xbd42e8b0, 0x888b8907, 0x385b19e7, 0xdbeec879, 0x470a7ca1,\
-    0xe90f427c, 0xc91e84f8, 0x00000000, 0x83868009, 0x48ed2b32,\
-    0xac70111e, 0x4e725a6c, 0xfbff0efd, 0x5638850f, 0x1ed5ae3d,\
-    0x27392d36, 0x64d90f0a, 0x21a65c68, 0xd1545b9b, 0x3a2e3624,\
-    0xb1670a0c, 0x0fe75793, 0xd296eeb4, 0x9e919b1b, 0x4fc5c080,\
-    0xa220dc61, 0x694b775a, 0x161a121c, 0x0aba93e2, 0xe52aa0c0,\
-    0x43e0223c, 0x1d171b12, 0x0b0d090e, 0xadc78bf2, 0xb9a8b62d,\
-    0xc8a91e14, 0x8519f157, 0x4c0775af, 0xbbdd99ee, 0xfd607fa3,\
-    0x9f2601f7, 0xbcf5725c, 0xc53b6644, 0x347efb5b, 0x7629438b,\
-    0xdcc623cb, 0x68fcedb6, 0x63f1e4b8, 0xcadc31d7, 0x10856342,\
-    0x40229713, 0x2011c684, 0x7d244a85, 0xf83dbbd2, 0x1132f9ae,\
-    0x6da129c7, 0x4b2f9e1d, 0xf330b2dc, 0xec52860d, 0xd0e3c177,\
-    0x6c16b32b, 0x99b970a9, 0xfa489411, 0x2264e947, 0xc48cfca8,\
-    0x1a3ff0a0, 0xd82c7d56, 0xef903322, 0xc74e4987, 0xc1d138d9,\
-    0xfea2ca8c, 0x360bd498, 0xcf81f5a6, 0x28de7aa5, 0x268eb7da,\
-    0xa4bfad3f, 0xe49d3a2c, 0x0d927850, 0x9bcc5f6a, 0x62467e54,\
-    0xc2138df6, 0xe8b8d890, 0x5ef7392e, 0xf5afc382, 0xbe805d9f,\
-    0x7c93d069, 0xa92dd56f, 0xb31225cf, 0x3b99acc8, 0xa77d1810,\
-    0x6e639ce8, 0x7bbb3bdb, 0x097826cd, 0xf418596e, 0x01b79aec,\
-    0xa89a4f83, 0x656e95e6, 0x7ee6ffaa, 0x08cfbc21, 0xe6e815ef,\
-    0xd99be7ba, 0xce366f4a, 0xd4099fea, 0xd67cb029, 0xafb2a431,\
-    0x31233f2a, 0x3094a5c6, 0xc066a235, 0x37bc4e74, 0xa6ca82fc,\
-    0xb0d090e0, 0x15d8a733, 0x4a9804f1, 0xf7daec41, 0x0e50cd7f,\
-    0x2ff69117, 0x8dd64d76, 0x4db0ef43, 0x544daacc, 0xdf0496e4,\
-    0xe3b5d19e, 0x1b886a4c, 0xb81f2cc1, 0x7f516546, 0x04ea5e9d,\
-    0x5d358c01, 0x737487fa, 0x2e410bfb, 0x5a1d67b3, 0x52d2db92,\
-    0x335610e9, 0x1347d66d, 0x8c61d79a, 0x7a0ca137, 0x8e14f859,\
-    0x893c13eb, 0xee27a9ce, 0x35c961b7, 0xede51ce1, 0x3cb1477a,\
-    0x59dfd29c, 0x3f73f255, 0x79ce1418, 0xbf37c773, 0xeacdf753,\
-    0x5baafd5f, 0x146f3ddf, 0x86db4478, 0x81f3afca, 0x3ec468b9,\
-    0x2c342438, 0x5f40a3c2, 0x72c31d16, 0x0c25e2bc, 0x8b493c28,\
-    0x41950dff, 0x7101a839, 0xdeb30c08, 0x9ce4b4d8, 0x90c15664,\
-    0x6184cb7b, 0x70b632d5, 0x745c6c48, 0x4257b8d0)
+    AES1_REVERSED = (
+        0x50A7F451,
+        0x5365417E,
+        0xC3A4171A,
+        0x965E273A,
+        0xCB6BAB3B,
+        0xF1459D1F,
+        0xAB58FAAC,
+        0x9303E34B,
+        0x55FA3020,
+        0xF66D76AD,
+        0x9176CC88,
+        0x254C02F5,
+        0xFCD7E54F,
+        0xD7CB2AC5,
+        0x80443526,
+        0x8FA362B5,
+        0x495AB1DE,
+        0x671BBA25,
+        0x980EEA45,
+        0xE1C0FE5D,
+        0x02752FC3,
+        0x12F04C81,
+        0xA397468D,
+        0xC6F9D36B,
+        0xE75F8F03,
+        0x959C9215,
+        0xEB7A6DBF,
+        0xDA595295,
+        0x2D83BED4,
+        0xD3217458,
+        0x2969E049,
+        0x44C8C98E,
+        0x6A89C275,
+        0x78798EF4,
+        0x6B3E5899,
+        0xDD71B927,
+        0xB64FE1BE,
+        0x17AD88F0,
+        0x66AC20C9,
+        0xB43ACE7D,
+        0x184ADF63,
+        0x82311AE5,
+        0x60335197,
+        0x457F5362,
+        0xE07764B1,
+        0x84AE6BBB,
+        0x1CA081FE,
+        0x942B08F9,
+        0x58684870,
+        0x19FD458F,
+        0x876CDE94,
+        0xB7F87B52,
+        0x23D373AB,
+        0xE2024B72,
+        0x578F1FE3,
+        0x2AAB5566,
+        0x0728EBB2,
+        0x03C2B52F,
+        0x9A7BC586,
+        0xA50837D3,
+        0xF2872830,
+        0xB2A5BF23,
+        0xBA6A0302,
+        0x5C8216ED,
+        0x2B1CCF8A,
+        0x92B479A7,
+        0xF0F207F3,
+        0xA1E2694E,
+        0xCDF4DA65,
+        0xD5BE0506,
+        0x1F6234D1,
+        0x8AFEA6C4,
+        0x9D532E34,
+        0xA055F3A2,
+        0x32E18A05,
+        0x75EBF6A4,
+        0x39EC830B,
+        0xAAEF6040,
+        0x069F715E,
+        0x51106EBD,
+        0xF98A213E,
+        0x3D06DD96,
+        0xAE053EDD,
+        0x46BDE64D,
+        0xB58D5491,
+        0x055DC471,
+        0x6FD40604,
+        0xFF155060,
+        0x24FB9819,
+        0x97E9BDD6,
+        0xCC434089,
+        0x779ED967,
+        0xBD42E8B0,
+        0x888B8907,
+        0x385B19E7,
+        0xDBEEC879,
+        0x470A7CA1,
+        0xE90F427C,
+        0xC91E84F8,
+        0x00000000,
+        0x83868009,
+        0x48ED2B32,
+        0xAC70111E,
+        0x4E725A6C,
+        0xFBFF0EFD,
+        0x5638850F,
+        0x1ED5AE3D,
+        0x27392D36,
+        0x64D90F0A,
+        0x21A65C68,
+        0xD1545B9B,
+        0x3A2E3624,
+        0xB1670A0C,
+        0x0FE75793,
+        0xD296EEB4,
+        0x9E919B1B,
+        0x4FC5C080,
+        0xA220DC61,
+        0x694B775A,
+        0x161A121C,
+        0x0ABA93E2,
+        0xE52AA0C0,
+        0x43E0223C,
+        0x1D171B12,
+        0x0B0D090E,
+        0xADC78BF2,
+        0xB9A8B62D,
+        0xC8A91E14,
+        0x8519F157,
+        0x4C0775AF,
+        0xBBDD99EE,
+        0xFD607FA3,
+        0x9F2601F7,
+        0xBCF5725C,
+        0xC53B6644,
+        0x347EFB5B,
+        0x7629438B,
+        0xDCC623CB,
+        0x68FCEDB6,
+        0x63F1E4B8,
+        0xCADC31D7,
+        0x10856342,
+        0x40229713,
+        0x2011C684,
+        0x7D244A85,
+        0xF83DBBD2,
+        0x1132F9AE,
+        0x6DA129C7,
+        0x4B2F9E1D,
+        0xF330B2DC,
+        0xEC52860D,
+        0xD0E3C177,
+        0x6C16B32B,
+        0x99B970A9,
+        0xFA489411,
+        0x2264E947,
+        0xC48CFCA8,
+        0x1A3FF0A0,
+        0xD82C7D56,
+        0xEF903322,
+        0xC74E4987,
+        0xC1D138D9,
+        0xFEA2CA8C,
+        0x360BD498,
+        0xCF81F5A6,
+        0x28DE7AA5,
+        0x268EB7DA,
+        0xA4BFAD3F,
+        0xE49D3A2C,
+        0x0D927850,
+        0x9BCC5F6A,
+        0x62467E54,
+        0xC2138DF6,
+        0xE8B8D890,
+        0x5EF7392E,
+        0xF5AFC382,
+        0xBE805D9F,
+        0x7C93D069,
+        0xA92DD56F,
+        0xB31225CF,
+        0x3B99ACC8,
+        0xA77D1810,
+        0x6E639CE8,
+        0x7BBB3BDB,
+        0x097826CD,
+        0xF418596E,
+        0x01B79AEC,
+        0xA89A4F83,
+        0x656E95E6,
+        0x7EE6FFAA,
+        0x08CFBC21,
+        0xE6E815EF,
+        0xD99BE7BA,
+        0xCE366F4A,
+        0xD4099FEA,
+        0xD67CB029,
+        0xAFB2A431,
+        0x31233F2A,
+        0x3094A5C6,
+        0xC066A235,
+        0x37BC4E74,
+        0xA6CA82FC,
+        0xB0D090E0,
+        0x15D8A733,
+        0x4A9804F1,
+        0xF7DAEC41,
+        0x0E50CD7F,
+        0x2FF69117,
+        0x8DD64D76,
+        0x4DB0EF43,
+        0x544DAACC,
+        0xDF0496E4,
+        0xE3B5D19E,
+        0x1B886A4C,
+        0xB81F2CC1,
+        0x7F516546,
+        0x04EA5E9D,
+        0x5D358C01,
+        0x737487FA,
+        0x2E410BFB,
+        0x5A1D67B3,
+        0x52D2DB92,
+        0x335610E9,
+        0x1347D66D,
+        0x8C61D79A,
+        0x7A0CA137,
+        0x8E14F859,
+        0x893C13EB,
+        0xEE27A9CE,
+        0x35C961B7,
+        0xEDE51CE1,
+        0x3CB1477A,
+        0x59DFD29C,
+        0x3F73F255,
+        0x79CE1418,
+        0xBF37C773,
+        0xEACDF753,
+        0x5BAAFD5F,
+        0x146F3DDF,
+        0x86DB4478,
+        0x81F3AFCA,
+        0x3EC468B9,
+        0x2C342438,
+        0x5F40A3C2,
+        0x72C31D16,
+        0x0C25E2BC,
+        0x8B493C28,
+        0x41950DFF,
+        0x7101A839,
+        0xDEB30C08,
+        0x9CE4B4D8,
+        0x90C15664,
+        0x6184CB7B,
+        0x70B632D5,
+        0x745C6C48,
+        0x4257B8D0,
+    )
 
-    blockSize = 16
+    block_size, blockSize = _migrated_attribute("blockSize", "block_size", 16)
+    """Mutable block-size state, retaining its original serialized field key."""
 
     #
     #      * Constructor.
@@ -229,39 +1140,56 @@ class GXDLMSChipperingStream:
     #      * @param iv
     #      * @param forTag
     #
-    def __init__(self, forSecurity, forEncrypt, blockCipherKey, forAad, iv, forTag):
-        self.security = forSecurity
-        self.tag = forTag
+    @_keyword_aliases(
+        {
+            "forSecurity": "for_security",
+            "forEncrypt": "for_encrypt",
+            "blockCipherKey": "block_cipher_key",
+            "forAad": "for_aad",
+            "forTag": "for_tag",
+        }
+    )
+    def __init__(
+        self, for_security, for_encrypt, block_cipher_key, for_aad, iv, for_tag
+    ):
+        """Initialize GXDLMSChipperingStream with the supplied configuration."""
+        self.security = for_security
+        self.tag = for_tag
         if not self.tag:
             #  Tag size is 12 bytes.
             self.tag = bytearray(12)
         elif len(self.tag) != 12:
             raise ValueError("Invalid tag.")
-        self.encrypt = forEncrypt
-        self.workingKey = self.generateKey(forEncrypt, blockCipherKey)
+        self.encrypt = for_encrypt
+        self._gcm = iv is not None
+        self.working_key = self.generate_key(
+            True if self._gcm else for_encrypt, block_cipher_key
+        )
         if self.encrypt:
             bufLength = GXDLMSChipperingStream.BLOCK_SIZE
         else:
-            bufLength = GXDLMSChipperingStream.BLOCK_SIZE + GXDLMSChipperingStream.TAG_SIZE
-        self.bufBlock = bytearray(bufLength)
-        self.aad = forAad
+            bufLength = (
+                GXDLMSChipperingStream.BLOCK_SIZE + GXDLMSChipperingStream.TAG_SIZE
+            )
+        self.buf_block = bytearray(bufLength)
+        self.aad = for_aad
         self.h = bytearray(GXDLMSChipperingStream.BLOCK_SIZE)
         if iv:
-            self.processBlock(self.h, 0, self.h, 0)
-            self.mArray = [[None] * 32] * 32
+            self.process_block(self.h, 0, self.h, 0)
+            self.m_array = [[None] * 32] * 32
             self.init(self.h)
             self.j0 = bytearray(16)
-            self.j0[0:len(iv)] = iv[0:]
+            self.j0[0 : len(iv)] = iv[0:]
             self.j0[15] = 0x01
         if self.aad:
-            self.s = self.getGHash(self.aad)
+            self.s = self.get_g_hash(self.aad)
         if iv:
             self.counter = self.clone(self.j0)
-        self.bytesRemaining = 0
-        self.totalLength = 0
+        self.bytes_remaining = 0
+        self.total_length = 0
         self.output = GXByteBuffer()
         self.c0 = self.c1 = self.c2 = self.c3 = 0
-        self.blockSize = 16
+        self.block_size = 16
 
     @classmethod
     def clone(cls, value):
@@ -279,20 +1207,28 @@ class GXDLMSChipperingStream:
     #      * @return
     #
     @classmethod
-    def toUInt32(cls, value, offset):
+    @_canonical_api("toUInt32", "to_uint32", "class", {}, "method")
+    def to_uint32(cls, value, offset):
+        """* Convert byte array to Little Endian. * * @param data * @param offset * @return"""
         tmp = value[offset] & 0xFF
         tmp |= (value[offset + 1] << 8) & 0xFF00
         tmp |= (value[offset + 2] << 16) & 0xFF0000
         tmp |= (value[offset + 3] << 24) & 0xFF000000
         return tmp
 
+    toUInt32 = _deprecated_method(to_uint32, "toUInt32", "to_uint32")
+
     @classmethod
-    def subWord(cls, value):
+    @_canonical_api("subWord", "sub_word", "class", {}, "method")
+    def sub_word(cls, value):
+        """Execute the sub word operation using the supplied protocol state."""
         tmp = cls.S_BOX[value & 0xFF] & 0xFF
         tmp |= (((cls.S_BOX[(value >> 8) & 0xFF]) & 0xFF) << 8) & 0xFF00
         tmp |= (((cls.S_BOX[(value >> 16) & 0xFF]) & 0xFF) << 16) & 0xFF0000
         tmp |= (((cls.S_BOX[(value >> 24) & 0xFF]) & 0xFF) << 24) & 0xFF000000
         return tmp
+
+    subWord = _deprecated_method(sub_word, "subWord", "sub_word")
 
     @classmethod
     def shift(cls, value, shift):
@@ -307,18 +1243,33 @@ class GXDLMSChipperingStream:
     #      * @return
     #
     @classmethod
-    def starX(cls, value):
+    @_canonical_api("starX", "star_x", "class", {}, "method")
+    def star_x(cls, value):
+        """* Initialise the key schedule from the user supplied key. * * @return"""
         m1 = 0x80808080
-        m2 = 0x7f7f7f7f
-        m3 = 0x0000001b
+        m2 = 0x7F7F7F7F
+        m3 = 0x0000001B
         return ((value & m2) << 1) ^ (((value & m1) >> 7) * m3)
 
-    def imixCol(self, x):
-        f2 = self.starX(x)
-        f4 = self.starX(f2)
-        f8 = self.starX(f4)
+    starX = _deprecated_method(star_x, "starX", "star_x")
+
+    @_canonical_api("imixCol", "imix_col", "instance", {}, "method")
+    def imix_col(self, x):
+        """Execute the imix col operation using the supplied protocol state."""
+        f2 = self.star_x(x)
+        f4 = self.star_x(f2)
+        f8 = self.star_x(f4)
         f9 = x ^ f8
-        return f2 ^ f4 ^ f8 ^ self.shift(f2 ^ f9, 8) ^ self.shift(f4 ^ f9, 16) ^ self.shift(f9, 24)
+        return (
+            f2
+            ^ f4
+            ^ f8
+            ^ self.shift(f2 ^ f9, 8)
+            ^ self.shift(f4 ^ f9, 16)
+            ^ self.shift(f9, 24)
+        )
+
+    imixCol = _deprecated_method(imix_col, "imixCol", "imix_col")
 
     #
     #      * Get bytes from UIn32.
@@ -328,30 +1279,44 @@ class GXDLMSChipperingStream:
     #      * @param offset
     #
     @classmethod
-    def getUInt32(cls, value, data, offset):
+    @_canonical_api("getUInt32", "get_uint32", "class", {}, "method")
+    def get_uint32(cls, value, data, offset):
+        """* Get bytes from UIn32. * * @param value * @param data * @param offset"""
         data[offset] = value & 0xFF
         data[offset + 1] = (value >> 8) & 0xFF
         data[offset + 2] = (value >> 16) & 0xFF
         data[offset + 3] = (value >> 24) & 0xFF
 
-    def unPackBlock(self, bytes_, offset):
-        self.c0 = self.toUInt32(bytes_, offset)
-        self.c1 = self.toUInt32(bytes_, offset + 4)
-        self.c2 = self.toUInt32(bytes_, offset + 8)
-        self.c3 = self.toUInt32(bytes_, offset + 12)
+    getUInt32 = _deprecated_method(get_uint32, "getUInt32", "get_uint32")
 
-    def packBlock(self, bytes_, offset):
-        self.getUInt32(self.c0, bytes_, offset)
-        self.getUInt32(self.c1, bytes_, offset + 4)
-        self.getUInt32(self.c2, bytes_, offset + 8)
-        self.getUInt32(self.c3, bytes_, offset + 12)
+    @_canonical_api("unPackBlock", "un_pack_block", "instance", {}, "method")
+    def un_pack_block(self, bytes_, offset):
+        """Execute the un pack block operation using the supplied protocol state."""
+        self.c0 = self.to_uint32(bytes_, offset)
+        self.c1 = self.to_uint32(bytes_, offset + 4)
+        self.c2 = self.to_uint32(bytes_, offset + 8)
+        self.c3 = self.to_uint32(bytes_, offset + 12)
+
+    unPackBlock = _deprecated_method(un_pack_block, "unPackBlock", "un_pack_block")
+
+    @_canonical_api("packBlock", "pack_block", "instance", {}, "method")
+    def pack_block(self, bytes_, offset):
+        """Execute the pack block operation using the supplied protocol state."""
+        self.get_uint32(self.c0, bytes_, offset)
+        self.get_uint32(self.c1, bytes_, offset + 4)
+        self.get_uint32(self.c2, bytes_, offset + 8)
+        self.get_uint32(self.c3, bytes_, offset + 12)
+
+    packBlock = _deprecated_method(pack_block, "packBlock", "pack_block")
 
     #
     #      * Encrypt data block.
     #      *
     #      * @param key
     #
-    def encryptBlock(self, key):
+    @_canonical_api("encryptBlock", "encrypt_block", "instance", {}, "method")
+    def encrypt_block(self, key):
+        """* Encrypt data block. * * @param key"""
         r = 1
         self.c0 ^= key[0][0]
         self.c1 ^= key[0][1]
@@ -443,7 +1408,11 @@ class GXDLMSChipperingStream:
         self.c3 ^= ((self.S_BOX[r2 >> 24] & 0xFF) << 24) & 0xFFFFFFFF
         self.c3 ^= key[r][3] & 0xFFFFFFFF
 
-    def decryptBlock(self, key):
+    encryptBlock = _deprecated_method(encrypt_block, "encryptBlock", "encrypt_block")
+
+    @_canonical_api("decryptBlock", "decrypt_block", "instance", {}, "method")
+    def decrypt_block(self, key):
+        """Execute the decrypt block operation using the supplied protocol state."""
         t0 = self.c0 ^ key[self.rounds][0]
         t1 = self.c1 ^ key[self.rounds][1]
         t2 = self.c2 ^ key[self.rounds][2]
@@ -451,50 +1420,164 @@ class GXDLMSChipperingStream:
         r3 = self.c3 ^ key[self.rounds][3]
         r = self.rounds - 1
         while r > 1:
-            r0 = (self.AES1_REVERSED[t0 & 255] & 0xFFFFFFFF) ^ self.shift(self.AES1_REVERSED[(r3 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(t2 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(t1 >> 24) & 255], 8) ^ key[r][0]
-            r1 = self.AES1_REVERSED[t1 & 255] ^ self.shift(self.AES1_REVERSED[(t0 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(r3 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(t2 >> 24) & 255], 8) ^ key[r][1]
-            r2 = self.AES1_REVERSED[t2 & 255] ^ self.shift(self.AES1_REVERSED[(t1 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(t0 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(r3 >> 24) & 255], 8) ^ key[r][2]
-            r3 = self.AES1_REVERSED[r3 & 255] ^ self.shift(self.AES1_REVERSED[(t2 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(t1 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(t0 >> 24) & 255], 8) ^ key[r][3]
+            r0 = (
+                (self.AES1_REVERSED[t0 & 255] & 0xFFFFFFFF)
+                ^ self.shift(self.AES1_REVERSED[(r3 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(t2 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(t1 >> 24) & 255], 8)
+                ^ key[r][0]
+            )
+            r1 = (
+                self.AES1_REVERSED[t1 & 255]
+                ^ self.shift(self.AES1_REVERSED[(t0 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(r3 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(t2 >> 24) & 255], 8)
+                ^ key[r][1]
+            )
+            r2 = (
+                self.AES1_REVERSED[t2 & 255]
+                ^ self.shift(self.AES1_REVERSED[(t1 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(t0 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(r3 >> 24) & 255], 8)
+                ^ key[r][2]
+            )
+            r3 = (
+                self.AES1_REVERSED[r3 & 255]
+                ^ self.shift(self.AES1_REVERSED[(t2 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(t1 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(t0 >> 24) & 255], 8)
+                ^ key[r][3]
+            )
             r -= 1
-            t0 = self.AES1_REVERSED[r0 & 255] ^ self.shift(self.AES1_REVERSED[(r3 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(r2 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(r1 >> 24) & 255], 8) ^ key[r][0]
-            t1 = self.AES1_REVERSED[r1 & 255] ^ self.shift(self.AES1_REVERSED[(r0 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(r3 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(r2 >> 24) & 255], 8) ^ key[r][1]
-            t2 = self.AES1_REVERSED[r2 & 255] ^ self.shift(self.AES1_REVERSED[(r1 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(r0 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(r3 >> 24) & 255], 8) ^ key[r][2]
-            r3 = self.AES1_REVERSED[r3 & 255] ^ self.shift(self.AES1_REVERSED[(r2 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(r1 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(r0 >> 24) & 255], 8) ^ key[r][3]
+            t0 = (
+                self.AES1_REVERSED[r0 & 255]
+                ^ self.shift(self.AES1_REVERSED[(r3 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(r2 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(r1 >> 24) & 255], 8)
+                ^ key[r][0]
+            )
+            t1 = (
+                self.AES1_REVERSED[r1 & 255]
+                ^ self.shift(self.AES1_REVERSED[(r0 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(r3 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(r2 >> 24) & 255], 8)
+                ^ key[r][1]
+            )
+            t2 = (
+                self.AES1_REVERSED[r2 & 255]
+                ^ self.shift(self.AES1_REVERSED[(r1 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(r0 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(r3 >> 24) & 255], 8)
+                ^ key[r][2]
+            )
+            r3 = (
+                self.AES1_REVERSED[r3 & 255]
+                ^ self.shift(self.AES1_REVERSED[(r2 >> 8) & 255], 24)
+                ^ self.shift(self.AES1_REVERSED[(r1 >> 16) & 255], 16)
+                ^ self.shift(self.AES1_REVERSED[(r0 >> 24) & 255], 8)
+                ^ key[r][3]
+            )
             r -= 1
         r = 1
-        r0 = self.AES1_REVERSED[t0 & 255] ^ self.shift(self.AES1_REVERSED[(r3 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(t2 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(t1 >> 24) & 255], 8) ^ key[r][0]
-        r1 = self.AES1_REVERSED[t1 & 255] ^ self.shift(self.AES1_REVERSED[(t0 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(r3 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(t2 >> 24) & 255], 8) ^ key[r][1]
-        r2 = self.AES1_REVERSED[t2 & 255] ^ self.shift(self.AES1_REVERSED[(t1 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(t0 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(r3 >> 24) & 255], 8) ^ key[r][2]
-        r3 = self.AES1_REVERSED[r3 & 255] ^ self.shift(self.AES1_REVERSED[(t2 >> 8) & 255], 24) ^ self.shift(self.AES1_REVERSED[(t1 >> 16) & 255], 16) ^ self.shift(self.AES1_REVERSED[(t0 >> 24) & 255], 8) ^ key[r][3]
+        r0 = (
+            self.AES1_REVERSED[t0 & 255]
+            ^ self.shift(self.AES1_REVERSED[(r3 >> 8) & 255], 24)
+            ^ self.shift(self.AES1_REVERSED[(t2 >> 16) & 255], 16)
+            ^ self.shift(self.AES1_REVERSED[(t1 >> 24) & 255], 8)
+            ^ key[r][0]
+        )
+        r1 = (
+            self.AES1_REVERSED[t1 & 255]
+            ^ self.shift(self.AES1_REVERSED[(t0 >> 8) & 255], 24)
+            ^ self.shift(self.AES1_REVERSED[(r3 >> 16) & 255], 16)
+            ^ self.shift(self.AES1_REVERSED[(t2 >> 24) & 255], 8)
+            ^ key[r][1]
+        )
+        r2 = (
+            self.AES1_REVERSED[t2 & 255]
+            ^ self.shift(self.AES1_REVERSED[(t1 >> 8) & 255], 24)
+            ^ self.shift(self.AES1_REVERSED[(t0 >> 16) & 255], 16)
+            ^ self.shift(self.AES1_REVERSED[(r3 >> 24) & 255], 8)
+            ^ key[r][2]
+        )
+        r3 = (
+            self.AES1_REVERSED[r3 & 255]
+            ^ self.shift(self.AES1_REVERSED[(t2 >> 8) & 255], 24)
+            ^ self.shift(self.AES1_REVERSED[(t1 >> 16) & 255], 16)
+            ^ self.shift(self.AES1_REVERSED[(t0 >> 24) & 255], 8)
+            ^ key[r][3]
+        )
         r = 0
-        self.c0 = (self.S_BOX_REVERSED[r0 & 255] & 0xFF) ^ ((((self.S_BOX_REVERSED[(r3 >> 8) & 255]) & 0xFF) << 8)) ^ ((((self.S_BOX_REVERSED[(r2 >> 16) & 255]) & 0xFF) << 16)) ^ ((((self.S_BOX_REVERSED[(r1 >> 24) & 255]) & 0xFF) << 24)) ^ key[r][0]
-        self.c1 = (self.S_BOX_REVERSED[r1 & 255] & 0xFF) ^ (((self.S_BOX_REVERSED[(r0 >> 8) & 255]) & 0xFF) << 8) ^ (((self.S_BOX_REVERSED[(r3 >> 16) & 255]) & 0xFF) << 16) ^ (((self.S_BOX_REVERSED[(r2 >> 24) & 255]) & 0xFF) << 24) ^ key[r][1]
-        self.c2 = (self.S_BOX_REVERSED[r2 & 255] & 0xFF) ^ (((self.S_BOX_REVERSED[(r1 >> 8) & 255]) & 0xFF) << 8) ^ (((self.S_BOX_REVERSED[(r0 >> 16) & 255]) & 0xFF) << 16) ^ (((self.S_BOX_REVERSED[(r3 >> 24) & 255]) & 0xFF) << 24) ^ key[r][2]
-        self.c3 = (self.S_BOX_REVERSED[r3 & 255] & 0xFF) ^ (((self.S_BOX_REVERSED[(r2 >> 8) & 255]) & 0xFF) << 8) ^ (((self.S_BOX_REVERSED[(r1 >> 16) & 255]) & 0xFF) << 16) ^ (((self.S_BOX_REVERSED[(r0 >> 24) & 255]) & 0xFF) << 24) ^ key[r][3]
+        self.c0 = (
+            (self.S_BOX_REVERSED[r0 & 255] & 0xFF)
+            ^ ((((self.S_BOX_REVERSED[(r3 >> 8) & 255]) & 0xFF) << 8))
+            ^ ((((self.S_BOX_REVERSED[(r2 >> 16) & 255]) & 0xFF) << 16))
+            ^ ((((self.S_BOX_REVERSED[(r1 >> 24) & 255]) & 0xFF) << 24))
+            ^ key[r][0]
+        )
+        self.c1 = (
+            (self.S_BOX_REVERSED[r1 & 255] & 0xFF)
+            ^ (((self.S_BOX_REVERSED[(r0 >> 8) & 255]) & 0xFF) << 8)
+            ^ (((self.S_BOX_REVERSED[(r3 >> 16) & 255]) & 0xFF) << 16)
+            ^ (((self.S_BOX_REVERSED[(r2 >> 24) & 255]) & 0xFF) << 24)
+            ^ key[r][1]
+        )
+        self.c2 = (
+            (self.S_BOX_REVERSED[r2 & 255] & 0xFF)
+            ^ (((self.S_BOX_REVERSED[(r1 >> 8) & 255]) & 0xFF) << 8)
+            ^ (((self.S_BOX_REVERSED[(r0 >> 16) & 255]) & 0xFF) << 16)
+            ^ (((self.S_BOX_REVERSED[(r3 >> 24) & 255]) & 0xFF) << 24)
+            ^ key[r][2]
+        )
+        self.c3 = (
+            (self.S_BOX_REVERSED[r3 & 255] & 0xFF)
+            ^ (((self.S_BOX_REVERSED[(r2 >> 8) & 255]) & 0xFF) << 8)
+            ^ (((self.S_BOX_REVERSED[(r1 >> 16) & 255]) & 0xFF) << 16)
+            ^ (((self.S_BOX_REVERSED[(r0 >> 24) & 255]) & 0xFF) << 24)
+            ^ key[r][3]
+        )
 
-    def processBlock(self, input_, inOffset, forOutput, outOffset):
-        if inOffset + (32 / 2) > len(input_):
+    decryptBlock = _deprecated_method(decrypt_block, "decryptBlock", "decrypt_block")
+
+    @_canonical_api(
+        "processBlock",
+        "process_block",
+        "instance",
+        {"inOffset": "in_offset", "forOutput": "for_output", "outOffset": "out_offset"},
+        "method",
+    )
+    def process_block(self, input_, in_offset, for_output, out_offset):
+        """Execute the process block operation using the supplied protocol state."""
+        if in_offset + (32 / 2) > len(input_):
             raise ValueError("input buffer too short")
-        if outOffset + (32 / 2) > len(forOutput):
+        if out_offset + (32 / 2) > len(for_output):
             raise ValueError("output buffer too short")
-        self.unPackBlock(input_, inOffset)
-        if self.encrypt:
-            self.encryptBlock(self.workingKey)
+        self.un_pack_block(input_, in_offset)
+        if self.encrypt or self._gcm:
+            self.encrypt_block(self.working_key)
         else:
-            self.decryptBlock(self.workingKey)
-        self.packBlock(forOutput, outOffset)
+            self.decrypt_block(self.working_key)
+        self.pack_block(for_output, out_offset)
         return self.BLOCK_SIZE
 
+    processBlock = _deprecated_method(process_block, "processBlock", "process_block")
+
     @classmethod
-    def bEToUInt32(cls, buff, offset):
+    @_canonical_api("bEToUInt32", "b_e_to_uint32", "class", {}, "method")
+    def b_e_to_uint32(cls, buff, offset):
+        """Execute the b eto uint32 operation using the supplied protocol state."""
         value = buff[offset] << 24
         value |= (buff[offset + 1] << 16) & 0xFF0000
         value |= (buff[offset + 2] << 8) & 0xFF00
         value |= buff[offset + 3] & 0xFF
         return value
 
+    bEToUInt32 = _deprecated_method(b_e_to_uint32, "bEToUInt32", "b_e_to_uint32")
+
     @classmethod
-    def shiftRight(cls, block, count):
+    @_canonical_api("shiftRight", "shift_right", "class", {}, "method")
+    def shift_right(cls, block, count):
+        """Execute the shift right operation using the supplied protocol state."""
         bit = 0
         i = 0
         while i < 4:
@@ -503,21 +1586,31 @@ class GXDLMSChipperingStream:
             bit = (b << (32 - count)) & 0xFFFFFFFF
             i += 1
 
-    @classmethod
-    def multiplyP(cls, x):
-        lsb = (x[3] & 1) != 0
-        cls.shiftRight(x, 1)
-        if lsb:
-            x[0] ^= 0xe1000000
+    shiftRight = _deprecated_method(shift_right, "shiftRight", "shift_right")
 
     @classmethod
-    def getUint128(cls, buff):
+    @_canonical_api("multiplyP", "multiply_p", "class", {}, "method")
+    def multiply_p(cls, x):
+        """Execute the multiply p operation using the supplied protocol state."""
+        lsb = (x[3] & 1) != 0
+        cls.shift_right(x, 1)
+        if lsb:
+            x[0] ^= 0xE1000000
+
+    multiplyP = _deprecated_method(multiply_p, "multiplyP", "multiply_p")
+
+    @classmethod
+    @_canonical_api("getUint128", "get_uint128", "class", {}, "method")
+    def get_uint128(cls, buff):
+        """Return the current uint128 value."""
         us = [None] * 4
-        us[0] = cls.bEToUInt32(buff, 0)
-        us[1] = cls.bEToUInt32(buff, 4)
-        us[2] = cls.bEToUInt32(buff, 8)
-        us[3] = cls.bEToUInt32(buff, 12)
+        us[0] = cls.b_e_to_uint32(buff, 0)
+        us[1] = cls.b_e_to_uint32(buff, 4)
+        us[2] = cls.b_e_to_uint32(buff, 8)
+        us[3] = cls.b_e_to_uint32(buff, 12)
         return us
+
+    getUint128 = _deprecated_method(get_uint128, "getUint128", "get_uint128")
 
     @classmethod
     def xor(cls, block, value):
@@ -534,75 +1627,92 @@ class GXDLMSChipperingStream:
             pos += 1
 
     @classmethod
-    def multiplyP8(cls, x):
+    @_canonical_api("multiplyP8", "multiply_p8", "class", {}, "method")
+    def multiply_p8(cls, x):
+        """Execute the multiply p8 operation using the supplied protocol state."""
         lsw = x[3]
-        cls.shiftRight(x, 8)
+        cls.shift_right(x, 8)
         pos = 0
         while pos != 8:
             if (lsw & (1 << pos)) != 0:
-                x[0] ^= ((0xe1000000 >> (7 - pos)) & 0xFFFFFFFF)
+                x[0] ^= (0xE1000000 >> (7 - pos)) & 0xFFFFFFFF
             pos += 1
 
-    def getGHash(self, b):
+    multiplyP8 = _deprecated_method(multiply_p8, "multiplyP8", "multiply_p8")
+
+    @_canonical_api("getGHash", "get_g_hash", "instance", {}, "method")
+    def get_g_hash(self, b):
+        """Return the current ghash value."""
         y = bytearray(16)
         pos = 0
         while pos < len(b):
             x = bytearray(16)
             cnt = min(len(b) - pos, 16)
-            x[0:cnt] = b[pos:pos + cnt]
+            x[0:cnt] = b[pos : pos + cnt]
             self.xor(y, x)
-            self.multiplyH(y)
+            self.multiply_h(y)
             pos += 16
         return y
 
+    getGHash = _deprecated_method(get_g_hash, "getGHash", "get_g_hash")
+
     @classmethod
-    def uInt32ToBE(cls, value, buff, offset):
+    @_canonical_api("uInt32ToBE", "u_int32_to_be", "class", {}, "method")
+    def u_int32_to_be(cls, value, buff, offset):
+        """Execute the u int32 to be operation using the supplied protocol state."""
         buff[offset] = (value >> 24) & 0xFF
         buff[offset + 1] = (value >> 16) & 0xFF
         buff[offset + 2] = (value >> 8) & 0xFF
         buff[offset + 3] = value & 0xFF
 
-    def multiplyH(self, value):
+    uInt32ToBE = _deprecated_method(u_int32_to_be, "uInt32ToBE", "u_int32_to_be")
+
+    @_canonical_api("multiplyH", "multiply_h", "instance", {}, "method")
+    def multiply_h(self, value):
+        """Execute the multiply h operation using the supplied protocol state."""
         tmp = [0] * 4
         pos = 0
         while pos != 16:
-            m = self.mArray[pos + pos][value[pos] & 0x0f]
+            m = self.m_array[pos + pos][value[pos] & 0x0F]
             tmp[0] ^= m[0]
             tmp[1] ^= m[1]
             tmp[2] ^= m[2]
             tmp[3] ^= m[3]
-            m = self.mArray[pos + pos + 1][(value[pos] & 0xf0) >> 4]
+            m = self.m_array[pos + pos + 1][(value[pos] & 0xF0) >> 4]
             tmp[0] ^= m[0]
             tmp[1] ^= m[1]
             tmp[2] ^= m[2]
             tmp[3] ^= m[3]
             pos += 1
-        self.uInt32ToBE(tmp[0], value, 0)
-        self.uInt32ToBE(tmp[1], value, 4)
-        self.uInt32ToBE(tmp[2], value, 8)
-        self.uInt32ToBE(tmp[3], value, 12)
+        self.u_int32_to_be(tmp[0], value, 0)
+        self.u_int32_to_be(tmp[1], value, 4)
+        self.u_int32_to_be(tmp[2], value, 8)
+        self.u_int32_to_be(tmp[3], value, 12)
+
+    multiplyH = _deprecated_method(multiply_h, "multiplyH", "multiply_h")
 
     def init(self, value):
-        self.mArray[0] = [0] * 16
-        self.mArray[1] = [0] * 16
-        self.mArray[0][0] = [0] * 4
-        self.mArray[1][0] = [0] * 4
-        self.mArray[1][8] = self.getUint128(value)
+        """Init using the supplied protocol values."""
+        self.m_array[0] = [0] * 16
+        self.m_array[1] = [0] * 16
+        self.m_array[0][0] = [0] * 4
+        self.m_array[1][0] = [0] * 4
+        self.m_array[1][8] = self.get_uint128(value)
         tmp = []
         pos = 4
         while pos >= 1:
-            tmp = self.clone(self.mArray[1][pos + pos])
-            self.multiplyP(tmp)
-            self.mArray[1][pos] = tmp
+            tmp = self.clone(self.m_array[1][pos + pos])
+            self.multiply_p(tmp)
+            self.m_array[1][pos] = tmp
             pos >>= 1
-        tmp = self.clone(self.mArray[1][1])
-        self.multiplyP(tmp)
-        self.mArray[0][8] = tmp
+        tmp = self.clone(self.m_array[1][1])
+        self.multiply_p(tmp)
+        self.m_array[0][8] = tmp
         pos = 4
         while pos >= 1:
-            tmp = self.clone(self.mArray[0][pos + pos])
-            self.multiplyP(tmp)
-            self.mArray[0][pos] = tmp
+            tmp = self.clone(self.m_array[0][pos + pos])
+            self.multiply_p(tmp)
+            self.m_array[0][pos] = tmp
             pos >>= 1
         pos1 = 0
         while True:
@@ -610,25 +1720,29 @@ class GXDLMSChipperingStream:
             while pos2 < 16:
                 k = 1
                 while k < pos2:
-                    tmp = self.clone(self.mArray[pos1][pos2])
-                    self.xor128(tmp, self.mArray[pos1][k])
-                    self.mArray[pos1][pos2 + k] = tmp
+                    tmp = self.clone(self.m_array[pos1][pos2])
+                    self.xor128(tmp, self.m_array[pos1][k])
+                    self.m_array[pos1][pos2 + k] = tmp
                     k += 1
                 pos2 += pos2
             pos1 += 1
             if pos1 == 32:
                 return
             if pos1 > 1:
-                self.mArray[pos1] = [0] * 16
-                self.mArray[pos1][0] = [0] * 4
+                self.m_array[pos1] = [0] * 16
+                self.m_array[pos1][0] = [0] * 4
                 pos = 8
                 while pos > 0:
-                    tmp = self.clone(self.mArray[pos1 - 2][pos])
-                    self.multiplyP8(tmp)
-                    self.mArray[pos1][pos] = tmp
+                    tmp = self.clone(self.m_array[pos1 - 2][pos])
+                    self.multiply_p8(tmp)
+                    self.m_array[pos1][pos] = tmp
                     pos >>= 1
 
-    def gCTRBlock(self, buf, bufCount):
+    @_canonical_api(
+        "gCTRBlock", "g_ctr_block", "instance", {"bufCount": "buf_count"}, "method"
+    )
+    def g_ctr_block(self, buf, buf_count):
+        """Execute the g ctrblock operation using the supplied protocol state."""
         i = 15
         while i >= 12:
             if self.counter[i] != 255:
@@ -639,35 +1753,47 @@ class GXDLMSChipperingStream:
                 break
             i -= 1
         tmp = bytearray(self.BLOCK_SIZE)
-        self.processBlock(self.counter, 0, tmp, 0)
+        self.process_block(self.counter, 0, tmp, 0)
         if self.encrypt:
             zeroes = bytearray(self.BLOCK_SIZE)
-            tmp[bufCount:self.BLOCK_SIZE] = zeroes[bufCount:self.BLOCK_SIZE]
+            tmp[buf_count : self.BLOCK_SIZE] = zeroes[buf_count : self.BLOCK_SIZE]
             hashBytes = tmp
         else:
-            hashBytes = buf
+            hashBytes = bytearray(self.BLOCK_SIZE)
+            hashBytes[:buf_count] = buf[:buf_count]
         pos = 0
-        while pos != bufCount:
+        while pos != buf_count:
             tmp[pos] ^= buf[pos]
-            self.output.setUInt8(tmp[pos])
+            _api_value(self.output, "set_uint8", "setUInt8")(tmp[pos])
             pos += 1
         self.xor(self.s, hashBytes)
-        self.multiplyH(self.s)
-        self.totalLength += bufCount
+        self.multiply_h(self.s)
+        self.total_length += buf_count
+
+    gCTRBlock = _deprecated_method(g_ctr_block, "gCTRBlock", "g_ctr_block")
 
     @classmethod
-    def setPackLength(cls, length, buff, offset):
-        cls.uInt32ToBE(int((length >> 32)), buff, offset)
-        cls.uInt32ToBE(int(length), buff, offset + 4)
+    @_canonical_api("setPackLength", "set_pack_length", "class", {}, "method")
+    def set_pack_length(cls, length, buff, offset):
+        """Update the configured pack length value."""
+        cls.u_int32_to_be(int((length >> 32)), buff, offset)
+        cls.u_int32_to_be(int(length), buff, offset + 4)
+
+    setPackLength = _deprecated_method(
+        set_pack_length, "setPackLength", "set_pack_length"
+    )
 
     def reset(self):
-        self.s = self.getGHash(self.aad)
+        """Reset the object locally or construct its reset request, as supported by this class."""
+        self.s = self.get_g_hash(self.aad)
         self.counter = self.clone(self.j0)
-        self.bytesRemaining = 0
-        self.totalLength = 0
+        self.bytes_remaining = 0
+        self.total_length = 0
 
     @classmethod
-    def tagsEquals(cls, tag1, tag2):
+    @_canonical_api("tagsEquals", "tags_equals", "class", {}, "method")
+    def tags_equals(cls, tag1, tag2):
+        """Execute the tags equals operation using the supplied protocol state."""
         pos = 0
         while pos != 12:
             if tag1[pos] != tag2[pos]:
@@ -675,52 +1801,66 @@ class GXDLMSChipperingStream:
             pos += 1
         return True
 
-    def write(self, input_):
-        for it in input_:
-            self.bufBlock[self.bytesRemaining] = it
-            self.bytesRemaining += 1
-            if self.bytesRemaining == self.BLOCK_SIZE:
-                self.gCTRBlock(self.bufBlock, self.BLOCK_SIZE)
-                if not self.encrypt:
-                    #System.arraycopy(self.bufBlock, self.BLOCK_SIZE,
-                    #self.bufBlock, 0,)
-                    self.bufBlock[0:len(self.tag)] = self.bufBlock[self.blockSize:self.blockSize + len(self.tag)]
-                self.bytesRemaining = 0
+    tagsEquals = _deprecated_method(tags_equals, "tagsEquals", "tags_equals")
 
-    def flushFinalBlock(self):
-        if self.bytesRemaining > 0:
-            tmp = self.bufBlock[0:self.bytesRemaining]
-            self.gCTRBlock(tmp, self.bytesRemaining)
+    def write(self, input_):
+        """Construct a DLMS write request for the supplied attribute data."""
+        for it in input_:
+            self.buf_block[self.bytes_remaining] = it
+            self.bytes_remaining += 1
+            if self.bytes_remaining == self.BLOCK_SIZE:
+                self.g_ctr_block(self.buf_block, self.BLOCK_SIZE)
+                if not self.encrypt:
+                    # System.arraycopy(self.bufBlock, self.BLOCK_SIZE,
+                    # self.bufBlock, 0,)
+                    self.buf_block[0 : len(self.tag)] = self.buf_block[
+                        self.block_size : self.block_size + len(self.tag)
+                    ]
+                self.bytes_remaining = 0
+
+    @_canonical_api("flushFinalBlock", "flush_final_block", "instance", {}, "method")
+    def flush_final_block(self):
+        """Execute the flush final block operation using the supplied protocol state."""
+        if self.bytes_remaining > 0:
+            tmp = self.buf_block[0 : self.bytes_remaining]
+            self.g_ctr_block(tmp, self.bytes_remaining)
         if self.security == Security.ENCRYPTION:
             self.reset()
             return self.output.array()
         x = bytearray(16)
-        self.setPackLength(8 * len(self.aad), x, 0)
-        self.setPackLength(self.totalLength * 8, x, 8)
+        self.set_pack_length(8 * len(self.aad), x, 0)
+        self.set_pack_length(self.total_length * 8, x, 8)
         self.xor(self.s, x)
-        self.multiplyH(self.s)
+        self.multiply_h(self.s)
         generatedTag = bytearray(self.BLOCK_SIZE)
-        self.processBlock(self.j0, 0, generatedTag, 0)
+        self.process_block(self.j0, 0, generatedTag, 0)
         self.xor(generatedTag, self.s)
         if not self.encrypt:
-            if not self.tagsEquals(self.tag, generatedTag):
-                print(GXByteBuffer.hex(self.tag, False) + "-" + GXByteBuffer.hex(generatedTag, False))
+            if not self.tags_equals(self.tag, generatedTag):
                 raise ValueError("Decrypt failed. Invalid tag.")
         else:
-            #Tag size is 12 bytes.
+            # Tag size is 12 bytes.
             self.tag = generatedTag[0:12]
         self.reset()
         return self.output.array()
 
-    def generateKey(self, isEncrypt, key):
-        #Key length in words.
+    flushFinalBlock = _deprecated_method(
+        flush_final_block, "flushFinalBlock", "flush_final_block"
+    )
+
+    @_canonical_api(
+        "generateKey", "generate_key", "instance", {"isEncrypt": "is_encrypt"}, "method"
+    )
+    def generate_key(self, is_encrypt, key):
+        # Key length in words.
+        """Execute the generate key operation using the supplied protocol state."""
         keyLen = int(len(key) / 4)
         self.rounds = keyLen + 6
         w = [[0 for x in range(4)] for y in range(self.rounds + 1)]
         t = 0
         i = 0
         while i < len(key):
-            w[t >> 2][t & 3] = self.toUInt32(key, i)
+            w[t >> 2][t & 3] = self.to_uint32(key, i)
             i += 4
             t += 1
         k = (self.rounds + 1) << 2
@@ -728,34 +1868,50 @@ class GXDLMSChipperingStream:
         while i < k:
             temp = w[(i - 1) >> 2][(i - 1) & 3]
             if (i % keyLen) == 0:
-                temp = self.subWord(self.shift(temp, 8)) ^ (self.R_CON[int(i / keyLen) - 1] & 0xFF)
+                temp = self.sub_word(self.shift(temp, 8)) ^ (
+                    self.R_CON[int(i / keyLen) - 1] & 0xFF
+                )
             elif (keyLen > 6) and ((i % keyLen) == 4):
-                temp = self.subWord(temp)
+                temp = self.sub_word(temp)
             w[i >> 2][i & 3] = w[(i - keyLen) >> 2][(i - keyLen) & 3] ^ temp
             i += 1
-        if not isEncrypt:
+        if not is_encrypt:
             j = 1
             while j < self.rounds:
                 i = 0
                 while i < 4:
-                    w[j][i] = self.imixCol(w[j][i])
+                    w[j][i] = self.imix_col(w[j][i])
                     i += 1
                 j += 1
         return w
 
+    generateKey = _deprecated_method(generate_key, "generateKey", "generate_key")
+
     @classmethod
-    def galoisMultiply(cls, value):
+    @_canonical_api("galoisMultiply", "galois_multiply", "class", {}, "method")
+    def galois_multiply(cls, value):
+        """Execute the galois multiply operation using the supplied protocol state."""
         if value >> 7 != 0:
             value = value << 1
-            return (value ^ 0x1b) & 0xFF
+            return (value ^ 0x1B) & 0xFF
 
         return (value << 1) & 0xFF
-#        temp = (value >> 7) & 0xFF
-#        temp = temp & 0x1b
-#        return ((value << 1) ^ temp) & 0xFF
+
+    galoisMultiply = _deprecated_method(
+        galois_multiply, "galoisMultiply", "galois_multiply"
+    )
+    #        temp = (value >> 7) & 0xFF
+    #        temp = temp & 0x1b
+    #        return ((value << 1) ^ temp) & 0xFF
 
     @classmethod
-    def aes1Encrypt(cls, data, offset, secret):
+    @_canonical_api("aes1Encrypt", "aes1_encrypt", "class")
+    def aes1_encrypt(cls, data, offset, secret):
+        """Encrypt one 16-byte block in data at offset using the supplied secret.
+
+        Mutate the selected block in place and leave secret unchanged. Return None.
+        Preserve indexing and key validation behavior of the legacy AES operation.
+        """
         round_ = 0
         i = 0
         key = secret[0:]
@@ -784,20 +1940,31 @@ class GXDLMSChipperingStream:
                 i = 0
                 while i < 4:
                     buf4 = (i << 2) & 0xFF
-                    buf1 = (data[buf4 + offset] ^ data[buf4 + 1 + offset] ^ data[buf4 + 2 + offset] ^ data[buf4 + 3 + offset]) & 0xFF
+                    buf1 = (
+                        data[buf4 + offset]
+                        ^ data[buf4 + 1 + offset]
+                        ^ data[buf4 + 2 + offset]
+                        ^ data[buf4 + 3 + offset]
+                    ) & 0xFF
                     buf2 = data[buf4 + offset] & 0xFF
                     buf3 = (data[buf4 + offset] ^ data[buf4 + 1 + offset]) & 0xFF
-                    buf3 = cls.galoisMultiply(buf3) & 0xFF
+                    buf3 = cls.galois_multiply(buf3) & 0xFF
                     data[buf4 + offset] = (data[buf4 + offset] ^ buf3 ^ buf1) & 0xFF
                     buf3 = (data[buf4 + 1 + offset] ^ data[buf4 + 2 + offset]) & 0xFF
-                    buf3 = cls.galoisMultiply(buf3) & 0xFF
-                    data[buf4 + 1 + offset] = (data[buf4 + 1 + offset] ^ buf3 ^ buf1) & 0xFF
+                    buf3 = cls.galois_multiply(buf3) & 0xFF
+                    data[buf4 + 1 + offset] = (
+                        data[buf4 + 1 + offset] ^ buf3 ^ buf1
+                    ) & 0xFF
                     buf3 = (data[buf4 + 2 + offset] ^ data[buf4 + 3 + offset]) & 0xFF
-                    buf3 = cls.galoisMultiply(buf3) & 0xFF
-                    data[buf4 + 2 + offset] = (data[buf4 + 2 + offset] ^ buf3 ^ buf1) & 0xFF
+                    buf3 = cls.galois_multiply(buf3) & 0xFF
+                    data[buf4 + 2 + offset] = (
+                        data[buf4 + 2 + offset] ^ buf3 ^ buf1
+                    ) & 0xFF
                     buf3 = (data[buf4 + 3 + offset] ^ buf2) & 0xFF
-                    buf3 = cls.galoisMultiply(buf3) & 0xFF
-                    data[buf4 + 3 + offset] = (data[buf4 + 3 + offset] ^ buf3 ^ buf1) & 0xFF
+                    buf3 = cls.galois_multiply(buf3) & 0xFF
+                    data[buf4 + 3 + offset] = (
+                        data[buf4 + 3 + offset] ^ buf3 ^ buf1
+                    ) & 0xFF
                     i += 1
             key[0] = (cls.S_BOX[key[13] & 0xFF] ^ key[0] ^ cls.R_CON[round_]) & 0xFF
             key[1] = (cls.S_BOX[key[14] & 0xFF] ^ key[1]) & 0xFF
@@ -813,37 +1980,45 @@ class GXDLMSChipperingStream:
             data[i + offset] = data[i + offset] ^ key[i]
             i += 1
 
-    def encryptAes(self, data):
-        n = len(data) / 8
+    aes1Encrypt = _deprecated_method(aes1_encrypt, "aes1Encrypt", "aes1_encrypt")
+
+    @_canonical_api("encryptAes", "encrypt_aes", "instance", {}, "method")
+    def encrypt_aes(self, data):
+        """Execute the encrypt aes operation using the supplied protocol state."""
+        n = len(data) // 8
         if (n * 8) != len(data):
             raise ValueError("Invalid data.")
         iv = bytearray([0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6])
         block = bytearray(len(data) + len(iv))
         buf = bytearray(8 + len(iv))
-        block[0:len(self.IV)] = self.IV[0:len(self.IV)]
-        block[len(self.IV):len(self.IV) + len(data)] = data[0:len(data)]
+        block[0 : len(self.IV)] = self.IV[0 : len(self.IV)]
+        block[len(self.IV) : len(self.IV) + len(data)] = data[0 : len(data)]
         j = 0
         while j != 6:
             i = 1
             while i <= n:
-                buf[0:len(self.IV)] = block[0: len(self.IV)]
-                buf[len(self.IV):8 + len(self.IV)] = block[8 * i:8 * i + 8]
-                self.processBlock(buf, 0, buf, 0)
+                buf[0 : len(self.IV)] = block[0 : len(self.IV)]
+                buf[len(self.IV) : 8 + len(self.IV)] = block[8 * i : 8 * i + 8]
+                self.process_block(buf, 0, buf, 0)
                 t = int(n * j + i)
                 k = 1
                 while t != 0:
                     v = int(t)
-                    buf[len(self.IV) - k] ^= v
+                    buf[len(self.IV) - k] ^= v & 0xFF
                     t = int(t >> 8)
                     k += 1
                 block[0:8] = buf[0:8]
-                block[8 * i:8 * i + 8] = buf[8:16]
+                block[8 * i : 8 * i + 8] = buf[8:16]
                 i += 1
             j += 1
         return block
 
-    def decryptAes(self, input_):
-        n = len(input_) / 8
+    encryptAes = _deprecated_method(encrypt_aes, "encryptAes", "encrypt_aes")
+
+    @_canonical_api("decryptAes", "decrypt_aes", "instance", {}, "method")
+    def decrypt_aes(self, input_):
+        """Execute the decrypt aes operation using the supplied protocol state."""
+        n = len(input_) // 8
         if (n * 8) != len(input_):
             raise ValueError("Invalid data.")
         iv = bytearray([0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6])
@@ -853,8 +2028,8 @@ class GXDLMSChipperingStream:
             block = bytearray(len(iv))
         a = bytearray(len(iv))
         buf = bytearray(8 + len(iv))
-        a[0:] = input_[0:len(iv)]
-        block[0:] = input_[len(iv):len(input_)]
+        a[0:] = input_[0 : len(iv)]
+        block[0:] = input_[len(iv) : len(input_)]
         n = n - 1
         if n == 0:
             n = 1
@@ -862,26 +2037,34 @@ class GXDLMSChipperingStream:
         while j >= 0:
             i = n
             while i >= 1:
-                buf[0:len(iv)] = a[0:len(iv)]
-                buf[len(iv):8 + len(iv)] = block[8 * int(i - 1):8 * int(i)]
+                buf[0 : len(iv)] = a[0 : len(iv)]
+                buf[len(iv) : 8 + len(iv)] = block[8 * int(i - 1) : 8 * int(i)]
                 t = n * j + i
                 k = 1
                 while t != 0:
                     v = int(t)
-                    buf[len(self.IV)] ^= v
+                    buf[len(self.IV) - k] ^= v & 0xFF & 0xFF
                     t = int((int(t) >> 8))
                     k += 1
-                self.processBlock(buf, 0, buf, 0)
+                self.process_block(buf, 0, buf, 0)
                 a[0:] = buf[0:8]
-                block[8:16] = buf[8 * (i - 1):8*i]
+                block[8 * (i - 1) : 8 * i] = buf[8:16]
                 i -= 1
             j -= 1
-        if a != self.IV:
+        if bytes(a) != bytes(self.IV):
             raise ValueError("Invalid data")
         return block
 
+    decryptAes = _deprecated_method(decrypt_aes, "decryptAes", "decrypt_aes")
+
     @classmethod
-    def aes1Decrypt(cls, data, secret):
+    @_canonical_api("aes1Decrypt", "aes1_decrypt", "class")
+    def aes1_decrypt(cls, data, secret):
+        """Apply the legacy AES decryption operation to data in place.
+
+        Return None and leave secret unchanged. Preserve the existing algorithm,
+        including its loop bounds and indexing behavior, for compatibility.
+        """
         buf1 = 0
         buf2 = 0
         buf3 = 0
@@ -912,25 +2095,31 @@ class GXDLMSChipperingStream:
             if round_ > 0:
                 while i < 4:
                     buf4 = (i << 2) & 0xFF
-                    buf1 = cls.galoisMultiply(cls.galoisMultiply(data[buf4] ^ data[buf4 + 2]))
-                    buf2 = cls.galoisMultiply(cls.galoisMultiply(data[buf4 + 1] ^ data[buf4 + 3]))
+                    buf1 = cls.galois_multiply(
+                        cls.galois_multiply(data[buf4] ^ data[buf4 + 2])
+                    )
+                    buf2 = cls.galois_multiply(
+                        cls.galois_multiply(data[buf4 + 1] ^ data[buf4 + 3])
+                    )
                     data[buf4] ^= buf1
                     data[buf4 + 1] ^= buf2
                     data[buf4 + 2] ^= buf1
                     data[buf4 + 3] ^= buf2
-                    buf1 = int((data[buf4] ^ data[buf4 + 1] ^ data[buf4 + 2] ^ data[buf4 + 3]))
+                    buf1 = int(
+                        (data[buf4] ^ data[buf4 + 1] ^ data[buf4 + 2] ^ data[buf4 + 3])
+                    )
                     buf2 = data[buf4]
                     buf3 = int((data[buf4] ^ data[buf4 + 1]))
-                    buf3 = cls.galoisMultiply(buf3)
+                    buf3 = cls.galois_multiply(buf3)
                     data[buf4] = int((data[buf4] ^ buf3 ^ buf1))
                     buf3 = int((data[buf4 + 1] ^ data[buf4 + 2]))
-                    buf3 = cls.galoisMultiply(buf3)
+                    buf3 = cls.galois_multiply(buf3)
                     data[buf4 + 1] = int((data[buf4 + 1] ^ buf3 ^ buf1))
                     buf3 = int((data[buf4 + 2] ^ data[buf4 + 3]))
-                    buf3 = cls.galoisMultiply(buf3)
+                    buf3 = cls.galois_multiply(buf3)
                     data[buf4 + 2] = int((data[buf4 + 2] ^ buf3 ^ buf1))
                     buf3 = int((data[buf4 + 3] ^ buf2))
-                    buf3 = cls.galoisMultiply(buf3)
+                    buf3 = cls.galois_multiply(buf3)
                     data[buf4 + 3] = int((data[buf4 + 3] ^ buf3 ^ buf1))
                     i += 1
             buf1 = data[13]
@@ -953,3 +2142,13 @@ class GXDLMSChipperingStream:
                 data[i] = int((cls.S_BOX_REVERSED[data[i] & 0xFF] ^ key[i]))
                 i += 1
             round_ += 1
+
+    aes1Decrypt = _deprecated_method(aes1_decrypt, "aes1Decrypt", "aes1_decrypt")
+
+    buf_block, bufBlock = _migrated_attribute("bufBlock", "buf_block")
+    bytes_remaining, bytesRemaining = _migrated_attribute(
+        "bytesRemaining", "bytes_remaining"
+    )
+    m_array, mArray = _migrated_attribute("mArray", "m_array")
+    total_length, totalLength = _migrated_attribute("totalLength", "total_length")
+    working_key, workingKey = _migrated_attribute("workingKey", "working_key")

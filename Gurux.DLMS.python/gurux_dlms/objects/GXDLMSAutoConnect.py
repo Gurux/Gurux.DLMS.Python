@@ -1,36 +1,38 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSAutoConnect; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -39,6 +41,7 @@ from ..GXByteBuffer import GXByteBuffer
 from ..enums import ObjectType, DataType
 from .enums import AutoConnectMode
 from ..internal._GXLocalizer import _GXLocalizer
+
 
 # pylint: disable=too-many-instance-attributes
 class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
@@ -57,8 +60,8 @@ class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
         GXDLMSObject.__init__(self, ObjectType.AUTO_CONNECT, ln, sn)
         self.mode = AutoConnectMode.NO_AUTO_DIALLING
         self.repetitions = 0
-        self.repetitionDelay = 0
-        self.callingWindow = []
+        self.repetition_delay = 0
+        self.calling_window = []
         self.destinations = []
         self.version = 2
 
@@ -70,15 +73,22 @@ class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
     # Action bytes.
     #
     def connect(self, client):
-        return client.method(self.name(), self.objectType, 1, 0, DataType.INT8)
+        """Construct the connection action using the supplied client and parameters."""
+        return client.method(self.name(), self.object_type, 1, 0, DataType.INT8)
 
-    def getValues(self):
-        return [self.logicalName,
-                self.mode,
-                self.repetitions,
-                self.repetitionDelay,
-                self.callingWindow,
-                self.destinations]
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
+        return [
+            self.logical_name,
+            self.mode,
+            self.repetitions,
+            self.repetition_delay,
+            self.calling_window,
+            self.destinations,
+        ]
+
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
 
     def invoke(self, settings, e):
         if e.index != 1:
@@ -88,52 +98,94 @@ class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
     # Returns collection of attributes to read.  If attribute is static and
     # already read or device is returned HW error it is not returned.
     #
-    def getAttributeIndexToRead(self, all_):
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
         #  LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
         #  Mode
-        if all_ or self.canRead(2):
+        if all_ or self.can_read(2):
             attributes.append(2)
         #  Repetitions
-        if all_ or self.canRead(3):
+        if all_ or self.can_read(3):
             attributes.append(3)
         #  RepetitionDelay
-        if all_ or self.canRead(4):
+        if all_ or self.can_read(4):
             attributes.append(4)
         #  CallingWindow
-        if all_ or self.canRead(5):
+        if all_ or self.can_read(5):
             attributes.append(5)
         #  Destinations
-        if all_ or self.canRead(6):
+        if all_ or self.can_read(6):
             attributes.append(6)
         return attributes
+
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
 
     #
     # Returns amount of attributes.
     #
-    def getAttributeCount(self):
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         return 6
+
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
 
     #
     # Returns amount of methods.
     #
-    def getMethodCount(self):
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         return 1
 
-    def getNames(self):
-        return (_GXLocalizer.gettext("Logical name"),\
-            _GXLocalizer.gettext("Mode"),\
-            _GXLocalizer.gettext("Repetitions"),\
-            _GXLocalizer.gettext("Repetition delay"),\
-            _GXLocalizer.gettext("Calling window"),\
-            _GXLocalizer.gettext("Destinations"))
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
 
-    def getMethodNames(self):
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
+        return (
+            _GXLocalizer.gettext("Logical name"),
+            _GXLocalizer.gettext("Mode"),
+            _GXLocalizer.gettext("Repetitions"),
+            _GXLocalizer.gettext("Repetition delay"),
+            _GXLocalizer.gettext("Calling window"),
+            _GXLocalizer.gettext("Destinations"),
+        )
+
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Return display labels in COSEM method-index order."""
         return (_GXLocalizer.gettext("Connect"),)
 
-    def getDataType(self, index):
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         if index == 1:
             ret = DataType.OCTET_STRING
         elif index == 2:
@@ -149,105 +201,162 @@ class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
         else:
             raise ValueError("getDataType failed. Invalid attribute index.")
         return ret
+
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     #
     # Returns value of given attribute.
     #
-    def getValue(self, settings, e):
-        #pylint: disable=bad-option-value,redefined-variable-type
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
+        # pylint: disable=bad-option-value,redefined-variable-type
+        """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            ret = _GXCommon.logicalNameToBytes(self.logicalName)
+            ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
             ret = self.mode
         elif e.index == 3:
             ret = self.repetitions
         elif e.index == 4:
-            ret = self.repetitionDelay
+            ret = self.repetition_delay
         elif e.index == 5:
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
             #  Add count
-            _GXCommon.setObjectCount(len(self.callingWindow), data)
-            for k, v in self.callingWindow:
-                data.setUInt8(DataType.STRUCTURE)
+            _GXCommon.set_object_count(len(self.calling_window), data)
+            for k, v in self.calling_window:
+                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
                 #  Count
-                data.setUInt8(2)
+                _api_value(data, "set_uint8", "setUInt8")(2)
                 #  Start time
-                _GXCommon.setData(settings, data, DataType.OCTET_STRING, k)
+                _GXCommon.set_data(settings, data, DataType.OCTET_STRING, k)
                 #  End time
-                _GXCommon.setData(settings, data, DataType.OCTET_STRING, v)
+                _GXCommon.set_data(settings, data, DataType.OCTET_STRING, v)
             ret = data.array()
         elif e.index == 6:
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
             if not self.destinations:
                 #  Add count
-                _GXCommon.setObjectCount(0, data)
+                _GXCommon.set_object_count(0, data)
             else:
                 #  Add count
-                _GXCommon.setObjectCount(len(self.destinations), data)
+                _GXCommon.set_object_count(len(self.destinations), data)
                 #  destination
                 for it in self.destinations:
-                    _GXCommon.setData(settings, data, DataType.OCTET_STRING, _GXCommon.getBytes(it))
+                    _GXCommon.set_data(
+                        settings, data, DataType.OCTET_STRING, _GXCommon.get_bytes(it)
+                    )
             ret = data.array()
         else:
             ret = None
             e.error = ErrorCode.READ_WRITE_DENIED
         return ret
 
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
+
     #
     # Set value of given attribute.
     #
-    def setValue(self, settings, e):
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
             self.mode = e.value
         elif e.index == 3:
             self.repetitions = e.value
         elif e.index == 4:
-            self.repetitionDelay = e.value
+            self.repetition_delay = e.value
         elif e.index == 5:
-            self.callingWindow = []
+            self.calling_window = []
             if e.value:
                 for item in e.value:
-                    start = _GXCommon.changeType(settings, item[0], DataType.DATETIME)
-                    end = _GXCommon.changeType(settings, item[1], DataType.DATETIME)
-                    self.callingWindow.append((start, end))
+                    start = _GXCommon.change_type(settings, item[0], DataType.DATETIME)
+                    end = _GXCommon.change_type(settings, item[1], DataType.DATETIME)
+                    self.calling_window.append((start, end))
         elif e.index == 6:
             self.destinations = []
             if e.value:
                 for item in e.value:
-                    it = _GXCommon.changeType(settings, item, DataType.STRING)
+                    it = _GXCommon.change_type(settings, item, DataType.STRING)
                     self.destinations.append(it)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     def load(self, reader):
-        self.mode = reader.readElementContentAsInt("Mode")
-        self.repetitions = reader.readElementContentAsInt("Repetitions")
-        self.repetitionDelay = reader.readElementContentAsInt("RepetitionDelay")
-        self.callingWindow = []
-        if reader.isStartElement("CallingWindow", True):
-            while reader.isStartElement("Item", True):
-                start = reader.readElementContentAsDateTime("Start")
-                end = reader.readElementContentAsDateTime("End")
-                self.callingWindow.append((start, end))
-            reader.readEndElement("CallingWindow")
-        str_ = reader.readElementContentAsString("Destinations", "")
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
+        self.mode = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("Mode")
+        self.repetitions = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("Repetitions")
+        self.repetition_delay = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("RepetitionDelay")
+        self.calling_window = []
+        if _api_value(reader, "is_start_element", "isStartElement")(
+            "CallingWindow", True
+        ):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
+                start = _api_value(
+                    reader,
+                    "read_element_content_as_date_time",
+                    "readElementContentAsDateTime",
+                )("Start")
+                end = _api_value(
+                    reader,
+                    "read_element_content_as_date_time",
+                    "readElementContentAsDateTime",
+                )("End")
+                self.calling_window.append((start, end))
+            _api_value(reader, "read_end_element", "readEndElement")("CallingWindow")
+        str_ = _api_value(
+            reader, "read_element_content_as_string", "readElementContentAsString"
+        )("Destinations", "")
         if str_:
-            self.destinations = str_.split(';')
+            self.destinations = str_.split(";")
 
     def save(self, writer):
-        writer.writeElementString("Mode", int(self.mode))
-        writer.writeElementString("Repetitions", self.repetitions)
-        writer.writeElementString("RepetitionDelay", self.repetitionDelay)
-        if self.callingWindow:
-            writer.writeStartElement("CallingWindow")
-            for k, v in self.callingWindow:
-                writer.writeStartElement("Item")
-                writer.writeElementString("Start", k)
-                writer.writeElementString("End", v)
-                writer.writeEndElement()
-            writer.writeEndElement()
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Mode", int(self.mode)
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Repetitions", self.repetitions
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "RepetitionDelay", self.repetition_delay
+        )
+        if self.calling_window:
+            _api_value(writer, "write_start_element", "writeStartElement")(
+                "CallingWindow"
+            )
+            for k, v in self.calling_window:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Start", k
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "End", v
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+            _api_value(writer, "write_end_element", "writeEndElement")()
         if self.destinations:
-            writer.writeElementString("Destinations", ';'.join(self.destinations))
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "Destinations", ";".join(self.destinations)
+            )
+
+    calling_window, callingWindow = _migrated_attribute(
+        "callingWindow", "calling_window"
+    )
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
+    repetition_delay, repetitionDelay = _migrated_attribute(
+        "repetitionDelay", "repetition_delay"
+    )

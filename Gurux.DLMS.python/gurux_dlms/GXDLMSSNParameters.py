@@ -1,41 +1,34 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSSNParameters; obsolete spellings remain compatible."""
+
+from ._api_migration import _api_value, _keyword_aliases, _migrated_attribute
 
 
-# SN Parameters
-#
-# pylint: disable=too-many-instance-attributes,too-many-arguments,too-few-public-methods
 class GXDLMSSNParameters:
     #
     # Constructor.
@@ -51,30 +44,52 @@ class GXDLMSSNParameters:
     #            Attribute descriptor
     # Generated messages.
     #
+    """Protocol state and operations for GXDLMSSNParameters."""
+
+    @_keyword_aliases(
+        {
+            "forSettings": "for_settings",
+            "forCommand": "for_command",
+            "forCount": "for_count",
+            "forCommandType": "for_command_type",
+            "forAttributeDescriptor": "for_attribute_descriptor",
+            "forData": "for_data",
+        }
+    )
     def __init__(
         self,
-        forSettings,
-        forCommand,
-        forCount,
-        forCommandType,
-        forAttributeDescriptor,
-        forData,
+        for_settings,
+        for_command,
+        for_count,
+        for_command_type,
+        for_attribute_descriptor,
+        for_data,
     ):
         # DLMS settings.
-        self.settings = forSettings
+        """Initialize GXDLMSSNParameters with the supplied configuration."""
+        self.settings = for_settings
         # Block index.
-        self.blockIndex = self.settings.blockIndex
+        self.block_index = _api_value(self.settings, "block_index", "blockIndex")
         # DLMS Command.
-        self.command = forCommand
+        self.command = for_command
         # Item Count.
-        self.count = forCount
+        self.count = for_count
         # Request type.
-        self.requestType = forCommandType
+        self.request_type = for_command_type
         # Attribute descriptor.
-        self.attributeDescriptor = forAttributeDescriptor
+        self.attribute_descriptor = for_attribute_descriptor
         # Data.
-        self.data = forData
+        self.data = for_data
         # Are there more data to send or more data to receive.
-        self.multipleBlocks = False
+        self.multiple_blocks = False
         # Send date and time. This is used in Data notification messages.
         self.time = None
+
+    attribute_descriptor, attributeDescriptor = _migrated_attribute(
+        "attributeDescriptor", "attribute_descriptor"
+    )
+    block_index, blockIndex = _migrated_attribute("blockIndex", "block_index")
+    multiple_blocks, multipleBlocks = _migrated_attribute(
+        "multipleBlocks", "multiple_blocks"
+    )
+    request_type, requestType = _migrated_attribute("requestType", "request_type")

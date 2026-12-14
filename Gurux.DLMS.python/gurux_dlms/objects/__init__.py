@@ -1,36 +1,36 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public COSEM objects and their supporting protocol records.
+
+Load compatibility modules while binding class exports so later imports of those
+modules cannot replace exported classes with module objects. Implementations stay
+in their canonical snake_case modules.
+"""
+
 from .GXAdjacentCell import GXAdjacentCell
 from .GXApplicationContextName import GXApplicationContextName
 from .GXAuthenticationMechanismName import GXAuthenticationMechanismName
@@ -160,3 +160,93 @@ from .GXDLMSArrayManagerItem import GXDLMSArrayManagerItem
 from .GXDLMSArrayManager import GXDLMSArrayManager
 from .GXMappingTable import GXMappingTable
 from .GXDLMSStatusMapping import GXDLMSStatusMapping
+
+from .GXDLMSArbitrator import GXDLMSArbitrator
+from .GXDLMSAttestation import GXDLMSAttestation
+from .GXDLMSCoAPDiagnostic import GXDLMSCoAPDiagnostic
+from .GXDLMSCoAPSetup import GXDLMSCoAPSetup
+from .GXDLMSCompactData import GXDLMSCompactData
+from .GXDLMSDataProtection import GXDLMSDataProtection
+from .GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup import (
+    GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup,
+)
+from .GXDLMSG3PlcHybridRfMacLayerCounters import GXDLMSG3PlcHybridRfMacLayerCounters
+from .GXDLMSG3PlcHybridRfMacSetup import GXDLMSG3PlcHybridRfMacSetup
+from .GXDLMSHsplcCpasSetup import GXDLMSHsplcCpasSetup
+from .GXDLMSHsplcHdlcSsasSetup import GXDLMSHsplcHdlcSsasSetup
+from .GXDLMSHsplcIpSsasSetup import GXDLMSHsplcIpSsasSetup
+from .GXDLMSHsplcMacSetup import GXDLMSHsplcMacSetup
+from .GXDLMSIec61334432LlcSetup import GXDLMSIec61334432LlcSetup
+from .GXDLMSIEC6205541Attributes import GXDLMSIEC6205541Attributes
+from .GXDLMSIec8802LlcType1Setup import GXDLMSIec8802LlcType1Setup
+from .GXDLMSIec8802LlcType2Setup import GXDLMSIec8802LlcType2Setup
+from .GXDLMSIec8802LlcType3Setup import GXDLMSIec8802LlcType3Setup
+from .GXDLMSIsoIec14908Diagnostic import GXDLMSIsoIec14908Diagnostic
+from .GXDLMSIsoIec14908Identification import GXDLMSIsoIec14908Identification
+from .GXDLMSIsoIec14908ProtocolSetup import GXDLMSIsoIec14908ProtocolSetup
+from .GXDLMSIsoIec14908Status import GXDLMSIsoIec14908Status
+from .GXDLMSLoRaWanDiagnostic import GXDLMSLoRaWanDiagnostic
+from .GXDLMSLoRaWanSetup import GXDLMSLoRaWanSetup
+from .GXDLMSMBusDiagnostic import GXDLMSMBusDiagnostic
+from .GXDLMSMBusPortSetup import GXDLMSMBusPortSetup
+from .GXDLMSMeasurementDataMonitoring import GXDLMSMeasurementDataMonitoring
+from .GXDLMSMplDiagnostic import GXDLMSMplDiagnostic
+from .GXDLMSRegisterTable import GXDLMSRegisterTable
+from .GXDLMSRplDiagnostic import GXDLMSRplDiagnostic
+from .GXDLMSSchcLpwanDiagnostic import GXDLMSSchcLpwanDiagnostic
+from .GXDLMSSchcLpwanSetup import GXDLMSSchcLpwanSetup
+from .GXDLMSSensorManager import GXDLMSSensorManager
+from .GXDLMSSFSKActiveInitiator import GXDLMSSFSKActiveInitiator
+from .GXDLMSSFSKMacCounters import GXDLMSSFSKMacCounters
+from .GXDLMSSFSKMacSynchronizationTimeouts import GXDLMSSFSKMacSynchronizationTimeouts
+from .GXDLMSSFSKPhyMacSetUp import GXDLMSSFSKPhyMacSetUp
+from .GXDLMSSFSKReportingSystemList import GXDLMSSFSKReportingSystemList
+from .GXDLMSSmtpSetup import GXDLMSSmtpSetup
+from .GXDLMSWirelessModeQchannel import GXDLMSWirelessModeQchannel
+from .GXDLMSWiSunDiagnostic import GXDLMSWiSunDiagnostic
+from .GXDLMSWiSunSetup import GXDLMSWiSunSetup
+from .GXDLMSZigBeeNetworkControl import GXDLMSZigBeeNetworkControl
+from .GXDLMSZigBeeSasApsFragmentation import GXDLMSZigBeeSasApsFragmentation
+from .GXDLMSZigBeeSasJoin import GXDLMSZigBeeSasJoin
+from .GXDLMSZigBeeSasStartup import GXDLMSZigBeeSasStartup
+from .GXDLMSZigBeeTunnelSetup import GXDLMSZigBeeTunnelSetup
+from .GXDLMSTariffPlan import GXDLMSTariffPlan
+from .GXDLMSAttestationCertificate import GXDLMSAttestationCertificate
+from .GXCoapMessagesCounter import GXCoapMessagesCounter
+from .GXCoapRequestResponseCounter import GXCoapRequestResponseCounter
+from .GXCoapBtCounter import GXCoapBtCounter
+from .GXCoapCaptureTime import GXCoapCaptureTime
+from .GXDLMSDataProtectionParameter import GXDLMSDataProtectionParameter
+from .GXDLMSDataProtectionKey import GXDLMSDataProtectionKey
+from .GXDLMSHybridRoutingTable import GXDLMSHybridRoutingTable
+from .GXDLMSHybridBlacklistEntry import GXDLMSHybridBlacklistEntry
+from .GXDLMSHybridRoutingConfiguration import GXDLMSHybridRoutingConfiguration
+from .GXDLMSHybridRfPosEntry import GXDLMSHybridRfPosEntry
+from .GXDLMSLlcReplyStatus import GXDLMSLlcReplyStatus
+from .GXDLMSMeterPrimaryAccountNumber import GXDLMSMeterPrimaryAccountNumber
+from .GXLoRaWanDeviceOperation import GXLoRaWanDeviceOperation
+from .GXLoRaWanModemVersions import GXLoRaWanModemVersions
+from .GXLoRaWanMulticastParameters import GXLoRaWanMulticastParameters
+from .GXBroadcastFrameCounter import GXBroadcastFrameCounter
+from .GXCaptureTime import GXCaptureTime
+from .GXDLMSMeasurementTriggerSource import GXDLMSMeasurementTriggerSource
+from .GXDLMSRegisterTableDefinition import GXDLMSRegisterTableDefinition
+from .GXSchcCompressionRule import GXSchcCompressionRule
+from .GXSchcFieldDescriptor import GXSchcFieldDescriptor
+from .GXSchcFragmentationParameters import GXSchcFragmentationParameters
+from .GXSchcFragmentationRule import GXSchcFragmentationRule
+from .GXWiSunInterface import GXWiSunInterface
+from .GXWiSunNeighbour import GXWiSunNeighbour
+from .GXWiSunTransmission import GXWiSunTransmission
+from .GXWiSunChannelPlan import GXWiSunChannelPlan
+from .GXWiSunExcludedChannels import GXWiSunExcludedChannels
+from .GXWiSunChannelRange import GXWiSunChannelRange
+from .GXWiSunChannelExclusions import GXWiSunChannelExclusions
+from .GXDLMSZigBeeActiveDevice import GXDLMSZigBeeActiveDevice
+from .GXTariffPlan import GXTariffPlan
+from .GXBandDescriptor import GXBandDescriptor
+from .GXDLMSInterval import GXDLMSInterval
+
+from .GXSchcTargetValue import GXSchcTargetValue
+
+from .GXDLMSZigBeeBackupDevice import GXDLMSZigBeeBackupDevice

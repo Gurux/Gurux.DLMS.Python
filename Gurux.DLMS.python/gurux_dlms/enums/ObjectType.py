@@ -1,40 +1,37 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""COSEM interface class identifiers, including the .NET reference classes."""
+
 from ..GXIntEnum import GXIntEnum
 
 
 class ObjectType(GXIntEnum):
+    """Numeric COSEM interface class IDs; existing member values are preserved."""
+
     """ObjectType enumerates the usable types of DLMS objects in GuruxDLMS."""
 
     # pylint: disable=too-few-public-methods
@@ -296,7 +293,8 @@ class ObjectType(GXIntEnum):
     SCRIPT_TABLE = 9
 
     # To determine the SMTP protocol settings, use the SmtpSetup object.
-    SMTP_SETUP = 2
+    SMTP_SETUP = 46
+    """SMTP setup interface class 46 (0x2E), matching the C# implementation."""
 
     # With SpecialDaysTable you can determine dates to override a preset
     # behaviour, for specific days = data item day_id.  SpecialDaysTable works
@@ -375,3 +373,81 @@ class ObjectType(GXIntEnum):
     # Tariff Plan =Piano Tariffario) is used in Italian standard UNI/TS
     # 11291-11.
     TARIFF_PLAN = 8192
+
+    ATTESTATION = 170
+    """COSEM interface class 170."""
+
+    HSPLC_CPAS_SETUP = 141
+    """COSEM interface class 141."""
+
+    HSPLC_HDLC_SSAS_SETUP = 143
+    """COSEM interface class 143."""
+
+    HSPLC_IP_SSAS_SETUP = 142
+    """COSEM interface class 142."""
+
+    HSPLC_MAC_SETUP = 140
+    """COSEM interface class 140."""
+
+    IEC8802_LLC_TYPE1_SETUP = 57
+    """COSEM interface class 57."""
+
+    IEC8802_LLC_TYPE2_SETUP = 58
+    """COSEM interface class 58."""
+
+    IEC8802_LLC_TYPE3_SETUP = 59
+    """COSEM interface class 59."""
+
+    ISO_IEC14908_DIAGNOSTIC = 133
+    """COSEM interface class 133."""
+
+    ISO_IEC14908_IDENTIFICATION = 130
+    """COSEM interface class 130."""
+
+    ISO_IEC14908_PROTOCOL_SETUP = 131
+    """COSEM interface class 131."""
+
+    ISO_IEC14908_STATUS = 132
+    """COSEM interface class 132."""
+
+    LORAWAN_DIAGNOSTIC = 129
+    """COSEM interface class 129."""
+
+    LORAWAN_SETUP = 128
+    """COSEM interface class 128."""
+
+    MBUS_DIAGNOSTIC = 77
+    """COSEM interface class 77."""
+
+    MBUS_PORT_SETUP = 76
+    """COSEM interface class 76."""
+
+    MEASUREMENT_DATA_MONITORING = 66
+    """COSEM interface class 66."""
+
+    MPL_DIAGNOSTIC = 98
+    """COSEM interface class 98."""
+
+    RPL_DIAGNOSTIC = 97
+    """COSEM interface class 97."""
+
+    SCHC_LPWAN_DIAGNOSTIC = 127
+    """COSEM interface class 127."""
+
+    SCHC_LPWAN_SETUP = 126
+    """COSEM interface class 126."""
+
+    SENSOR_MANAGER = 67
+    """COSEM interface class 67."""
+
+    SMTP_SETUP_STANDARD = SMTP_SETUP
+    """Compatibility alias for SMTP_SETUP (COSEM interface class 46)."""
+
+    WI_SUN_DIAGNOSTIC = 96
+    """COSEM interface class 96."""
+
+    WI_SUN_SETUP = 95
+    """COSEM interface class 95."""
+
+    ZIG_BEE_TUNNEL_SETUP = 105
+    """COSEM interface class 105."""

@@ -1,36 +1,38 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSMBusClient; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -57,179 +59,252 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
         """
         # pylint: disable=super-with-arguments
         super(GXDLMSMBusClient, self).__init__(ObjectType.MBUS_CLIENT, ln, sn)
-        self.captureDefinition = []
-        self.mBusPortReference = None
-        self.capturePeriod = None
-        self.primaryAddress = None
-        self.identificationNumber = None
-        self.manufacturerID = None
-        self.dataHeaderVersion = None
-        self.deviceType = None
-        self.accessNumber = None
-        self.status = None
-        self.alarm = None
+        self.capture_definition = []
+        self.m_bus_port_reference = None
+        self.capture_period = 0
+        self.primary_address = 0
+        self.identification_number = 0
+        self.manufacturer_id = 0
+        self.data_header_version = 0
+        self.device_type = 0
+        self.access_number = 0
+        self.status = 0
+        self.alarm = 0
         self.configuration = 0
-        self.encryptionKeyStatus = MBusEncryptionKeyStatus.NO_ENCRYPTION_KEY
+        self.encryption_key_status = MBusEncryptionKeyStatus.NO_ENCRYPTION_KEY
         self.version = 1
 
-    def slaveInstall(self, client):
+    @_canonical_api("slaveInstall", "slave_install", "instance", {}, "method")
+    def slave_install(self, client):
         """Installs a slave device."""
         return client.method(self, 1, 0, DataType.INT8)
 
-    def slaveDeInstall(self, client):
+    slaveInstall = _deprecated_method(slave_install, "slaveInstall", "slave_install")
+
+    @_canonical_api("slaveDeInstall", "slave_de_install", "instance", {}, "method")
+    def slave_de_install(self, client):
         """De-installs a slave device."""
         return client.method(self, 2, 0, DataType.INT8)
+
+    slaveDeInstall = _deprecated_method(
+        slave_de_install, "slaveDeInstall", "slave_de_install"
+    )
 
     def capture(self, client):
         """Captures values."""
         return client.method(self, 3, 0, DataType.INT8)
 
-    def resetAlarm(self, client):
+    @_canonical_api("resetAlarm", "reset_alarm", "instance", {}, "method")
+    def reset_alarm(self, client):
         """Resets alarm state of the M-Bus slave device."""
         return client.method(self, 4, 0, DataType.INT8)
 
-    def synchronizeClock(self, client):
+    resetAlarm = _deprecated_method(reset_alarm, "resetAlarm", "reset_alarm")
+
+    @_canonical_api("synchronizeClock", "synchronize_clock", "instance", {}, "method")
+    def synchronize_clock(self, client):
         """Synchronize the clock."""
         return client.method(self, 5, 0, DataType.INT8)
 
-    def sendData(self, client, data):
+    synchronizeClock = _deprecated_method(
+        synchronize_clock, "synchronizeClock", "synchronize_clock"
+    )
+
+    @_canonical_api("sendData", "send_data", "instance", {}, "method")
+    def send_data(self, client, data):
         """Sends data to the M-Bus slave device."""
         bb = GXByteBuffer()
-        bb.setUInt8(DataType.ARRAY)
-        bb.setUInt8(DataType.STRUCTURE)
-        _GXCommon.setObjectCount(len(data), bb)
+        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _GXCommon.set_object_count(len(data), bb)
         for it in data:
-            bb.setUInt8(DataType.STRUCTURE)
-            bb.setUInt8(3)
-            bb.setUInt8(DataType.OCTET_STRING)
-            _GXCommon.setObjectCount(it.DataInformation.Length, bb)
+            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            _api_value(bb, "set_uint8", "setUInt8")(3)
+            _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+            _GXCommon.set_object_count(it.DataInformation.Length, bb)
             bb.set(it.DataInformation)
-            bb.setUInt8(DataType.OCTET_STRING)
-            _GXCommon.setObjectCount(it.ValueInformation.Length, bb)
+            _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+            _GXCommon.set_object_count(it.ValueInformation.Length, bb)
             bb.set(it.ValueInformation)
-            _GXCommon.setData(None, bb, _GXCommon.getDLMSDataType(it.Data), it.Data)
+            _GXCommon.set_data(None, bb, _GXCommon.get_dlms_data_type(it.Data), it.Data)
         return client.method(self, 6, bb, DataType.ARRAY)
 
-    def setEncryptionKey(self, client, encryptionKey):
+    sendData = _deprecated_method(send_data, "sendData", "send_data")
+
+    @_canonical_api(
+        "setEncryptionKey",
+        "set_encryption_key",
+        "instance",
+        {"encryptionKey": "encryption_key"},
+        "method",
+    )
+    def set_encryption_key(self, client, encryption_key):
         """Sets the encryption key in the M-Bus client and enables encrypted communication with the M-Bus slave device."""
         bb = GXByteBuffer()
-        bb.setUInt8(DataType.OCTET_STRING)
-        if not encryptionKey:
-            bb.setUInt8(0)
+        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        if not encryption_key:
+            _api_value(bb, "set_uint8", "setUInt8")(0)
         else:
-            _GXCommon.setObjectCount(encryptionKey.Length, bb)
-            bb.set(encryptionKey)
+            _GXCommon.set_object_count(encryption_key.Length, bb)
+            bb.set(encryption_key)
         return client.method(self, 7, bb, DataType.ARRAY)
 
-    def transferKey(self, client, encryptionKey):
+    setEncryptionKey = _deprecated_method(
+        set_encryption_key, "setEncryptionKey", "set_encryption_key"
+    )
+
+    @_canonical_api(
+        "transferKey",
+        "transfer_key",
+        "instance",
+        {"encryptionKey": "encryption_key"},
+        "method",
+    )
+    def transfer_key(self, client, encryption_key):
         """Transfers an encryption key to the M-Bus slave device."""
         bb = GXByteBuffer()
-        bb.setUInt8(DataType.OCTET_STRING)
-        if not encryptionKey:
-            bb.setUInt8(0)
+        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        if not encryption_key:
+            _api_value(bb, "set_uint8", "setUInt8")(0)
         else:
-            _GXCommon.setObjectCount(encryptionKey.Length, bb)
-            bb.set(encryptionKey)
+            _GXCommon.set_object_count(encryption_key.Length, bb)
+            bb.set(encryption_key)
         return client.method(self, 8, bb, DataType.ARRAY)
 
-    def getValues(self):
+    transferKey = _deprecated_method(transfer_key, "transferKey", "transfer_key")
+
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
         if self.version == 0:
             return [
-                self.logicalName,
-                self.mBusPortReference,
-                self.captureDefinition,
-                self.capturePeriod,
-                self.primaryAddress,
-                self.identificationNumber,
-                self.manufacturerID,
-                self.dataHeaderVersion,
-                self.deviceType,
-                self.accessNumber,
+                self.logical_name,
+                self.m_bus_port_reference,
+                self.capture_definition,
+                self.capture_period,
+                self.primary_address,
+                self.identification_number,
+                self.manufacturer_id,
+                self.data_header_version,
+                self.device_type,
+                self.access_number,
                 self.status,
                 self.alarm,
             ]
         return [
-            self.logicalName,
-            self.mBusPortReference,
-            self.captureDefinition,
-            self.capturePeriod,
-            self.primaryAddress,
-            self.identificationNumber,
-            self.manufacturerID,
-            self.dataHeaderVersion,
-            self.deviceType,
-            self.accessNumber,
+            self.logical_name,
+            self.m_bus_port_reference,
+            self.capture_definition,
+            self.capture_period,
+            self.primary_address,
+            self.identification_number,
+            self.manufacturer_id,
+            self.data_header_version,
+            self.device_type,
+            self.access_number,
             self.status,
             self.alarm,
             self.configuration,
-            self.encryptionKeyStatus,
+            self.encryption_key_status,
         ]
+
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
 
     # Returns collection of attributes to read.  If attribute is static
     #      and
     # already read or device is returned HW error it is not returned.
-    def getAttributeIndexToRead(self, all_):
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
         #  LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
         #  MBusPortReference
-        if all_ or self.canRead(2):
+        if all_ or self.can_read(2):
             attributes.append(2)
         #  CaptureDefinition
-        if all_ or self.canRead(3):
+        if all_ or self.can_read(3):
             attributes.append(3)
         #  CapturePeriod
-        if all_ or self.canRead(4):
+        if all_ or self.can_read(4):
             attributes.append(4)
         #  PrimaryAddress
-        if all_ or self.canRead(5):
+        if all_ or self.can_read(5):
             attributes.append(5)
         #  IdentificationNumber
-        if all_ or self.canRead(6):
+        if all_ or self.can_read(6):
             attributes.append(6)
         #  ManufacturerID
-        if all_ or self.canRead(7):
+        if all_ or self.can_read(7):
             attributes.append(7)
         #  Version
-        if all_ or self.canRead(8):
+        if all_ or self.can_read(8):
             attributes.append(8)
         #  DeviceType
-        if all_ or self.canRead(9):
+        if all_ or self.can_read(9):
             attributes.append(9)
         #  AccessNumber
-        if all_ or self.canRead(10):
+        if all_ or self.can_read(10):
             attributes.append(10)
         #  Status
-        if all_ or self.canRead(11):
+        if all_ or self.can_read(11):
             attributes.append(11)
         #  Alarm
-        if all_ or self.canRead(12):
+        if all_ or self.can_read(12):
             attributes.append(12)
         if self.version != 0:
             #  Alarm
-            if all_ or self.canRead(13):
+            if all_ or self.can_read(13):
                 attributes.append(13)
             #  Alarm
-            if all_ or self.canRead(14):
+            if all_ or self.can_read(14):
                 attributes.append(14)
         return attributes
+
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
 
     #
     # Returns amount of attributes.
     #
-    def getAttributeCount(self):
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         if self.version != 0:
             return 14
         return 12
 
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
+
     #
     # Returns amount of methods.
     #
-    def getMethodCount(self):
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         return 8
 
-    def getNames(self):
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
+
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
         return (
             _GXLocalizer.gettext("Logical name"),
             _GXLocalizer.gettext("MBus port reference"),
@@ -245,7 +320,11 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Alarm"),
         )
 
-    def getMethodNames(self):
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Return display labels in COSEM method-index order."""
         return (
             _GXLocalizer.gettext("Slave install"),
             _GXLocalizer.gettext("Slave deinstall"),
@@ -257,7 +336,13 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Transfer key"),
         )
 
-    def getDataType(self, index):
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         if index == 1:
             ret = DataType.OCTET_STRING
         elif index == 2:
@@ -290,42 +375,48 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             raise ValueError("getDataType failed. Invalid attribute index.")
         return ret
 
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     #
     # Returns value of given attribute.
     #
-    def getValue(self, settings, e):
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
         # pylint: disable=bad-option-value,redefined-variable-type
+        """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            ret = _GXCommon.logicalNameToBytes(self.logicalName)
+            ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
-            ret = _GXCommon.logicalNameToBytes(self.mBusPortReference)
+            ret = _GXCommon.logical_name_to_bytes(self.m_bus_port_reference)
         elif e.index == 3:
             buff = GXByteBuffer()
-            buff.setUInt8(DataType.ARRAY)
-            _GXCommon.setObjectCount(len(self.captureDefinition), buff)
-            for k, v in self.captureDefinition:
-                buff.setUInt8(DataType.STRUCTURE)
-                buff.setUInt8(2)
-                _GXCommon.setData(settings, buff, DataType.UINT8, k)
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+            _GXCommon.set_object_count(len(self.capture_definition), buff)
+            for k, v in self.capture_definition:
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(buff, "set_uint8", "setUInt8")(2)
+                _GXCommon.set_data(settings, buff, DataType.UINT8, k)
                 if not v:
-                    _GXCommon.setData(settings, buff, DataType.OCTET_STRING, None)
+                    _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, None)
                 else:
-                    _GXCommon.setData(settings, buff, DataType.OCTET_STRING, v.encode())
+                    _GXCommon.set_data(
+                        settings, buff, DataType.OCTET_STRING, v.encode()
+                    )
             ret = buff
         elif e.index == 4:
-            ret = self.capturePeriod
+            ret = self.capture_period
         elif e.index == 5:
-            ret = self.primaryAddress
+            ret = self.primary_address
         elif e.index == 6:
-            ret = self.identificationNumber
+            ret = self.identification_number
         elif e.index == 7:
-            ret = self.manufacturerID
+            ret = self.manufacturer_id
         elif e.index == 8:
-            ret = self.dataHeaderVersion
+            ret = self.data_header_version
         elif e.index == 9:
-            ret = self.deviceType
+            ret = self.device_type
         elif e.index == 10:
-            ret = self.accessNumber
+            ret = self.access_number
         elif e.index == 11:
             ret = self.status
         elif e.index == 12:
@@ -333,48 +424,52 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
         elif e.index == 13:
             ret = self.configuration
         elif e.index == 14:
-            ret = self.encryptionKeyStatus
+            ret = self.encryption_key_status
         else:
             ret = None
             e.error = ErrorCode.READ_WRITE_DENIED
         return ret
 
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
+
     #
     # Set value of given attribute.
     #
-    def setValue(self, settings, e):
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
-            self.mBusPortReference = _GXCommon.toLogicalName(e.value)
+            self.m_bus_port_reference = _GXCommon.to_logical_name(e.value)
         elif e.index == 3:
-            self.captureDefinition = []
+            self.capture_definition = []
             if e.value:
                 for it in e.value:
-                    self.captureDefinition.append(
+                    self.capture_definition.append(
                         (
-                            _GXCommon.changeType(
+                            _GXCommon.change_type(
                                 settings, it[0], DataType.OCTET_STRING
                             ),
-                            _GXCommon.changeType(
+                            _GXCommon.change_type(
                                 settings, it[1], DataType.OCTET_STRING
                             ),
                         )
                     )
         elif e.index == 4:
-            self.capturePeriod = e.value
+            self.capture_period = e.value
         elif e.index == 5:
-            self.primaryAddress = e.value
+            self.primary_address = e.value
         elif e.index == 6:
-            self.identificationNumber = e.value
+            self.identification_number = e.value
         elif e.index == 7:
-            self.manufacturerID = e.value
+            self.manufacturer_id = e.value
         elif e.index == 8:
-            self.dataHeaderVersion = e.value
+            self.data_header_version = e.value
         elif e.index == 9:
-            self.deviceType = e.value
+            self.device_type = e.value
         elif e.index == 10:
-            self.accessNumber = e.value
+            self.access_number = e.value
         elif e.index == 11:
             self.status = e.value
         elif e.index == 12:
@@ -382,55 +477,153 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
         elif e.index == 13:
             self.configuration = e.value
         elif e.index == 14:
-            self.encryptionKeyStatus = e.value
+            self.encryption_key_status = e.value
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     def load(self, reader):
-        self.mBusPortReference = reader.readElementContentAsString("MBusPortReference")
-        self.captureDefinition = []
-        if reader.isStartElement("CaptureDefinition", True):
-            while reader.isStartElement("Item", True):
-                d = reader.readElementContentAsString("Data")
-                v = reader.readElementContentAsString("Value")
-                self.captureDefinition.append((d, v))
-            reader.readEndElement("CaptureDefinition")
-        self.capturePeriod = reader.readElementContentAsInt("CapturePeriod")
-        self.primaryAddress = reader.readElementContentAsInt("PrimaryAddress")
-        self.identificationNumber = reader.readElementContentAsInt(
-            "IdentificationNumber"
-        )
-        self.manufacturerID = reader.readElementContentAsInt("ManufacturerID")
-        self.dataHeaderVersion = reader.readElementContentAsInt("DataHeaderVersion")
-        self.deviceType = reader.readElementContentAsInt("DeviceType")
-        self.accessNumber = reader.readElementContentAsInt("AccessNumber")
-        self.status = reader.readElementContentAsInt("Status")
-        self.alarm = reader.readElementContentAsInt("Alarm")
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
+        self.m_bus_port_reference = _api_value(
+            reader, "read_element_content_as_string", "readElementContentAsString"
+        )("MBusPortReference")
+        self.capture_definition = []
+        if _api_value(reader, "is_start_element", "isStartElement")(
+            "CaptureDefinition", True
+        ):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
+                d = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("Data")
+                v = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("Value")
+                self.capture_definition.append((d, v))
+            _api_value(reader, "read_end_element", "readEndElement")(
+                "CaptureDefinition"
+            )
+        self.capture_period = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("CapturePeriod")
+        self.primary_address = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("PrimaryAddress")
+        self.identification_number = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("IdentificationNumber")
+        self.manufacturer_id = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("ManufacturerID")
+        self.data_header_version = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("DataHeaderVersion")
+        self.device_type = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("DeviceType")
+        self.access_number = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("AccessNumber")
+        self.status = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("Status")
+        self.alarm = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("Alarm")
         if self.version != 0:
-            self.configuration = reader.readElementContentAsInt("Configuration")
-            self.encryptionKeyStatus = MBusEncryptionKeyStatus(
-                reader.readElementContentAsInt("EncryptionKeyStatus")
+            self.configuration = _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("Configuration")
+            self.encryption_key_status = MBusEncryptionKeyStatus(
+                _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("EncryptionKeyStatus")
             )
 
     def save(self, writer):
-        writer.writeElementString("MBusPortReference", self.mBusPortReference)
-        writer.writeStartElement("CaptureDefinition")
-        if self.captureDefinition:
-            for k, v in self.captureDefinition:
-                writer.writeStartElement("Item")
-                writer.writeElementString("Data", k)
-                writer.writeElementString("Value", v)
-                writer.writeEndElement()
-        writer.writeEndElement()
-        writer.writeElementString("CapturePeriod", self.capturePeriod)
-        writer.writeElementString("PrimaryAddress", self.primaryAddress)
-        writer.writeElementString("IdentificationNumber", self.identificationNumber)
-        writer.writeElementString("ManufacturerID", self.manufacturerID)
-        writer.writeElementString("DataHeaderVersion", self.dataHeaderVersion)
-        writer.writeElementString("DeviceType", self.deviceType)
-        writer.writeElementString("AccessNumber", self.accessNumber)
-        writer.writeElementString("Status", self.status)
-        writer.writeElementString("Alarm", self.alarm)
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "MBusPortReference", self.m_bus_port_reference
+        )
+        _api_value(writer, "write_start_element", "writeStartElement")(
+            "CaptureDefinition"
+        )
+        if self.capture_definition:
+            for k, v in self.capture_definition:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Data", k
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Value", v
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+        _api_value(writer, "write_end_element", "writeEndElement")()
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "CapturePeriod", self.capture_period
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "PrimaryAddress", self.primary_address
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "IdentificationNumber", self.identification_number
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "ManufacturerID", self.manufacturer_id
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "DataHeaderVersion", self.data_header_version
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "DeviceType", self.device_type
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "AccessNumber", self.access_number
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Status", self.status
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Alarm", self.alarm
+        )
         if self.version != 0:
-            writer.writeElementString("Configuration", self.configuration)
-            writer.writeElementString("EncryptionKeyStatus", self.encryptionKeyStatus)
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "Configuration", self.configuration
+            )
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "EncryptionKeyStatus", self.encryption_key_status
+            )
+
+    access_number, accessNumber = _migrated_attribute("accessNumber", "access_number")
+    capture_definition, captureDefinition = _migrated_attribute(
+        "captureDefinition", "capture_definition"
+    )
+    capture_period, capturePeriod = _migrated_attribute(
+        "capturePeriod", "capture_period"
+    )
+    data_header_version, dataHeaderVersion = _migrated_attribute(
+        "dataHeaderVersion", "data_header_version"
+    )
+    device_type, deviceType = _migrated_attribute("deviceType", "device_type")
+    encryption_key_status, encryptionKeyStatus = _migrated_attribute(
+        "encryptionKeyStatus", "encryption_key_status"
+    )
+    identification_number, identificationNumber = _migrated_attribute(
+        "identificationNumber", "identification_number"
+    )
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
+    m_bus_port_reference, mBusPortReference = _migrated_attribute(
+        "mBusPortReference", "m_bus_port_reference"
+    )
+    manufacturer_id, manufacturerID = _migrated_attribute(
+        "manufacturerID", "manufacturer_id"
+    )
+    primary_address, primaryAddress = _migrated_attribute(
+        "primaryAddress", "primary_address"
+    )

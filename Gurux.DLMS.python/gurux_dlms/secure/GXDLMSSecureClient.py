@@ -1,42 +1,48 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSSecureClient; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _deprecated_property,
+    _keyword_aliases,
+)
+
+
 from ..enums import InterfaceType, Authentication
 from ..GXDLMSClient import GXDLMSClient
 from ..GXCiphering import GXCiphering
 from ..GXDLMSChipperingStream import GXDLMSChipperingStream
 
-#pylint: disable=too-many-arguments
+
+# pylint: disable=too-many-arguments
 class GXDLMSSecureClient(GXDLMSClient):
     """
     GXDLMSSecureClient implements secure client where all messages are secured
@@ -59,8 +65,34 @@ class GXDLMSSecureClient(GXDLMSClient):
     # @param interfaceType
     #            Object type.
     #
-    def __init__(self, useLogicalNameReferencing=False, clientAddress=16, serverAddress=1, forAuthentication=Authentication.NONE, password=None, interfaceType=InterfaceType.HDLC):
-        GXDLMSClient.__init__(self, useLogicalNameReferencing, clientAddress, serverAddress, forAuthentication, password, interfaceType)
+    @_keyword_aliases(
+        {
+            "useLogicalNameReferencing": "use_logical_name_referencing",
+            "clientAddress": "client_address",
+            "serverAddress": "server_address",
+            "forAuthentication": "for_authentication",
+            "interfaceType": "interface_type",
+        }
+    )
+    def __init__(
+        self,
+        use_logical_name_referencing=False,
+        client_address=16,
+        server_address=1,
+        for_authentication=Authentication.NONE,
+        password=None,
+        interface_type=InterfaceType.HDLC,
+    ):
+        """Initialize GXDLMSSecureClient with the supplied configuration."""
+        GXDLMSClient.__init__(
+            self,
+            use_logical_name_referencing,
+            client_address,
+            server_address,
+            for_authentication,
+            password,
+            interface_type,
+        )
         # Ciphering settings.
         self.settings.cipher = GXCiphering("ABCDEFGH".encode())
 
@@ -75,12 +107,13 @@ class GXDLMSSecureClient(GXDLMSClient):
     #
     @classmethod
     def encrypt(cls, kek, data):
+        """Encrypt the supplied data using the configured security parameters."""
         if len(kek) != 16:
             raise ValueError("Key Encrypting Key")
         if not data:
             raise ValueError("data")
         gcm = GXDLMSChipperingStream(None, True, kek, None, None, 0)
-        return gcm.encryptAes(data)
+        return _api_value(gcm, "encrypt_aes", "encryptAes")(data)
 
     #
     # Decrypt data using Key Encrypting Key.
@@ -93,33 +126,78 @@ class GXDLMSSecureClient(GXDLMSClient):
     #
     @classmethod
     def decrypt(cls, kek, data):
+        """Decrypt the supplied data using the configured security parameters."""
         if len(kek) != 16:
             raise ValueError("Key Encrypting Key")
         if not data:
             raise ValueError("data")
         gcm = GXDLMSChipperingStream(None, False, kek, None, None, 0)
-        return gcm.decryptAes(data)
+        return _api_value(gcm, "decrypt_aes", "decryptAes")(data)
 
-    def getSecuritySuite(self):
-        return self.ciphering.securitySuite
+    @_canonical_api("getSecuritySuite", "get_security_suite", "instance", {}, "method")
+    def get_security_suite(self):
+        """Return the current security suite value."""
+        return _api_value(self.ciphering, "security_suite", "securitySuite")
 
-    def setSecuritySuite(self, value):
-        self.ciphering.securitySuite = value
+    getSecuritySuite = _deprecated_method(
+        get_security_suite, "getSecuritySuite", "get_security_suite"
+    )
+
+    @_canonical_api("setSecuritySuite", "set_security_suite", "instance", {}, "method")
+    def set_security_suite(self, value):
+        """Update the configured security suite value."""
+        _api_slot(self.ciphering, "security_suite", "securitySuite").value = value
+
+    setSecuritySuite = _deprecated_method(
+        set_security_suite, "setSecuritySuite", "set_security_suite"
+    )
 
     # Used security suite.
-    securitySuite = property(getSecuritySuite, setSecuritySuite)
+    security_suite = property(get_security_suite, set_security_suite)
 
-    def getServerSystemTitle(self):
-        return self.settings.preEstablishedSystemTitle
+    securitySuite = _deprecated_property(
+        security_suite, "securitySuite", "security_suite"
+    )
 
-    def setServerSystemTitle(self, value):
-        self.settings.preEstablishedSystemTitle = value
+    @_canonical_api(
+        "getServerSystemTitle", "get_server_system_title", "instance", {}, "method"
+    )
+    def get_server_system_title(self):
+        """Return the current server system title value."""
+        return _api_value(
+            self.settings, "pre_established_system_title", "preEstablishedSystemTitle"
+        )
+
+    getServerSystemTitle = _deprecated_method(
+        get_server_system_title, "getServerSystemTitle", "get_server_system_title"
+    )
+
+    @_canonical_api(
+        "setServerSystemTitle", "set_server_system_title", "instance", {}, "method"
+    )
+    def set_server_system_title(self, value):
+        """Update the configured server system title value."""
+        _api_slot(
+            self.settings, "pre_established_system_title", "preEstablishedSystemTitle"
+        ).value = value
+
+    setServerSystemTitle = _deprecated_method(
+        set_server_system_title, "setServerSystemTitle", "set_server_system_title"
+    )
 
     # Server system title.
-    serverSystemTitle = property(getServerSystemTitle, setServerSystemTitle)
+    server_system_title = property(get_server_system_title, set_server_system_title)
 
-    def getCiphering(self):
+    serverSystemTitle = _deprecated_property(
+        server_system_title, "serverSystemTitle", "server_system_title"
+    )
+
+    @_canonical_api("getCiphering", "get_ciphering", "instance", {}, "method")
+    def get_ciphering(self):
+        """Return the current ciphering value."""
         return self.settings.cipher
 
+    getCiphering = _deprecated_method(get_ciphering, "getCiphering", "get_ciphering")
+
     # Ciphering.
-    ciphering = property(getCiphering)
+    ciphering = property(get_ciphering)

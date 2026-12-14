@@ -1,60 +1,72 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXMacPhyCommunication; obsolete spellings remain compatible."""
 
-###Python 2 requires this
-#pylint: disable=bad-option-value,old-style-class,too-few-public-methods
+from .._api_migration import _migrated_attribute
+
+
 class GXMacPhyCommunication:
     #
     # Constructor.
     #
     # pylint: disable=too-many-instance-attributes
+    """Protocol state and operations for GXMacPhyCommunication."""
+
     def __init__(self):
         # EUI is the EUI-48 of the other device.
+        """Initialize independent protocol state using the supplied configuration."""
         self.eui = None
         # The tx power of GPDU packets sent to the device.
-        self.txPower = 0
+        self.tx_power = 0
         # The Tx coding of GPDU packets sent to the device.
-        self.txCoding = 0
+        self.tx_coding = 0
         # The Rx coding of GPDU packets received from the device.
-        self.rxCoding = 0
+        self.rx_coding = 0
         # The Rx power level of GPDU packets received from the device.
-        self.rxLvl = 0
+        self.rx_lvl = 0
         # SNR of GPDU packets received from the device.
         self.snr = 0
         # The number of times the Tx power was modified.
-        self.txPowerModified = 0
+        self.tx_power_modified = 0
         # The number of times the Tx coding was modified.
-        self.txCodingModified = 0
+        self.tx_coding_modified = 0
         # The number of times the Rx coding was modified.
-        self.rxCodingModified = 0
+        self.rx_coding_modified = 0
+
+    rx_coding, rxCoding = _migrated_attribute("rxCoding", "rx_coding")
+    rx_coding_modified, rxCodingModified = _migrated_attribute(
+        "rxCodingModified", "rx_coding_modified"
+    )
+    rx_lvl, rxLvl = _migrated_attribute("rxLvl", "rx_lvl")
+    tx_coding, txCoding = _migrated_attribute("txCoding", "tx_coding")
+    tx_coding_modified, txCodingModified = _migrated_attribute(
+        "txCodingModified", "tx_coding_modified"
+    )
+    tx_power, txPower = _migrated_attribute("txPower", "tx_power")
+    tx_power_modified, txPowerModified = _migrated_attribute(
+        "txPowerModified", "tx_power_modified"
+    )

@@ -37,7 +37,10 @@ from .GXCompressionArgs import GXCompressionArgs
 from .IGXCompressionNotifier import IGXCompressionNotifier
 from .GXCompressionOptions import GXCompressionOptions
 
+from .GXV44CompressionOptions import GXV44CompressionOptions
+
 __all__ = [
+    "GXV44CompressionOptions",
     "GXCompressionArgs",
     "IGXCompressionNotifier",
     "GXCompressionOptions",

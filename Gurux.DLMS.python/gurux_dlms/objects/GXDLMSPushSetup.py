@@ -1,36 +1,40 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSPushSetup; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -69,89 +73,105 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
         # pylint: disable=super-with-arguments
         super(GXDLMSPushSetup, self).__init__(ObjectType.PUSH_SETUP, ln, sn)
         self.version = 2
-        self.pushObjectList = []
-        self.communicationWindow = []
-        self.repetitionDelay2 = GXRepetitionDelay()
-        self.confirmationParameters = GXPushConfirmationParameter()
+        self.push_object_list = []
+        self.communication_window = []
+        self.repetition_delay2 = GXRepetitionDelay()
+        self.confirmation_parameters = GXPushConfirmationParameter()
         self.service = ServiceType.TCP
         self.message = MessageType.COSEM_APDU
         self.destination = None
-        self.randomisationStartInterval = 0
-        self.numberOfRetries = 0
-        self.repetitionDelay = 0
-        self.portReference = None
-        self.pushClientSAP = 0
-        self.pushProtectionParameters = []
-        self.pushOperationMethod = PushOperationMethod.UNCONFIRMED_FAILURE
-        self.confirmationParameters = GXPushConfirmationParameter()
-        self.lastConfirmationDateTime = None
+        self.randomisation_start_interval = 0
+        self.number_of_retries = 0
+        self.repetition_delay = 0
+        self.port_reference = None
+        self.push_client_sap = 0
+        self.push_protection_parameters = []
+        self.push_operation_method = PushOperationMethod.UNCONFIRMED_FAILURE
+        self.confirmation_parameters = GXPushConfirmationParameter()
+        self.last_confirmation_date_time = None
 
-    def getValues(self):
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
         if self.version == 0:
             return [
-                self.logicalName,
-                self.pushObjectList,
+                self.logical_name,
+                self.push_object_list,
                 (self.service, self.destination, self.message),
-                self.communicationWindow,
-                self.randomisationStartInterval,
-                self.numberOfRetries,
-                self.repetitionDelay,
+                self.communication_window,
+                self.randomisation_start_interval,
+                self.number_of_retries,
+                self.repetition_delay,
             ]
         if self.version == 0:
             return [
-                self.logicalName,
-                self.pushObjectList,
+                self.logical_name,
+                self.push_object_list,
                 (self.service, self.destination, self.message),
-                self.communicationWindow,
-                self.randomisationStartInterval,
-                self.numberOfRetries,
-                self.repetitionDelay,
-                self.portReference,
-                self.pushClientSAP,
-                self.pushProtectionParameters,
-                self.pushOperationMethod,
-                self.confirmationParameters,
-                self.lastConfirmationDateTime,
+                self.communication_window,
+                self.randomisation_start_interval,
+                self.number_of_retries,
+                self.repetition_delay,
+                self.port_reference,
+                self.push_client_sap,
+                self.push_protection_parameters,
+                self.push_operation_method,
+                self.confirmation_parameters,
+                self.last_confirmation_date_time,
             ]
         return [
-            self.logicalName,
-            self.pushObjectList,
+            self.logical_name,
+            self.push_object_list,
             (self.service, self.destination, self.message),
-            self.communicationWindow,
-            self.randomisationStartInterval,
-            self.numberOfRetries,
-            self.repetitionDelay2,
-            self.portReference,
-            self.pushClientSAP,
-            self.pushProtectionParameters,
-            self.pushOperationMethod,
-            self.confirmationParameters,
-            self.lastConfirmationDateTime,
+            self.communication_window,
+            self.randomisation_start_interval,
+            self.number_of_retries,
+            self.repetition_delay2,
+            self.port_reference,
+            self.push_client_sap,
+            self.push_protection_parameters,
+            self.push_operation_method,
+            self.confirmation_parameters,
+            self.last_confirmation_date_time,
         ]
 
-    def getPushValues(self, client, values):
-        """
-        Get received objects from push message.
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
+
+    @_canonical_api("getPushValues", "get_push_values", "instance", {}, "method")
+    def get_push_values(self, client, values):
+        """Get received objects from push message.
 
         values: Received values.
-        Returns clone of captured COSEM objects.
-        """
-        if len(values) != len(self.pushObjectList):
+        Returns clone of captured COSEM objects."""
+        if len(values) != len(self.push_object_list):
             raise ValueError("Size of the push object list is different than values.")
         pos = 0
         objects = []
-        for k, v in self.pushObjectList:
-            co = GXDLMSCaptureObject(v.attributeIndex, v.dataIndex)
+        for k, v in self.push_object_list:
+            co = GXDLMSCaptureObject(
+                _api_value(v, "attribute_index", "attributeIndex"),
+                _api_value(v, "data_index", "dataIndex"),
+            )
             objects.append((k, co))
-            if v.attributeIndex == 0:
+            if _api_value(v, "attribute_index", "attributeIndex") == 0:
                 tmp = values[pos]
                 index = 1
-                while index <= k.getAttributeCount():
-                    client.updateValue(k, index, tmp[index - 1])
+                while (
+                    index <= _api_value(k, "get_attribute_count", "getAttributeCount")()
+                ):
+                    _api_value(client, "update_value", "updateValue")(
+                        k, index, tmp[index - 1]
+                    )
                     index = 1 + index
             else:
-                client.updateValue(k, v.attributeIndex, values[pos])
+                _api_value(client, "update_value", "updateValue")(
+                    k, _api_value(v, "attribute_index", "attributeIndex"), values[pos]
+                )
             pos = 1 + pos
+
+    getPushValues = _deprecated_method(
+        get_push_values, "getPushValues", "get_push_values"
+    )
 
     def invoke(self, settings, e):
         if e.index != 1:
@@ -169,70 +189,100 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
     def reset(self, client):
         return client.method(self, 2, 0, DataType.INT8)
 
-    def getAttributeIndexToRead(self, all_):
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
         #  LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
         #  PushObjectList
-        if all_ or self.canRead(2):
+        if all_ or self.can_read(2):
             attributes.append(2)
         #  SendDestinationAndMethod
-        if all_ or self.canRead(3):
+        if all_ or self.can_read(3):
             attributes.append(3)
         #  CommunicationWindow
-        if all_ or self.canRead(4):
+        if all_ or self.can_read(4):
             attributes.append(4)
         #  RandomisationStartInterval
-        if all_ or self.canRead(5):
+        if all_ or self.can_read(5):
             attributes.append(5)
         #  NumberOfRetries
-        if all_ or self.canRead(6):
+        if all_ or self.can_read(6):
             attributes.append(6)
         # RepetitionDelay
-        if all_ or self.canRead(7):
+        if all_ or self.can_read(7):
             attributes.append(7)
         if self.version > 0:
             # PortReference
-            if all_ or self.canRead(8):
+            if all_ or self.can_read(8):
                 attributes.append(8)
             # PushClientSAP
-            if all_ or self.canRead(9):
+            if all_ or self.can_read(9):
                 attributes.append(9)
             # PushProtectionParameters
-            if all_ or self.canRead(10):
+            if all_ or self.can_read(10):
                 attributes.append(10)
             if self.version > 0:
                 # PushOperationMethod
-                if all_ or self.canRead(11):
+                if all_ or self.can_read(11):
                     attributes.append(11)
                 # ConfirmationParameters
-                if all_ or self.canRead(12):
+                if all_ or self.can_read(12):
                     attributes.append(12)
                 # LastConfirmationDateTime
-                if all_ or self.canRead(13):
+                if all_ or self.can_read(13):
                     attributes.append(13)
         return attributes
+
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
 
     #
     # Returns amount of attributes.
     #
-    def getAttributeCount(self):
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         if self.version == 0:
             return 7
         if self.version == 1:
             return 10
         return 13
 
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
+
     #
     # Returns amount of methods.
     #
-    def getMethodCount(self):
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         if self.version < 2:
             return 1
         return 2
 
-    def getNames(self):
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
+
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
         return (
             _GXLocalizer.gettext("Logical name"),
             _GXLocalizer.gettext("Object list"),
@@ -249,15 +299,25 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Last confirmation date time"),
         )
 
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
     #
     # Returns method names.
     #
-    def getMethodNames(self):
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Return display labels in COSEM method-index order."""
         if self.version < 2:
             return (_GXLocalizer.gettext("Push"),)
         return (_GXLocalizer.gettext("Push"), _GXLocalizer.gettext("Reset"))
 
-    def getDataType(self, index):
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         ret = None
         if index == 1:
             ret = DataType.OCTET_STRING
@@ -300,230 +360,377 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
             raise ValueError("getDataType failed. Invalid attribute index.")
         return ret
 
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     def __getPushObjectList(self, settings):
+        """Return the protocol representation of push object list."""
         buff = GXByteBuffer()
-        buff.setUInt8(DataType.ARRAY)
-        _GXCommon.setObjectCount(len(self.pushObjectList), buff)
-        for k, v in self.pushObjectList:
-            buff.setUInt8(DataType.STRUCTURE)
+        _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+        _GXCommon.set_object_count(len(self.push_object_list), buff)
+        for k, v in self.push_object_list:
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
             if self.version < 1:
-                buff.setUInt8(4)
-                _GXCommon.setData(None, buff, DataType.UINT16, k.objectType)
-                _GXCommon.setData(
+                _api_value(buff, "set_uint8", "setUInt8")(4)
+                _GXCommon.set_data(
+                    None,
+                    buff,
+                    DataType.UINT16,
+                    _api_value(k, "object_type", "objectType"),
+                )
+                _GXCommon.set_data(
                     None,
                     buff,
                     DataType.OCTET_STRING,
-                    _GXCommon.logicalNameToBytes(k.logicalName),
+                    _GXCommon.logical_name_to_bytes(
+                        _api_value(k, "logical_name", "logicalName")
+                    ),
                 )
-                _GXCommon.setData(settings, buff, DataType.INT8, v.attributeIndex)
-                _GXCommon.setData(settings, buff, DataType.UINT16, v.dataIndex)
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.INT8,
+                    _api_value(v, "attribute_index", "attributeIndex"),
+                )
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.UINT16,
+                    _api_value(v, "data_index", "dataIndex"),
+                )
             else:
-                buff.setUInt8(5 if self.version == 1 else 6)
-                _GXCommon.setData(settings, buff, DataType.UINT16, k.objectType)
-                _GXCommon.setData(
+                _api_value(buff, "set_uint8", "setUInt8")(5 if self.version == 1 else 6)
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.UINT16,
+                    _api_value(k, "object_type", "objectType"),
+                )
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.OCTET_STRING,
-                    _GXCommon.logicalNameToBytes(k.logicalName),
+                    _GXCommon.logical_name_to_bytes(
+                        _api_value(k, "logical_name", "logicalName")
+                    ),
                 )
-                _GXCommon.setData(settings, buff, DataType.INT8, v.attributeIndex)
-                _GXCommon.setData(settings, buff, DataType.UINT16, v.dataIndex)
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.INT8,
+                    _api_value(v, "attribute_index", "attributeIndex"),
+                )
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.UINT16,
+                    _api_value(v, "data_index", "dataIndex"),
+                )
                 # restriction_element
-                buff.setUInt8(DataType.STRUCTURE)
-                buff.setUInt8(2)
-                _GXCommon.setData(settings, buff, DataType.ENUM, v.restriction.type)
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(buff, "set_uint8", "setUInt8")(2)
+                _GXCommon.set_data(settings, buff, DataType.ENUM, v.restriction.type)
                 if v.restriction.type == RestrictionType.NONE:
-                    _GXCommon.setData(settings, buff, DataType.NONE, None)
+                    _GXCommon.set_data(settings, buff, DataType.NONE, None)
                 elif v.restriction.type == RestrictionType.DATE:
-                    buff.setUInt8(DataType.STRUCTURE)
-                    buff.setUInt8(2)
-                    _GXCommon.setData(
+                    _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                    _api_value(buff, "set_uint8", "setUInt8")(2)
+                    _GXCommon.set_data(
                         settings, buff, DataType.OCTET_STRING, v.restriction.from_
                     )
-                    _GXCommon.setData(
+                    _GXCommon.set_data(
                         settings, buff, DataType.OCTET_STRING, v.restriction.to
                     )
                 elif v.restriction.type == RestrictionType.ENTRY:
-                    buff.setUInt8(DataType.STRUCTURE)
-                    buff.setUInt8(2)
-                    _GXCommon.setData(
+                    _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                    _api_value(buff, "set_uint8", "setUInt8")(2)
+                    _GXCommon.set_data(
                         settings, buff, DataType.UINT16, v.restriction.from_
                     )
-                    _GXCommon.setData(settings, buff, DataType.UINT16, v.restriction.to)
+                    _GXCommon.set_data(
+                        settings, buff, DataType.UINT16, v.restriction.to
+                    )
                 if self.version > 1:
                     if v.columns:
-                        buff.setUInt8(DataType.ARRAY)
-                        _GXCommon.setObjectCount(len(v.columns), buff)
+                        _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+                        _GXCommon.set_object_count(len(v.columns), buff)
                         for k2, v2 in v.columns:
-                            buff.setUInt8(DataType.STRUCTURE)
-                            buff.setUInt8(4)
-                            _GXCommon.setData(
-                                settings, buff, DataType.UINT16, k2.objectType
+                            _api_value(buff, "set_uint8", "setUInt8")(
+                                DataType.STRUCTURE
                             )
-                            _GXCommon.setData(
+                            _api_value(buff, "set_uint8", "setUInt8")(4)
+                            _GXCommon.set_data(
+                                settings,
+                                buff,
+                                DataType.UINT16,
+                                _api_value(k2, "object_type", "objectType"),
+                            )
+                            _GXCommon.set_data(
                                 settings,
                                 buff,
                                 DataType.OCTET_STRING,
-                                _GXCommon.logicalNameToBytes(k2.logicalName),
+                                _GXCommon.logical_name_to_bytes(
+                                    _api_value(k2, "logical_name", "logicalName")
+                                ),
                             )
-                            _GXCommon.setData(
-                                settings, buff, DataType.INT8, v2.attributeIndex
+                            _GXCommon.set_data(
+                                settings,
+                                buff,
+                                DataType.INT8,
+                                _api_value(v2, "attribute_index", "attributeIndex"),
                             )
-                            _GXCommon.setData(
-                                settings, buff, DataType.UINT16, v2.dataIndex
+                            _GXCommon.set_data(
+                                settings,
+                                buff,
+                                DataType.UINT16,
+                                _api_value(v2, "data_index", "dataIndex"),
                             )
                     else:
-                        buff.setUInt8(DataType.ARRAY)
-                        buff.setUInt8(0)
+                        _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+                        _api_value(buff, "set_uint8", "setUInt8")(0)
 
         return buff
 
     #
     # Returns value of given attribute.
     #
-    def getValue(self, settings, e):
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
         # pylint: disable=bad-option-value,redefined-variable-type
+        """Read the requested COSEM attribute and report invalid access in the event."""
         buff = GXByteBuffer()
         if e.index == 1:
-            ret = _GXCommon.logicalNameToBytes(self.logicalName)
+            ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
             ret = self.__getPushObjectList(settings)
         elif e.index == 3:
-            buff.setUInt8(DataType.STRUCTURE)
-            buff.setUInt8(3)
-            _GXCommon.setData(settings, buff, DataType.ENUM, self.service)
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            _api_value(buff, "set_uint8", "setUInt8")(3)
+            _GXCommon.set_data(settings, buff, DataType.ENUM, self.service)
             if self.destination:
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings, buff, DataType.OCTET_STRING, self.destination.encode()
                 )
             else:
-                _GXCommon.setData(settings, buff, DataType.OCTET_STRING, None)
-            _GXCommon.setData(settings, buff, DataType.ENUM, self.message)
+                _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, None)
+            _GXCommon.set_data(settings, buff, DataType.ENUM, self.message)
             ret = buff
         elif e.index == 4:
-            buff.setUInt8(DataType.ARRAY)
-            _GXCommon.setObjectCount(len(self.communicationWindow), buff)
-            for k, v in self.communicationWindow:
-                buff.setUInt8(DataType.STRUCTURE)
-                buff.setUInt8(2)
-                _GXCommon.setData(settings, buff, DataType.OCTET_STRING, k)
-                _GXCommon.setData(settings, buff, DataType.OCTET_STRING, v)
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+            _GXCommon.set_object_count(len(self.communication_window), buff)
+            for k, v in self.communication_window:
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(buff, "set_uint8", "setUInt8")(2)
+                _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, k)
+                _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, v)
             return buff
         elif e.index == 5:
-            ret = self.randomisationStartInterval
+            ret = self.randomisation_start_interval
         elif e.index == 6:
-            ret = self.numberOfRetries
+            ret = self.number_of_retries
         elif e.index == 7:
             if self.version < 2:
-                ret = self.repetitionDelay
+                ret = self.repetition_delay
             else:
-                buff.setUInt8(DataType.STRUCTURE)
-                _GXCommon.setObjectCount(3, buff)
-                _GXCommon.setData(
-                    None, buff, DataType.UINT16, self.repetitionDelay2.min
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _GXCommon.set_object_count(3, buff)
+                _GXCommon.set_data(
+                    None, buff, DataType.UINT16, self.repetition_delay2.min
                 )
-                _GXCommon.setData(
-                    None, buff, DataType.UINT16, self.repetitionDelay2.exponent
+                _GXCommon.set_data(
+                    None, buff, DataType.UINT16, self.repetition_delay2.exponent
                 )
-                _GXCommon.setData(
-                    None, buff, DataType.UINT16, self.repetitionDelay2.max
+                _GXCommon.set_data(
+                    None, buff, DataType.UINT16, self.repetition_delay2.max
                 )
                 ret = buff.array()
         elif e.index == 8:
-            if self.portReference:
-                ret = _GXCommon.logicalNameToBytes(self.portReference.logicalName)
+            if self.port_reference:
+                ret = _GXCommon.logical_name_to_bytes(
+                    _api_value(self.port_reference, "logical_name", "logicalName")
+                )
             else:
                 ret = None
         elif e.index == 9:
-            ret = self.pushClientSAP
+            ret = self.push_client_sap
         elif e.index == 10:
-            buff.setUInt8(DataType.ARRAY)
-            _GXCommon.setObjectCount(len(self.pushProtectionParameters), buff)
-            for it in self.pushProtectionParameters:
-                buff.setUInt8(DataType.STRUCTURE)
-                buff.setUInt8(2)
-                _GXCommon.setData(None, buff, DataType.ENUM, it.protectionType)
-                buff.setUInt8(DataType.STRUCTURE)
-                buff.setUInt8(5)
-                _GXCommon.setData(
-                    settings, buff, DataType.OCTET_STRING, it.transactionId
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+            _GXCommon.set_object_count(len(self.push_protection_parameters), buff)
+            for it in self.push_protection_parameters:
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(buff, "set_uint8", "setUInt8")(2)
+                _GXCommon.set_data(
+                    None,
+                    buff,
+                    DataType.ENUM,
+                    _api_value(it, "protection_type", "protectionType"),
                 )
-                _GXCommon.setData(
-                    settings, buff, DataType.OCTET_STRING, it.originatorSystemTitle
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(buff, "set_uint8", "setUInt8")(5)
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.OCTET_STRING,
+                    _api_value(it, "transaction_id", "transactionId"),
                 )
-                _GXCommon.setData(
-                    settings, buff, DataType.OCTET_STRING, it.recipientSystemTitle
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.OCTET_STRING,
+                    _api_value(it, "originator_system_title", "originatorSystemTitle"),
                 )
-                _GXCommon.setData(
-                    settings, buff, DataType.OCTET_STRING, it.otherInformation
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.OCTET_STRING,
+                    _api_value(it, "recipient_system_title", "recipientSystemTitle"),
                 )
-                buff.setUInt8(DataType.STRUCTURE)
-                buff.setUInt8(2)
-                _GXCommon.setData(
-                    settings, buff, DataType.ENUM, it.keyInfo.dataProtectionKeyType
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.OCTET_STRING,
+                    _api_value(it, "other_information", "otherInformation"),
                 )
-                buff.setUInt8(DataType.STRUCTURE)
-                if it.keyInfo.dataProtectionKeyType == DataProtectionKeyType.IDENTIFIED:
-                    buff.setUInt8(1)
-                    _GXCommon.setData(
-                        settings, buff, DataType.ENUM, it.keyInfo.identifiedKey.keyType
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(buff, "set_uint8", "setUInt8")(2)
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.ENUM,
+                    _api_value(
+                        _api_value(it, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
+                    ),
+                )
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                if (
+                    _api_value(
+                        _api_value(it, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
                     )
-                elif it.keyInfo.dataProtectionKeyType == DataProtectionKeyType.WRAPPED:
-                    buff.setUInt8(2)
-                    _GXCommon.setData(
-                        settings, buff, DataType.ENUM, it.keyInfo.wrappedKey.keyType
+                    == DataProtectionKeyType.IDENTIFIED
+                ):
+                    _api_value(buff, "set_uint8", "setUInt8")(1)
+                    _GXCommon.set_data(
+                        settings,
+                        buff,
+                        DataType.ENUM,
+                        _api_value(
+                            _api_value(
+                                _api_value(it, "key_info", "keyInfo"),
+                                "identified_key",
+                                "identifiedKey",
+                            ),
+                            "key_type",
+                            "keyType",
+                        ),
                     )
-                    _GXCommon.setData(
-                        settings, buff, DataType.OCTET_STRING, it.keyInfo.wrappedKey.key
+                elif (
+                    _api_value(
+                        _api_value(it, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
                     )
-                elif it.keyInfo.dataProtectionKeyType == DataProtectionKeyType.AGREED:
-                    buff.setUInt8(2)
-                    _GXCommon.setData(
+                    == DataProtectionKeyType.WRAPPED
+                ):
+                    _api_value(buff, "set_uint8", "setUInt8")(2)
+                    _GXCommon.set_data(
+                        settings,
+                        buff,
+                        DataType.ENUM,
+                        _api_value(
+                            _api_value(
+                                _api_value(it, "key_info", "keyInfo"),
+                                "wrapped_key",
+                                "wrappedKey",
+                            ),
+                            "key_type",
+                            "keyType",
+                        ),
+                    )
+                    _GXCommon.set_data(
                         settings,
                         buff,
                         DataType.OCTET_STRING,
-                        it.keyInfo.agreedKey.parameters,
+                        _api_value(
+                            _api_value(it, "key_info", "keyInfo"),
+                            "wrapped_key",
+                            "wrappedKey",
+                        ).key,
                     )
-                    _GXCommon.setData(
-                        settings, buff, DataType.OCTET_STRING, it.keyInfo.agreedKey.data
+                elif (
+                    _api_value(
+                        _api_value(it, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
+                    )
+                    == DataProtectionKeyType.AGREED
+                ):
+                    _api_value(buff, "set_uint8", "setUInt8")(2)
+                    _GXCommon.set_data(
+                        settings,
+                        buff,
+                        DataType.OCTET_STRING,
+                        _api_value(
+                            _api_value(it, "key_info", "keyInfo"),
+                            "agreed_key",
+                            "agreedKey",
+                        ).parameters,
+                    )
+                    _GXCommon.set_data(
+                        settings,
+                        buff,
+                        DataType.OCTET_STRING,
+                        _api_value(
+                            _api_value(it, "key_info", "keyInfo"),
+                            "agreed_key",
+                            "agreedKey",
+                        ).data,
                     )
             ret = buff
         elif e.index == 11:
-            ret = self.pushOperationMethod
+            ret = self.push_operation_method
         elif e.index == 12:
-            buff.setUInt8(DataType.STRUCTURE)
-            _GXCommon.setObjectCount(2, buff)
-            _GXCommon.setData(
-                settings, buff, DataType.DATETIME, self.confirmationParameters.startDate
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            _GXCommon.set_object_count(2, buff)
+            _GXCommon.set_data(
+                settings,
+                buff,
+                DataType.DATETIME,
+                _api_value(self.confirmation_parameters, "start_date", "startDate"),
             )
-            _GXCommon.setData(
-                settings, buff, DataType.UINT32, self.confirmationParameters.interval
+            _GXCommon.set_data(
+                settings, buff, DataType.UINT32, self.confirmation_parameters.interval
             )
             ret = buff.array()
         elif e.index == 13:
-            ret = self.lastConfirmationDateTime
+            ret = self.last_confirmation_date_time
         else:
             ret = None
             e.error = ErrorCode.READ_WRITE_DENIED
         return ret
 
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
+
     def __setPushObject(self, settings, e):
         # pylint: disable=import-outside-toplevel
+        """Update the stored push object protocol state."""
         from .._GXObjectFactory import _GXObjectFactory
 
-        self.pushObjectList = []
+        self.push_object_list = []
         if e.value:
             for it in e.value:
                 type_ = it[0]
-                ln = _GXCommon.toLogicalName(it[1])
-                obj = settings.objects.findByLN(type_, ln)
+                ln = _GXCommon.to_logical_name(it[1])
+                obj = _api_value(settings.objects, "find_by_ln", "findByLN")(type_, ln)
                 if not obj:
-                    obj = _GXObjectFactory.createObject(type_)
-                    obj.logicalName = ln
+                    obj = _GXObjectFactory.create_object(type_)
+                    _api_slot(obj, "logical_name", "logicalName").value = ln
                 co = GXDLMSCaptureObject()
-                co.attributeIndex = it[2]
-                co.dataIndex = it[3]
-                self.pushObjectList.append((obj, co))
+                _api_slot(co, "attribute_index", "attributeIndex").value = it[2]
+                _api_slot(co, "data_index", "dataIndex").value = it[3]
+                self.push_object_list.append((obj, co))
                 if self.version > 1:
                     restriction = it[4]
                     co.restriction.type = RestrictionType(restriction[0])
@@ -539,44 +746,100 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                         raise ValueError("Invalid restriction type.")
                     for c in it[5]:
                         tp = ObjectType(c[0])
-                        ln = _GXCommon.toLogicalName(c[1])
-                        obj = settings.objects.findByLN(tp, ln)
+                        ln = _GXCommon.to_logical_name(c[1])
+                        obj = _api_value(settings.objects, "find_by_ln", "findByLN")(
+                            tp, ln
+                        )
                         if obj is None:
-                            obj = _GXObjectFactory.createObject(tp)
-                            obj.logicalName = ln
+                            obj = _GXObjectFactory.create_object(tp)
+                            _api_slot(obj, "logical_name", "logicalName").value = ln
                         co.columns.append((obj, co))
 
     def __getPushProtectionParameters(self, e):
-        self.pushProtectionParameters.clear()
+        """Return the protocol representation of push protection parameters."""
+        self.push_protection_parameters.clear()
         if e.value:
             for it in e.value:
                 p = GXPushProtectionParameters()
-                p.protectionType = ProtectionType(int(it[0]))
+                _api_slot(p, "protection_type", "protectionType").value = (
+                    ProtectionType(int(it[0]))
+                )
                 options = it[1]
-                p.transactionId = options[0]
-                p.originatorSystemTitle = options[1]
-                p.recipientSystemTitle = options[2]
-                p.otherInformation = options[3]
+                _api_slot(p, "transaction_id", "transactionId").value = options[0]
+                _api_slot(
+                    p, "originator_system_title", "originatorSystemTitle"
+                ).value = options[1]
+                _api_slot(p, "recipient_system_title", "recipientSystemTitle").value = (
+                    options[2]
+                )
+                _api_slot(p, "other_information", "otherInformation").value = options[3]
                 keyInfo = options[4]
-                p.keyInfo.dataProtectionKeyType = DataProtectionKeyType(int(keyInfo[0]))
+                _api_slot(
+                    _api_value(p, "key_info", "keyInfo"),
+                    "data_protection_key_type",
+                    "dataProtectionKeyType",
+                ).value = DataProtectionKeyType(int(keyInfo[0]))
                 data = keyInfo[1]
-                if p.keyInfo.dataProtectionKeyType == DataProtectionKeyType.IDENTIFIED:
-                    p.keyInfo.identifiedKey.keyType = DataProtectionIdentifiedKeyType(
-                        int(data[0])
+                if (
+                    _api_value(
+                        _api_value(p, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
                     )
-                elif p.keyInfo.dataProtectionKeyType == DataProtectionKeyType.WRAPPED:
-                    p.keyInfo.wrappedKey.keyType = DataProtectionWrappedKeyType(
-                        int(data[0])
+                    == DataProtectionKeyType.IDENTIFIED
+                ):
+                    _api_slot(
+                        _api_value(
+                            _api_value(p, "key_info", "keyInfo"),
+                            "identified_key",
+                            "identifiedKey",
+                        ),
+                        "key_type",
+                        "keyType",
+                    ).value = DataProtectionIdentifiedKeyType(int(data[0]))
+                elif (
+                    _api_value(
+                        _api_value(p, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
                     )
-                    p.keyInfo.wrappedKey.key = data[1]
-                elif p.keyInfo.dataProtectionKeyType == DataProtectionKeyType.AGREED:
-                    p.keyInfo.agreedKey.parameters = data[0]
-                    p.keyInfo.agreedKey.data = data[1]
-                self.pushProtectionParameters.append(p)
+                    == DataProtectionKeyType.WRAPPED
+                ):
+                    _api_slot(
+                        _api_value(
+                            _api_value(p, "key_info", "keyInfo"),
+                            "wrapped_key",
+                            "wrappedKey",
+                        ),
+                        "key_type",
+                        "keyType",
+                    ).value = DataProtectionWrappedKeyType(int(data[0]))
+                    _api_value(
+                        _api_value(p, "key_info", "keyInfo"),
+                        "wrapped_key",
+                        "wrappedKey",
+                    ).key = data[1]
+                elif (
+                    _api_value(
+                        _api_value(p, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
+                    )
+                    == DataProtectionKeyType.AGREED
+                ):
+                    _api_value(
+                        _api_value(p, "key_info", "keyInfo"), "agreed_key", "agreedKey"
+                    ).parameters = data[0]
+                    _api_value(
+                        _api_value(p, "key_info", "keyInfo"), "agreed_key", "agreedKey"
+                    ).data = data[1]
+                self.push_protection_parameters.append(p)
 
-    def setValue(self, settings, e):
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
             self.__setPushObject(settings, e)
         elif e.index == 3:
@@ -585,282 +848,603 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                 self.service = ServiceType(e.value[0])
                 try:
                     if self.service == ServiceType.HDLC:
-                        self.destination = _GXCommon.toLogicalName(e.value[1])
+                        self.destination = _GXCommon.to_logical_name(e.value[1])
                     else:
                         # If destination is not ASCII string.
-                        if e.value[1] and not GXByteBuffer.isAsciiString(e.value[1]):
-                            self.destination = GXByteBuffer.toHex(self.destination)
+                        if e.value[1] and not GXByteBuffer.is_ascii_string(e.value[1]):
+                            self.destination = GXByteBuffer.to_hex(self.destination)
                         else:
                             self.destination = e.value[1].decode()
                 except Exception:
                     self.destination = GXByteBuffer.hex(e.value[1])
                 self.message = e.value[2]
         elif e.index == 4:
-            self.communicationWindow = []
+            self.communication_window = []
             if e.value:
                 for it in e.value:
-                    start = _GXCommon.changeType(settings, it[0], DataType.DATETIME)
-                    end = _GXCommon.changeType(settings, it[1], DataType.DATETIME)
-                    self.communicationWindow.append((start, end))
+                    start = _GXCommon.change_type(settings, it[0], DataType.DATETIME)
+                    end = _GXCommon.change_type(settings, it[1], DataType.DATETIME)
+                    self.communication_window.append((start, end))
         elif e.index == 5:
-            self.randomisationStartInterval = e.value
+            self.randomisation_start_interval = e.value
         elif e.index == 6:
-            self.numberOfRetries = e.value
+            self.number_of_retries = e.value
         elif e.index == 7:
             if self.version < 2:
-                self.repetitionDelay = e.value
+                self.repetition_delay = e.value
             else:
                 if e.value:
-                    self.repetitionDelay2.min = e.value[0]
-                    self.repetitionDelay2.exponent = e.value[1]
-                    self.repetitionDelay2.max = e.value[2]
+                    self.repetition_delay2.min = e.value[0]
+                    self.repetition_delay2.exponent = e.value[1]
+                    self.repetition_delay2.max = e.value[2]
         elif self.version > 0 and e.index == 8:
-            self.portReference = None
+            self.port_reference = None
             if e.value:
-                ln = _GXCommon.toLogicalName(e.value)
-                self.portReference = settings.objects.findByLN(ObjectType.NONE, ln)
+                ln = _GXCommon.to_logical_name(e.value)
+                self.port_reference = _api_value(
+                    settings.objects, "find_by_ln", "findByLN"
+                )(ObjectType.NONE, ln)
         elif self.version > 0 and e.index == 9:
-            self.pushClientSAP = e.value
+            self.push_client_sap = e.value
         elif self.version > 0 and e.index == 10:
             self.__getPushProtectionParameters(e)
         elif self.version > 0 and e.index == 11:
-            self.pushOperationMethod = PushOperationMethod(e.value)
+            self.push_operation_method = PushOperationMethod(e.value)
         elif self.version > 0 and e.index == 12:
             if e.value:
-                self.confirmationParameters.startDate = e.value[0]
-                self.confirmationParameters.interval = e.value[1]
+                _api_slot(
+                    self.confirmation_parameters, "start_date", "startDate"
+                ).value = e.value[0]
+                self.confirmation_parameters.interval = e.value[1]
             else:
                 e.error = ErrorCode.READ_WRITE_DENIED
         elif self.version > 0 and e.index == 13:
-            self.lastConfirmationDateTime = e.value
+            self.last_confirmation_date_time = e.value
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     # pylint: disable=import-outside-toplevel
     def load(self, reader):
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
         from .._GXObjectFactory import _GXObjectFactory
 
-        self.pushObjectList = []
-        if reader.isStartElement("ObjectList", True):
-            while reader.isStartElement("Item", True):
-                ot = ObjectType(reader.readElementContentAsInt("ObjectType"))
-                ln = reader.readElementContentAsString("LN")
-                ai = reader.readElementContentAsInt("AI")
-                di = reader.readElementContentAsInt("DI")
-                reader.readEndElement("ObjectList")
-                co = GXDLMSCaptureObject(ai, di)
-                obj = reader.objects.findByLN(ot, ln)
-                if not obj:
-                    obj = _GXObjectFactory.createObject(ot)
-                    obj.logicalName = ln
-                self.pushObjectList.append((obj, co))
-            reader.readEndElement("ObjectList")
-        self.service = ServiceType(reader.readElementContentAsInt("Service"))
-        self.destination = reader.readElementContentAsString("Destination")
-        self.message = MessageType(reader.readElementContentAsInt("Message"))
-        self.communicationWindow = []
-        if reader.isStartElement("CommunicationWindow", True):
-            while reader.isStartElement("Item", True):
-                start = reader.readElementContentAsDateTime("Start")
-                end = reader.readElementContentAsDateTime("End")
-                self.communicationWindow.append((start, end))
-            reader.readEndElement("CommunicationWindow")
-        self.randomisationStartInterval = reader.readElementContentAsInt(
-            "RandomisationStartInterval"
-        )
-        self.numberOfRetries = reader.readElementContentAsInt("NumberOfRetries")
-        if self.version < 2:
-            self.repetitionDelay = reader.readElementContentAsInt("RepetitionDelay")
-        else:
-            if reader.isStartElement("RepetitionDelay", True):
-                self.repetitionDelay2.min = reader.readElementContentAsInt("Min")
-                self.repetitionDelay2.exponent = reader.readElementContentAsInt(
-                    "Exponent"
+        self.push_object_list = []
+        if _api_value(reader, "is_start_element", "isStartElement")("ObjectList", True):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
+                ot = ObjectType(
+                    _api_value(
+                        reader, "read_element_content_as_int", "readElementContentAsInt"
+                    )("ObjectType")
                 )
-                self.repetitionDelay2.max = reader.readElementContentAsInt("Max")
-            reader.readEndElement("RepetitionDelay")
+                ln = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("LN")
+                ai = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("AI")
+                di = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("DI")
+                _api_value(reader, "read_end_element", "readEndElement")("ObjectList")
+                co = GXDLMSCaptureObject(ai, di)
+                obj = _api_value(reader.objects, "find_by_ln", "findByLN")(ot, ln)
+                if not obj:
+                    obj = _GXObjectFactory.create_object(ot)
+                    _api_slot(obj, "logical_name", "logicalName").value = ln
+                self.push_object_list.append((obj, co))
+            _api_value(reader, "read_end_element", "readEndElement")("ObjectList")
+        self.service = ServiceType(
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("Service")
+        )
+        self.destination = _api_value(
+            reader, "read_element_content_as_string", "readElementContentAsString"
+        )("Destination")
+        self.message = MessageType(
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("Message")
+        )
+        self.communication_window = []
+        if _api_value(reader, "is_start_element", "isStartElement")(
+            "CommunicationWindow", True
+        ):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
+                start = _api_value(
+                    reader,
+                    "read_element_content_as_date_time",
+                    "readElementContentAsDateTime",
+                )("Start")
+                end = _api_value(
+                    reader,
+                    "read_element_content_as_date_time",
+                    "readElementContentAsDateTime",
+                )("End")
+                self.communication_window.append((start, end))
+            _api_value(reader, "read_end_element", "readEndElement")(
+                "CommunicationWindow"
+            )
+        self.randomisation_start_interval = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("RandomisationStartInterval")
+        self.number_of_retries = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("NumberOfRetries")
+        if self.version < 2:
+            self.repetition_delay = _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("RepetitionDelay")
+        else:
+            if _api_value(reader, "is_start_element", "isStartElement")(
+                "RepetitionDelay", True
+            ):
+                self.repetition_delay2.min = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("Min")
+                self.repetition_delay2.exponent = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("Exponent")
+                self.repetition_delay2.max = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("Max")
+            _api_value(reader, "read_end_element", "readEndElement")("RepetitionDelay")
         if self.version > 0:
-            ln = reader.readElementContentAsString("PortReference")
-            self.portReference = reader.objects.findByLN(ObjectType.NONE, ln)
-            if self.portReference is None:
-                self.portReference = _GXObjectFactory.createObject(
+            ln = _api_value(
+                reader, "read_element_content_as_string", "readElementContentAsString"
+            )("PortReference")
+            self.port_reference = _api_value(reader.objects, "find_by_ln", "findByLN")(
+                ObjectType.NONE, ln
+            )
+            if self.port_reference is None:
+                self.port_reference = _GXObjectFactory.create_object(
                     ObjectType.IEC_HDLC_SETUP
                 )
-                self.portReference.logicalName = ln
-            self.pushClientSAP = reader.readElementContentAsInt("PushClientSAP")
-            if reader.isStartElement("PushProtectionParameters", True):
-                self.pushProtectionParameters.clear()
-                while reader.isStartElement("Item", True):
+                _api_slot(self.port_reference, "logical_name", "logicalName").value = ln
+            self.push_client_sap = _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("PushClientSAP")
+            if _api_value(reader, "is_start_element", "isStartElement")(
+                "PushProtectionParameters", True
+            ):
+                self.push_protection_parameters.clear()
+                while _api_value(reader, "is_start_element", "isStartElement")(
+                    "Item", True
+                ):
                     it = GXPushProtectionParameters()
-                    it.protectionType = ProtectionType(
-                        reader.readElementContentAsInt("ProtectionType")
+                    _api_slot(it, "protection_type", "protectionType").value = (
+                        ProtectionType(
+                            _api_value(
+                                reader,
+                                "read_element_content_as_int",
+                                "readElementContentAsInt",
+                            )("ProtectionType")
+                        )
                     )
-                    it.transactionId = GXByteBuffer.hexToBytes(
-                        reader.readElementContentAsString("TransactionId")
+                    _api_slot(it, "transaction_id", "transactionId").value = (
+                        GXByteBuffer.hex_to_bytes(
+                            _api_value(
+                                reader,
+                                "read_element_content_as_string",
+                                "readElementContentAsString",
+                            )("TransactionId")
+                        )
                     )
-                    it.originatorSystemTitle = GXByteBuffer.hexToBytes(
-                        reader.readElementContentAsString("OriginatorSystemTitle")
+                    _api_slot(
+                        it, "originator_system_title", "originatorSystemTitle"
+                    ).value = GXByteBuffer.hex_to_bytes(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_string",
+                            "readElementContentAsString",
+                        )("OriginatorSystemTitle")
                     )
-                    it.recipientSystemTitle = GXByteBuffer.hexToBytes(
-                        reader.readElementContentAsString("RecipientSystemTitle")
+                    _api_slot(
+                        it, "recipient_system_title", "recipientSystemTitle"
+                    ).value = GXByteBuffer.hex_to_bytes(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_string",
+                            "readElementContentAsString",
+                        )("RecipientSystemTitle")
                     )
-                    it.otherInformation = GXByteBuffer.hexToBytes(
-                        reader.readElementContentAsString("OtherInformation")
+                    _api_slot(it, "other_information", "otherInformation").value = (
+                        GXByteBuffer.hex_to_bytes(
+                            _api_value(
+                                reader,
+                                "read_element_content_as_string",
+                                "readElementContentAsString",
+                            )("OtherInformation")
+                        )
                     )
-                    it.keyInfo.dataProtectionKeyType = DataProtectionKeyType(
-                        reader.readElementContentAsInt("DataProtectionKeyType")
+                    _api_slot(
+                        _api_value(it, "key_info", "keyInfo"),
+                        "data_protection_key_type",
+                        "dataProtectionKeyType",
+                    ).value = DataProtectionKeyType(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_int",
+                            "readElementContentAsInt",
+                        )("DataProtectionKeyType")
                     )
-                    it.keyInfo.identifiedKey.keyType = DataProtectionIdentifiedKeyType(
-                        reader.readElementContentAsInt("IdentifiedKey")
+                    _api_slot(
+                        _api_value(
+                            _api_value(it, "key_info", "keyInfo"),
+                            "identified_key",
+                            "identifiedKey",
+                        ),
+                        "key_type",
+                        "keyType",
+                    ).value = DataProtectionIdentifiedKeyType(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_int",
+                            "readElementContentAsInt",
+                        )("IdentifiedKey")
                     )
-                    it.keyInfo.wrappedKey.keyType = DataProtectionWrappedKeyType(
-                        reader.readElementContentAsInt("WrappedKeyType")
+                    _api_slot(
+                        _api_value(
+                            _api_value(it, "key_info", "keyInfo"),
+                            "wrapped_key",
+                            "wrappedKey",
+                        ),
+                        "key_type",
+                        "keyType",
+                    ).value = DataProtectionWrappedKeyType(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_int",
+                            "readElementContentAsInt",
+                        )("WrappedKeyType")
                     )
-                    it.keyInfo.wrappedKey.key = GXByteBuffer.hexToBytes(
-                        reader.readElementContentAsString("WrappedKey")
+                    _api_value(
+                        _api_value(it, "key_info", "keyInfo"),
+                        "wrapped_key",
+                        "wrappedKey",
+                    ).key = GXByteBuffer.hex_to_bytes(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_string",
+                            "readElementContentAsString",
+                        )("WrappedKey")
                     )
-                    it.keyInfo.agreedKey.parameters = GXByteBuffer.hexToBytes(
-                        reader.readElementContentAsString("WrappedKeyParameters")
+                    _api_value(
+                        _api_value(it, "key_info", "keyInfo"), "agreed_key", "agreedKey"
+                    ).parameters = GXByteBuffer.hex_to_bytes(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_string",
+                            "readElementContentAsString",
+                        )("WrappedKeyParameters")
                     )
-                    it.keyInfo.agreedKey.data = GXByteBuffer.hexToBytes(
-                        reader.readElementContentAsString("AgreedKeyData")
+                    _api_value(
+                        _api_value(it, "key_info", "keyInfo"), "agreed_key", "agreedKey"
+                    ).data = GXByteBuffer.hex_to_bytes(
+                        _api_value(
+                            reader,
+                            "read_element_content_as_string",
+                            "readElementContentAsString",
+                        )("AgreedKeyData")
                     )
-                    self.pushProtectionParameters.append(it)
-                reader.readEndElement("PushProtectionParameters")
+                    self.push_protection_parameters.append(it)
+                _api_value(reader, "read_end_element", "readEndElement")(
+                    "PushProtectionParameters"
+                )
             if self.version > 1:
-                self.pushOperationMethod = PushOperationMethod(
-                    reader.readElementContentAsInt("PushOperationMethod")
+                self.push_operation_method = PushOperationMethod(
+                    _api_value(
+                        reader, "read_element_content_as_int", "readElementContentAsInt"
+                    )("PushOperationMethod")
                 )
-                self.confirmationParameters.startDate = (
-                    reader.readElementContentAsDateTime(
-                        "ConfirmationParametersStartDate"
-                    )
+                _api_slot(
+                    self.confirmation_parameters, "start_date", "startDate"
+                ).value = _api_value(
+                    reader,
+                    "read_element_content_as_date_time",
+                    "readElementContentAsDateTime",
+                )(
+                    "ConfirmationParametersStartDate"
                 )
-                self.confirmationParameters.interval = reader.readElementContentAsInt(
-                    "ConfirmationParametersInterval"
-                )
-                self.lastConfirmationDateTime = reader.readElementContentAsDateTime(
-                    "LastConfirmationDateTime"
-                )
+                self.confirmation_parameters.interval = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("ConfirmationParametersInterval")
+                self.last_confirmation_date_time = _api_value(
+                    reader,
+                    "read_element_content_as_date_time",
+                    "readElementContentAsDateTime",
+                )("LastConfirmationDateTime")
 
     def save(self, writer):
-        if self.pushObjectList:
-            writer.writeStartElement("ObjectList")
-            for k, v in self.pushObjectList:
-                writer.writeStartElement("Item")
-                writer.writeElementString("ObjectType", int(k.objectType))
-                writer.writeElementString("LN", k.logicalName)
-                writer.writeElementString("AI", v.attributeIndex)
-                writer.writeElementString("DI", v.dataIndex)
-                writer.writeEndElement()
-            writer.writeEndElement()
-        writer.writeElementString("Service", int(self.service))
-        writer.writeElementString("Destination", self.destination)
-        writer.writeElementString("Message", int(self.message))
-        writer.writeStartElement("CommunicationWindow")
-        if self.communicationWindow:
-            for k, v in self.communicationWindow:
-                writer.writeStartElement("Item")
-                writer.writeElementString("Start", k)
-                writer.writeElementString("End", v)
-                writer.writeEndElement()
-        writer.writeEndElement()
-        writer.writeElementString(
-            "RandomisationStartInterval", self.randomisationStartInterval
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        if self.push_object_list:
+            _api_value(writer, "write_start_element", "writeStartElement")("ObjectList")
+            for k, v in self.push_object_list:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "ObjectType", int(_api_value(k, "object_type", "objectType"))
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "LN", _api_value(k, "logical_name", "logicalName")
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "AI", _api_value(v, "attribute_index", "attributeIndex")
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "DI", _api_value(v, "data_index", "dataIndex")
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+            _api_value(writer, "write_end_element", "writeEndElement")()
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Service", int(self.service)
         )
-        writer.writeElementString("NumberOfRetries", self.numberOfRetries)
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Destination", self.destination
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Message", int(self.message)
+        )
+        _api_value(writer, "write_start_element", "writeStartElement")(
+            "CommunicationWindow"
+        )
+        if self.communication_window:
+            for k, v in self.communication_window:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Start", k
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "End", v
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+        _api_value(writer, "write_end_element", "writeEndElement")()
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "RandomisationStartInterval", self.randomisation_start_interval
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "NumberOfRetries", self.number_of_retries
+        )
         if self.version < 2:
-            writer.writeElementString("RepetitionDelay", self.repetitionDelay)
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "RepetitionDelay", self.repetition_delay
+            )
         else:
-            writer.writeStartElement("RepetitionDelay")
-            writer.writeElementString("Min", self.repetitionDelay2.min)
-            writer.writeElementString("Exponent", self.repetitionDelay2.exponent)
-            writer.writeElementString("Max", self.repetitionDelay2.max)
-            writer.writeEndElement()
+            _api_value(writer, "write_start_element", "writeStartElement")(
+                "RepetitionDelay"
+            )
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "Min", self.repetition_delay2.min
+            )
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "Exponent", self.repetition_delay2.exponent
+            )
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "Max", self.repetition_delay2.max
+            )
+            _api_value(writer, "write_end_element", "writeEndElement")()
         if self.version > 0:
-            if self.portReference:
-                writer.writeElementString(
-                    "PortReference", self.portReference.logicalName
+            if self.port_reference:
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "PortReference",
+                    _api_value(self.port_reference, "logical_name", "logicalName"),
                 )
-            writer.writeElementString("PushClientSAP", self.pushClientSAP)
-            if self.pushProtectionParameters:
-                writer.writeStartElement("PushProtectionParameters")
-                for it in self.pushProtectionParameters:
-                    writer.writeStartElement("Item")
-                    writer.writeElementString("ProtectionType", int(it.protectionType))
-                    writer.writeElementString(
-                        "TransactionId", GXByteBuffer.hex(it.transactionId, False)
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "PushClientSAP", self.push_client_sap
+            )
+            if self.push_protection_parameters:
+                _api_value(writer, "write_start_element", "writeStartElement")(
+                    "PushProtectionParameters"
+                )
+                for it in self.push_protection_parameters:
+                    _api_value(writer, "write_start_element", "writeStartElement")(
+                        "Item"
                     )
-                    writer.writeElementString(
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "ProtectionType",
+                        int(_api_value(it, "protection_type", "protectionType")),
+                    )
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "TransactionId",
+                        GXByteBuffer.hex(
+                            _api_value(it, "transaction_id", "transactionId"), False
+                        ),
+                    )
+                    _api_value(writer, "write_element_string", "writeElementString")(
                         "OriginatorSystemTitle",
-                        GXByteBuffer.hex(it.originatorSystemTitle, False),
+                        GXByteBuffer.hex(
+                            _api_value(
+                                it, "originator_system_title", "originatorSystemTitle"
+                            ),
+                            False,
+                        ),
                     )
-                    writer.writeElementString(
+                    _api_value(writer, "write_element_string", "writeElementString")(
                         "RecipientSystemTitle",
-                        GXByteBuffer.hex(it.recipientSystemTitle, False),
+                        GXByteBuffer.hex(
+                            _api_value(
+                                it, "recipient_system_title", "recipientSystemTitle"
+                            ),
+                            False,
+                        ),
                     )
-                    writer.writeElementString(
-                        "OtherInformation", GXByteBuffer.hex(it.otherInformation, False)
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "OtherInformation",
+                        GXByteBuffer.hex(
+                            _api_value(it, "other_information", "otherInformation"),
+                            False,
+                        ),
                     )
-                    writer.writeElementString(
-                        "DataProtectionKeyType", int(it.keyInfo.dataProtectionKeyType)
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "DataProtectionKeyType",
+                        int(
+                            _api_value(
+                                _api_value(it, "key_info", "keyInfo"),
+                                "data_protection_key_type",
+                                "dataProtectionKeyType",
+                            )
+                        ),
                     )
-                    writer.writeStartElement("IdentifiedKey")
-                    writer.writeElementString(
-                        "KeyType", int(it.keyInfo.identifiedKey.keyType)
+                    _api_value(writer, "write_start_element", "writeStartElement")(
+                        "IdentifiedKey"
                     )
-                    writer.writeEndElement()
-                    writer.writeStartElement("WrappedKey")
-                    writer.writeElementString(
-                        "KeyType", int(it.keyInfo.wrappedKey.keyType)
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "KeyType",
+                        int(
+                            _api_value(
+                                _api_value(
+                                    _api_value(it, "key_info", "keyInfo"),
+                                    "identified_key",
+                                    "identifiedKey",
+                                ),
+                                "key_type",
+                                "keyType",
+                            )
+                        ),
                     )
-                    writer.writeElementString(
-                        "Key", GXByteBuffer.hex(it.keyInfo.wrappedKey.key, False)
+                    _api_value(writer, "write_end_element", "writeEndElement")()
+                    _api_value(writer, "write_start_element", "writeStartElement")(
+                        "WrappedKey"
                     )
-                    writer.writeEndElement()
-                    writer.writeStartElement("AgreedKey")
-                    writer.writeElementString(
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "KeyType",
+                        int(
+                            _api_value(
+                                _api_value(
+                                    _api_value(it, "key_info", "keyInfo"),
+                                    "wrapped_key",
+                                    "wrappedKey",
+                                ),
+                                "key_type",
+                                "keyType",
+                            )
+                        ),
+                    )
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "Key",
+                        GXByteBuffer.hex(
+                            _api_value(
+                                _api_value(it, "key_info", "keyInfo"),
+                                "wrapped_key",
+                                "wrappedKey",
+                            ).key,
+                            False,
+                        ),
+                    )
+                    _api_value(writer, "write_end_element", "writeEndElement")()
+                    _api_value(writer, "write_start_element", "writeStartElement")(
+                        "AgreedKey"
+                    )
+                    _api_value(writer, "write_element_string", "writeElementString")(
                         "Parameters",
-                        GXByteBuffer.hex(it.keyInfo.agreedKey.parameters, False),
+                        GXByteBuffer.hex(
+                            _api_value(
+                                _api_value(it, "key_info", "keyInfo"),
+                                "agreed_key",
+                                "agreedKey",
+                            ).parameters,
+                            False,
+                        ),
                     )
-                    writer.writeElementString(
-                        "Data", GXByteBuffer.hex(it.keyInfo.agreedKey.data, False)
+                    _api_value(writer, "write_element_string", "writeElementString")(
+                        "Data",
+                        GXByteBuffer.hex(
+                            _api_value(
+                                _api_value(it, "key_info", "keyInfo"),
+                                "agreed_key",
+                                "agreedKey",
+                            ).data,
+                            False,
+                        ),
                     )
-                    writer.writeEndElement()
-                    writer.writeEndElement()
-                writer.writeEndElement()
+                    _api_value(writer, "write_end_element", "writeEndElement")()
+                    _api_value(writer, "write_end_element", "writeEndElement")()
+                _api_value(writer, "write_end_element", "writeEndElement")()
             if self.version > 1:
-                writer.writeElementString(
-                    "PushOperationMethod", int(self.pushOperationMethod)
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "PushOperationMethod", int(self.push_operation_method)
                 )
-                writer.writeElementString(
+                _api_value(writer, "write_element_string", "writeElementString")(
                     "ConfirmationParametersStartDate",
-                    self.confirmationParameters.startDate,
+                    _api_value(self.confirmation_parameters, "start_date", "startDate"),
                 )
-                writer.writeElementString(
+                _api_value(writer, "write_element_string", "writeElementString")(
                     "ConfirmationParametersInterval",
-                    self.confirmationParameters.interval,
+                    self.confirmation_parameters.interval,
                 )
-                writer.writeElementString(
-                    "LastConfirmationDateTime", self.lastConfirmationDateTime
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "LastConfirmationDateTime", self.last_confirmation_date_time
                 )
 
-    def postLoad(self, reader):
+    @_canonical_api("postLoad", "post_load", "instance", {}, "method")
+    def post_load(self, reader):
+        """Resolve object references after loading a COSEM collection from XML."""
         target = None
         # Update port reference.
-        if self.portReference:
-            target = reader.objects.findByLN(
-                ObjectType.NONE, self.portReference.logicalName
+        if self.port_reference:
+            target = _api_value(reader.objects, "find_by_ln", "findByLN")(
+                ObjectType.NONE,
+                _api_value(self.port_reference, "logical_name", "logicalName"),
             )
-        if target and target != self.portReference:
-            self.portReference = target
+        if target and target != self.port_reference:
+            self.port_reference = target
         # Upload object list after load.
-        if self.pushObjectList:
+        if self.push_object_list:
             objects = []
-            for obj, co in self.pushObjectList:
-                target = reader.objects.findByLN(obj.objectType, obj.logicalName)
+            for obj, co in self.push_object_list:
+                target = _api_value(reader.objects, "find_by_ln", "findByLN")(
+                    _api_value(obj, "object_type", "objectType"),
+                    _api_value(obj, "logical_name", "logicalName"),
+                )
                 if target and target != obj:
                     obj = target
                 objects.append((obj, co))
-            self.pushObjectList.clear()
-            self.pushObjectList.extend(objects)
+            self.push_object_list.clear()
+            self.push_object_list.extend(objects)
+
+    postLoad = _deprecated_method(post_load, "postLoad", "post_load")
+
+    communication_window, communicationWindow = _migrated_attribute(
+        "communicationWindow", "communication_window"
+    )
+    confirmation_parameters, confirmationParameters = _migrated_attribute(
+        "confirmationParameters", "confirmation_parameters"
+    )
+    last_confirmation_date_time, lastConfirmationDateTime = _migrated_attribute(
+        "lastConfirmationDateTime", "last_confirmation_date_time"
+    )
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
+    number_of_retries, numberOfRetries = _migrated_attribute(
+        "numberOfRetries", "number_of_retries"
+    )
+    port_reference, portReference = _migrated_attribute(
+        "portReference", "port_reference"
+    )
+    push_client_sap, pushClientSAP = _migrated_attribute(
+        "pushClientSAP", "push_client_sap"
+    )
+    push_object_list, pushObjectList = _migrated_attribute(
+        "pushObjectList", "push_object_list"
+    )
+    push_operation_method, pushOperationMethod = _migrated_attribute(
+        "pushOperationMethod", "push_operation_method"
+    )
+    push_protection_parameters, pushProtectionParameters = _migrated_attribute(
+        "pushProtectionParameters", "push_protection_parameters"
+    )
+    randomisation_start_interval, randomisationStartInterval = _migrated_attribute(
+        "randomisationStartInterval", "randomisation_start_interval"
+    )
+    repetition_delay, repetitionDelay = _migrated_attribute(
+        "repetitionDelay", "repetition_delay"
+    )
+    repetition_delay2, repetitionDelay2 = _migrated_attribute(
+        "repetitionDelay2", "repetition_delay2"
+    )

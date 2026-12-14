@@ -1,38 +1,36 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXByteBuffer; obsolete spellings remain compatible."""
+
+from ._api_migration import _canonical_api, _deprecated_method, _keyword_aliases
+
 import sys
 import struct
+from .GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
 
 # pylint: disable=import-error, no-name-in-module
 if sys.version_info < (3, 0):
@@ -63,17 +61,17 @@ class GXByteBuffer(__base):
         self.__size = 0
         self.__position = 0
         if isinstance(value, (bytearray, bytes)):
-            self.setCapacity(len(value))
+            self.set_capacity(len(value))
             self.set(value)
         elif isinstance(value, GXByteBuffer):
-            self.setCapacity(value.size - value.position)
+            self.set_capacity(value.size - value.position)
             self.set(value)
         elif isinstance(value, int):
-            self.setCapacity(value)
+            self.set_capacity(value)
         elif isinstance(value, str):
-            self.setHexString(value)
+            self.set_hex_string(value)
         else:
-            self.setCapacity(0)
+            self.set_capacity(0)
 
     def clear(self):
         """
@@ -87,10 +85,14 @@ class GXByteBuffer(__base):
     #
     # Buffer capacity.
     #
-    def getCapacity(self):
+    @_canonical_api("getCapacity", "get_capacity", "instance", {}, "method")
+    def get_capacity(self):
+        """Buffer capacity. Buffer capacity."""
         if not self._data:
             return 0
         return len(self._data)
+
+    getCapacity = _deprecated_method(get_capacity, "getCapacity", "get_capacity")
 
     #
     #      Allocate new size for the array in bytes.
@@ -98,7 +100,9 @@ class GXByteBuffer(__base):
     #      @param capacity
     #                 Buffer capacity.
     #
-    def setCapacity(self, capacity):
+    @_canonical_api("setCapacity", "set_capacity", "instance", {}, "method")
+    def set_capacity(self, capacity):
+        """Allocate new size for the array in bytes. Buffer capacity."""
         if capacity == 0:
             self._data = bytearray()
             self.__size = 0
@@ -115,22 +119,36 @@ class GXByteBuffer(__base):
                     self._data[0:capacity] = self._data
                     self.__size = capacity
 
-    capacity = property(getCapacity, setCapacity)
+    setCapacity = _deprecated_method(set_capacity, "setCapacity", "set_capacity")
+
+    capacity = property(get_capacity, set_capacity)
     """Buffer capacity."""
 
-    def getPosition(self):
+    @_canonical_api("getPosition", "get_position", "instance", {}, "method")
+    def get_position(self):
+        """Return the current position value."""
         return self.__position
 
-    def setPosition(self, value):
+    getPosition = _deprecated_method(get_position, "getPosition", "get_position")
+
+    @_canonical_api("setPosition", "set_position", "instance", {}, "method")
+    def set_position(self, value):
+        """Update the configured position value."""
         if value < 0 or value > len(self):
             raise ValueError("position")
         self.__position = value
 
-    position = property(getPosition, setPosition)
+    setPosition = _deprecated_method(set_position, "setPosition", "set_position")
+
+    position = property(get_position, set_position)
     """Buffer position."""
 
-    def getSize(self):
+    @_canonical_api("getSize", "get_size", "instance", {}, "method")
+    def get_size(self):
+        """Return the current size value."""
         return self.__size
+
+    getSize = _deprecated_method(get_size, "getSize", "get_size")
 
     def setsize(self, value):
         if value < 0 or value > self.capacity:
@@ -139,7 +157,7 @@ class GXByteBuffer(__base):
         if self.__position > self.__size:
             self.__position = self.__size
 
-    size = property(getSize, setsize)
+    size = property(get_size, setsize)
     """Buffer size."""
 
     def __len__(self):
@@ -157,7 +175,8 @@ class GXByteBuffer(__base):
     # Get buffer data as byte array.
     #
     def array(self):
-        return self.subArray(0, self.size)
+        """Return the used portion of the buffer as a mutable byte array."""
+        return self.sub_array(0, self.size)
 
     #
     #      Returns sub array from byte buffer.
@@ -168,12 +187,16 @@ class GXByteBuffer(__base):
     #                 Byte count.
     # Sub array.
     #
-    def subArray(self, index, count):
+    @_canonical_api("subArray", "sub_array", "instance", {}, "method")
+    def sub_array(self, index, count):
+        """Returns sub array from byte buffer. Start index. Byte count. Sub array."""
         if count != 0:
             tmp = bytearray(count)
             tmp[0:count] = self._data[index : index + count]
             return tmp
         return bytearray(0)
+
+    subArray = _deprecated_method(sub_array, "subArray", "sub_array")
 
     #
     #      Move content from source to destination.
@@ -185,12 +208,16 @@ class GXByteBuffer(__base):
     #      @param count
     #                 Item count.
     #
-    def move(self, srcPos, destPos, count):
+    @_keyword_aliases({"srcPos": "src_pos", "destPos": "dest_pos"})
+    def move(self, src_pos, dest_pos, count):
+        """Move content from source to destination. Source position. Destination position. Item count."""
         if count < 0:
             raise ValueError("count")
         if count != 0:
-            self._data[destPos : destPos + count] = self._data[srcPos : srcPos + count]
-            self.size = destPos + count
+            self._data[dest_pos : dest_pos + count] = self._data[
+                src_pos : src_pos + count
+            ]
+            self.size = dest_pos + count
             if self.position > self.size:
                 self.position = self.size
 
@@ -214,14 +241,18 @@ class GXByteBuffer(__base):
     #      @param item
     #                 The byte to be added.
     #
-    def setUInt8(self, item, index=None):
+    @_canonical_api("setUInt8", "set_uint8", "instance", {}, "method")
+    def set_uint8(self, item, index=None):
+        """Push the given byte into this buffer at the current position, and then increments the position. The byte to be added."""
         if index is None:
-            self.setUInt8(item, self.size)
+            self.set_uint8(item, self.size)
             self.size += 1
         else:
             if index >= self.capacity:
                 self.capacity = index + self.__ARRAY_CAPACITY
             self._data[index] = item & 0xFF
+
+    setUInt8 = _deprecated_method(set_uint8, "setUInt8", "set_uint8")
 
     #
     #      Push the given byte into this buffer at the current position, and
@@ -231,12 +262,18 @@ class GXByteBuffer(__base):
     #      @param item
     #                 The byte to be added.
     #
-    def setInt8(self, item, index=None):
-        self.setUInt8(item, index)
+    @_canonical_api("setInt8", "set_int8", "instance", {}, "method")
+    def set_int8(self, item, index=None):
+        """Push the given byte into this buffer at the current position, and then increments the position. The byte to be added."""
+        self.set_uint8(item, index)
 
-    def setUInt16(self, item, index=None):
+    setInt8 = _deprecated_method(set_int8, "setInt8", "set_int8")
+
+    @_canonical_api("setUInt16", "set_uint16", "instance", {}, "method")
+    def set_uint16(self, item, index=None):
+        """Update the configured uint16 value."""
         if index is None:
-            self.setUInt16(item, self.size)
+            self.set_uint16(item, self.size)
             self.size += 2
         else:
             if index + 2 >= self.capacity:
@@ -244,9 +281,13 @@ class GXByteBuffer(__base):
             self._data[index] = int(((item >> 8) & 0xFF))
             self._data[index + 1] = int((item & 0xFF))
 
-    def setUInt32(self, item, index=None):
+    setUInt16 = _deprecated_method(set_uint16, "setUInt16", "set_uint16")
+
+    @_canonical_api("setUInt32", "set_uint32", "instance", {}, "method")
+    def set_uint32(self, item, index=None):
+        """Update the configured uint32 value."""
         if index is None:
-            self.setUInt32(item, self.size)
+            self.set_uint32(item, self.size)
             self.size += 4
         else:
             if index + 4 >= self.capacity:
@@ -256,9 +297,13 @@ class GXByteBuffer(__base):
             self._data[index + 2] = int(((item >> 8) & 0xFF))
             self._data[index + 3] = int((item & 0xFF))
 
-    def setUInt64(self, item, index=None):
+    setUInt32 = _deprecated_method(set_uint32, "setUInt32", "set_uint32")
+
+    @_canonical_api("setUInt64", "set_uint64", "instance", {}, "method")
+    def set_uint64(self, item, index=None):
+        """Update the configured uint64 value."""
         if index is None:
-            self.setUInt64(item, self.size)
+            self.set_uint64(item, self.size)
             self.size += 8
         else:
             if index + 8 >= self.capacity:
@@ -272,9 +317,13 @@ class GXByteBuffer(__base):
             self._data[self.size + 6] = int(((item >> 8) & 0xFF))
             self._data[self.size + 7] = int((item & 0xFF))
 
-    def setFloat(self, value, index=None):
+    setUInt64 = _deprecated_method(set_uint64, "setUInt64", "set_uint64")
+
+    @_canonical_api("setFloat", "set_float", "instance", {}, "method")
+    def set_float(self, value, index=None):
+        """Update the configured float value."""
         if index is None:
-            self.setFloat(value, self.size)
+            self.set_float(value, self.size)
             self.size += 4
         else:
             if index + 4 >= self.capacity:
@@ -285,9 +334,13 @@ class GXByteBuffer(__base):
             self._data[self.size + 2] = tmp[1]
             self._data[self.size + 3] = tmp[0]
 
-    def setDouble(self, value, index=None):
+    setFloat = _deprecated_method(set_float, "setFloat", "set_float")
+
+    @_canonical_api("setDouble", "set_double", "instance", {}, "method")
+    def set_double(self, value, index=None):
+        """Update the configured double value."""
         if index is None:
-            self.setDouble(value, self.size)
+            self.set_double(value, self.size)
             self.size += 8
         else:
             if index + 8 >= self.capacity:
@@ -303,53 +356,77 @@ class GXByteBuffer(__base):
             self._data[self.size + 6] = tmp[1]
             self._data[self.size + 7] = tmp[0]
 
-    def getUInt8(self, index=None):
+    setDouble = _deprecated_method(set_double, "setDouble", "set_double")
+
+    @_canonical_api("getUInt8", "get_uint8", "instance", {}, "method")
+    def get_uint8(self, index=None):
+        """Return the current uint8 value."""
+        readIndex = self.position if index is None else index
+        if readIndex + 1 > self.size:
+            raise GXDLMSInsufficientDataException(1, self.size - readIndex)
         if index is None:
             index = self.position
             value = self._data[index] & 0xFF
             value = value % 2**8
             self.position += 1
             return value
-        if index >= self.size:
-            raise ValueError("getUInt8")
         value = self._data[index] & 0xFF
         value = value % 2**8
         return value
 
-    def getInt8(self, index=None):
+    getUInt8 = _deprecated_method(get_uint8, "getUInt8", "get_uint8")
+
+    @_canonical_api("getInt8", "get_int8", "instance", {}, "method")
+    def get_int8(self, index=None):
+        """Return the current int8 value."""
+        readIndex = self.position if index is None else index
+        if readIndex + 1 > self.size:
+            raise GXDLMSInsufficientDataException(1, self.size - readIndex)
         if index is None:
             index = self.position
             value = self._data[index]
             value = (value + 2**7) % 2**8 - 2**7
             self.position += 1
             return value
-        if index >= self.size:
-            raise ValueError("getInt8")
         value = self._data[index]
         value = (value + 2**7) % 2**8 - 2**7
         return value
 
-    def getUInt16(self, index=None):
+    getInt8 = _deprecated_method(get_int8, "getInt8", "get_int8")
+
+    @_canonical_api("getUInt16", "get_uint16", "instance", {}, "method")
+    def get_uint16(self, index=None):
+        """Return the current uint16 value."""
+        readIndex = self.position if index is None else index
+        if readIndex + 2 > self.size:
+            raise GXDLMSInsufficientDataException(2, self.size - readIndex)
         if index is None:
             index = self.position
             value = ((self._data[index] & 0xFF) << 8) | (self._data[index + 1] & 0xFF)
             value = value % 2**16
             self.position += 2
             return value
-        if index + 2 > self.size:
-            raise ValueError("getUInt16")
         value = ((self._data[index] & 0xFF) << 8) | (self._data[index + 1] & 0xFF)
         value = value % 2**16
         return value
 
-    def getInt16(self):
-        return (self.getUInt16() + 2**15) % 2**16 - 2**15
+    getUInt16 = _deprecated_method(get_uint16, "getUInt16", "get_uint16")
 
-    def getInt32(self, index=None):
+    @_canonical_api("getInt16", "get_int16", "instance", {}, "method")
+    def get_int16(self):
+        """Return the current int16 value."""
+        return (self.get_uint16() + 2**15) % 2**16 - 2**15
+
+    getInt16 = _deprecated_method(get_int16, "getInt16", "get_int16")
+
+    @_canonical_api("getInt32", "get_int32", "instance", {}, "method")
+    def get_int32(self, index=None):
+        """Return the current int32 value."""
+        readIndex = self.position if index is None else index
+        if readIndex + 4 > self.size:
+            raise GXDLMSInsufficientDataException(4, self.size - readIndex)
         if index is None:
             index = self.position
-            if index + 4 > self.size:
-                raise ValueError("getInt32")
             value = (
                 (self._data[index] & 0xFF) << 24
                 | (self._data[index + 1] & 0xFF) << 16
@@ -360,8 +437,6 @@ class GXByteBuffer(__base):
             self.position += 4
             return value
 
-        if index + 4 > self.size:
-            raise ValueError("getInt32")
         value = (
             (self._data[index] & 0xFF) << 24
             | (self._data[index + 1] & 0xFF) << 16
@@ -371,12 +446,17 @@ class GXByteBuffer(__base):
         value = (value + 2**31) % 2**32 - 2**31
         return value
 
-    def getUInt32(self, index=None):
+    getInt32 = _deprecated_method(get_int32, "getInt32", "get_int32")
+
+    @_canonical_api("getUInt32", "get_uint32", "instance", {}, "method")
+    def get_uint32(self, index=None):
+        """Return the current uint32 value."""
+        readIndex = self.position if index is None else index
+        if readIndex + 4 > self.size:
+            raise GXDLMSInsufficientDataException(4, self.size - readIndex)
         if index is None:
             index = self.position
             self.position += 4
-        if index + 4 > self.size:
-            raise ValueError("getUInt32")
         value = self._data[index] & 0xFF
         value = value << 24
         value |= (self._data[index + 1] & 0xFF) << 16
@@ -385,7 +465,11 @@ class GXByteBuffer(__base):
         value = value % 2**32
         return value
 
-    def getFloat(self):
+    getUInt32 = _deprecated_method(get_uint32, "getUInt32", "get_uint32")
+
+    @_canonical_api("getFloat", "get_float", "instance", {}, "method")
+    def get_float(self):
+        """Return the current float value."""
         tmp = bytearray(4)
         self.get(tmp)
         # Swap bytes.
@@ -397,7 +481,11 @@ class GXByteBuffer(__base):
         tmp[2] = tmp2
         return struct.unpack("f", tmp)[0]
 
-    def getDouble(self):
+    getFloat = _deprecated_method(get_float, "getFloat", "get_float")
+
+    @_canonical_api("getDouble", "get_double", "instance", {}, "method")
+    def get_double(self):
+        """Return the current double value."""
         tmp = bytearray(8)
         self.get(tmp)
         # Swap bytes.
@@ -415,7 +503,14 @@ class GXByteBuffer(__base):
         tmp[4] = tmp2
         return struct.unpack("d", tmp)[0]
 
-    def getInt64(self, index=None):
+    getDouble = _deprecated_method(get_double, "getDouble", "get_double")
+
+    @_canonical_api("getInt64", "get_int64", "instance", {}, "method")
+    def get_int64(self, index=None):
+        """Return the current int64 value."""
+        readIndex = self.position if index is None else index
+        if readIndex + 8 > self.size:
+            raise GXDLMSInsufficientDataException(8, self.size - readIndex)
         if index is None:
             index = self.position
             self.position += 8
@@ -430,9 +525,15 @@ class GXByteBuffer(__base):
         value = (value + 2**63) % 2**64 - 2**63
         return value
 
-    def getUInt64(self, index=None):
-        value = self.getInt64(index)
+    getInt64 = _deprecated_method(get_int64, "getInt64", "get_int64")
+
+    @_canonical_api("getUInt64", "get_uint64", "instance", {}, "method")
+    def get_uint64(self, index=None):
+        """Return the current uint64 value."""
+        value = self.get_int64(index)
         return value % 2**64
+
+    getUInt64 = _deprecated_method(get_uint64, "getUInt64", "get_uint64")
 
     #
     #      Check is byte buffer ASCII string.
@@ -442,8 +543,10 @@ class GXByteBuffer(__base):
     # Is ASCII string.
     #
     @classmethod
-    def isAsciiString(cls, value):
+    @_canonical_api("isAsciiString", "is_ascii_string", "class", {}, "method")
+    def is_ascii_string(cls, value):
         # pylint: disable=too-many-boolean-expressions
+        """Check is byte buffer ASCII string. Byte array. Is ASCII string."""
         if value:
             for it in value:
                 if (
@@ -456,10 +559,16 @@ class GXByteBuffer(__base):
                     return False
         return True
 
-    def getString(self, index, count = None):
+    isAsciiString = _deprecated_method(
+        is_ascii_string, "isAsciiString", "is_ascii_string"
+    )
+
+    @_canonical_api("getString", "get_string", "instance", {}, "method")
+    def get_string(self, index, count=None):
+        """Return the current string value."""
         if index is None and count is None:
             tmp = self._data[0 : self.size]
-            if self.isAsciiString(tmp):
+            if self.is_ascii_string(tmp):
                 str_ = tmp.decode("utf-8").rstrip("\x00")
             else:
                 str_ = self.hex(tmp)
@@ -467,11 +576,13 @@ class GXByteBuffer(__base):
             return str_
 
         if index + count > self.size:
-            raise ValueError("getString")
+            raise GXDLMSInsufficientDataException(count, self.size - index)
         tmp = self._data[index : index + count]
-        if self.isAsciiString(tmp):
+        if self.is_ascii_string(tmp):
             return tmp.decode("utf-8").rstrip("\x00")
         return self.hex(tmp)
+
+    getString = _deprecated_method(get_string, "getString", "get_string")
 
     def set(self, value, index=None, count=None):
         # pylint: disable=protected-access
@@ -497,7 +608,7 @@ class GXByteBuffer(__base):
     def get(self, target):
         len1 = len(target)
         if self.size - self.position < len1:
-            raise ValueError("get")
+            raise GXDLMSInsufficientDataException(len1, self.size - self.position)
         index = 0
         for index in range(0, len1):
             target[index] = self._data[self.position]
@@ -548,11 +659,15 @@ class GXByteBuffer(__base):
     #      @param count
     #                 Byte count.
     #
-    def setHexString(self, value, index=0, count=None):
-        tmp = self.hexToBytes(value)
+    @_canonical_api("setHexString", "set_hex_string", "instance", {}, "method")
+    def set_hex_string(self, value, index=0, count=None):
+        """Push the given hex string as byte array into this buffer at the current position, and then increments the position. Byte array to add. Byte index. Byte count."""
+        tmp = self.hex_to_bytes(value)
         if count is None:
             count = len(tmp)
         self.set(tmp, index, count)
+
+    setHexString = _deprecated_method(set_hex_string, "setHexString", "set_hex_string")
 
     def __str__(self):
         return self.hex(self._data, True, 0, self.size)
@@ -563,7 +678,8 @@ class GXByteBuffer(__base):
     # Remaining data as byte array.
     #
     def remaining(self):
-        return self.subArray(self.position, self.size - self.position)
+        """Return a mutable byte array containing the unread portion of the buffer."""
+        return self.sub_array(self.position, self.size - self.position)
 
     #
     #      Get remaining data as a hex string.
@@ -572,8 +688,20 @@ class GXByteBuffer(__base):
     #                 Add space between bytes.
     # Remaining data as a hex string.
     #
-    def remainingHexString(self, addSpace=True):
-        return self.hex(self._data, addSpace, self.position, self.size - self.position)
+    @_canonical_api(
+        "remainingHexString",
+        "remaining_hex_string",
+        "instance",
+        {"addSpace": "add_space"},
+        "method",
+    )
+    def remaining_hex_string(self, add_space=True):
+        """Get remaining data as a hex string. Add space between bytes. Remaining data as a hex string."""
+        return self.hex(self._data, add_space, self.position, self.size - self.position)
+
+    remainingHexString = _deprecated_method(
+        remaining_hex_string, "remainingHexString", "remaining_hex_string"
+    )
 
     #
     #      Get data as hex string.
@@ -586,10 +714,14 @@ class GXByteBuffer(__base):
     #                 Byte count.
     # Data as hex string.
     #
-    def toHex(self, addSpace=True, index=0, count=None):
+    @_canonical_api("toHex", "to_hex", "instance", {"addSpace": "add_space"}, "method")
+    def to_hex(self, add_space=True, index=0, count=None):
+        """Get data as hex string. Add space between bytes. Byte index. Byte count. Data as hex string."""
         if count is None:
             count = len(self) - index
-        return self.hex(self._data, addSpace, index, count)
+        return self.hex(self._data, add_space, index, count)
+
+    toHex = _deprecated_method(to_hex, "toHex", "to_hex")
 
     # Convert char hex value to byte value.
     @classmethod
@@ -603,11 +735,11 @@ class GXByteBuffer(__base):
         return pos
 
     @classmethod
-    def hexToBytes(cls, value):
+    @_canonical_api("hexToBytes", "hex_to_bytes", "class", {}, "method")
+    def hex_to_bytes(cls, value):
         """Convert string to byte array.
         value: Hex string.
-        Returns byte array.
-        """
+        Returns byte array."""
         buff = bytearray()
         if value:
             lastValue = -1
@@ -626,11 +758,12 @@ class GXByteBuffer(__base):
                     lastValue = -1
         return buff
 
+    hexToBytes = _deprecated_method(hex_to_bytes, "hexToBytes", "hex_to_bytes")
+
     @classmethod
-    def hex(cls, value, addSpace=True, index=0, count=None):
-        """
-        Convert byte array to hex string.
-        """
+    @_keyword_aliases({"addSpace": "add_space"})
+    def hex(cls, value, add_space=True, index=0, count=None):
+        """Convert byte array to hex string."""
         # Return empty string if array is empty.
         if not value:
             return ""
@@ -643,6 +776,6 @@ class GXByteBuffer(__base):
         for it in value[index : index + count]:
             hexChars += GXByteBuffer.__HEX_ARRAY[it >> GXByteBuffer.__NIBBLE]
             hexChars += GXByteBuffer.__HEX_ARRAY[it & GXByteBuffer.__LOW_BYTE_PART]
-            if addSpace:
+            if add_space:
                 hexChars += " "
         return hexChars.strip()

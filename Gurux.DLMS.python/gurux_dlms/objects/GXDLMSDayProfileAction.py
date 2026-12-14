@@ -1,35 +1,34 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
-#   DESCRIPTION
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#  This file is a part of Gurux Device Framework.
+# Commercial licensing: https://www.gurux.fi/
 #
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSDayProfileAction; obsolete spellings remain compatible."""
+
+from .._api_migration import _keyword_aliases, _migrated_attribute
+
+
 class GXDLMSDayProfileAction:
     """
     Activity Calendar's Day Profile Action is defined on the standard.
@@ -37,23 +36,37 @@ class GXDLMSDayProfileAction:
 
     # pylint: disable=bad-option-value,old-style-class,too-few-public-methods
 
-    def __init__(self, startTime=None, scriptLogicalName=None, scriptSelector=0):
-        """
-        Constructor.
+    @_keyword_aliases(
+        {
+            "startTime": "start_time",
+            "scriptLogicalName": "script_logical_name",
+            "scriptSelector": "script_selector",
+        }
+    )
+    def __init__(self, start_time=None, script_logical_name=None, script_selector=0):
+        """Constructor.
 
-         startTime: Start time.
-         scriptLogicalName: Logical name.
-         scriptSelector: Script selector.
-        """
-        self.startTime = startTime
-        self.scriptLogicalName = scriptLogicalName
-        self.scriptSelector = scriptSelector
+        start_time: Start time.
+        script_logical_name: Logical name.
+        script_selector: Script selector."""
+        self.start_time = start_time
+        self.script_logical_name = script_logical_name
+        self.script_selector = script_selector
 
     def __str__(self):
+        """Return the existing textual representation of this protocol value."""
         return (
-            str(self.startTime)
+            str(self.start_time)
             + " "
-            + self.scriptLogicalName
+            + self.script_logical_name
             + ":"
-            + str(self.scriptSelector)
+            + str(self.script_selector)
         )
+
+    script_logical_name, scriptLogicalName = _migrated_attribute(
+        "scriptLogicalName", "script_logical_name"
+    )
+    script_selector, scriptSelector = _migrated_attribute(
+        "scriptSelector", "script_selector"
+    )
+    start_time, startTime = _migrated_attribute("startTime", "start_time")

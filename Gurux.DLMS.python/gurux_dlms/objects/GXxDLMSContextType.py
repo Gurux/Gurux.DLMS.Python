@@ -1,46 +1,55 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
-from ..enums  import Conformance
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXxDLMSContextType; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _deprecated_property,
+    _migrated_attribute,
+)
+
+
+from ..enums import Conformance
 from ..GXByteBuffer import GXByteBuffer
 
-#pylint: disable=too-many-instance-attributes,too-few-public-methods, useless-object-inheritance
+
+# pylint: disable=too-many-instance-attributes,too-few-public-methods, useless-object-inheritance
 class GXxDLMSContextType(object):
     #
     # Constructor.
     #
+    """Protocol state and operations for GXxDLMSContextType."""
+
     def __init__(self):
         # Server settings.
+        """Initialize independent protocol state using the supplied configuration."""
         self.__settings = None
         # Conformance.
         self.__conformance = Conformance.NONE
@@ -49,63 +58,164 @@ class GXxDLMSContextType(object):
         # Maximum Send PDU size.
         self.__maxSendPduSize = 0
         # DLMS Version Number.
-        self.__dlmsVersionNumber = 0
+        self.__dlmsVersionNumber = 6
         # Quality Of Service.
-        self.qualityOfService = 0
+        self.quality_of_service = 0
         # CypheringInfo.
-        self.cypheringInfo = []
+        self.cyphering_info = bytearray()
 
-    def getConformance(self):
+    @_canonical_api("getConformance", "get_conformance", "instance", {}, "method")
+    def get_conformance(self):
+        """Return the current conformance value."""
         if self.__settings:
-            return self.__settings.proposedConformance
+            return _api_value(
+                self.__settings, "proposed_conformance", "proposedConformance"
+            )
         return self.__conformance
 
-    def setConformance(self, value):
+    getConformance = _deprecated_method(
+        get_conformance, "getConformance", "get_conformance"
+    )
+
+    @_canonical_api("setConformance", "set_conformance", "instance", {}, "method")
+    def set_conformance(self, value):
+        """Update the configured conformance value."""
         if self.__settings:
-            self.__settings.proposedConformance = value
+            _api_slot(
+                self.__settings, "proposed_conformance", "proposedConformance"
+            ).value = value
         self.__conformance = value
 
-    def getMaxReceivePduSize(self):
+    setConformance = _deprecated_method(
+        set_conformance, "setConformance", "set_conformance"
+    )
+
+    @_canonical_api(
+        "getMaxReceivePduSize", "get_max_receive_pdu_size", "instance", {}, "method"
+    )
+    def get_max_receive_pdu_size(self):
+        """Return the current max receive pdu size value."""
         if self.__settings:
-            return self.__settings.maxServerPDUSize
+            return _api_value(
+                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
+            )
         return self.__maxReceivePduSize
 
-    def setMaxReceivePduSize(self, value):
+    getMaxReceivePduSize = _deprecated_method(
+        get_max_receive_pdu_size, "getMaxReceivePduSize", "get_max_receive_pdu_size"
+    )
+
+    @_canonical_api(
+        "setMaxReceivePduSize", "set_max_receive_pdu_size", "instance", {}, "method"
+    )
+    def set_max_receive_pdu_size(self, value):
+        """Update the configured max receive pdu size value."""
         if self.__settings:
-            self.__settings.maxServerPDUSize = value
+            _api_slot(
+                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
+            ).value = value
         self.__maxReceivePduSize = value
 
-    def getMaxSendPduSize(self):
+    setMaxReceivePduSize = _deprecated_method(
+        set_max_receive_pdu_size, "setMaxReceivePduSize", "set_max_receive_pdu_size"
+    )
+
+    @_canonical_api(
+        "getMaxSendPduSize", "get_max_send_pdu_size", "instance", {}, "method"
+    )
+    def get_max_send_pdu_size(self):
+        """Return the current max send pdu size value."""
         if self.__settings:
-            return self.__settings.maxServerPDUSize
+            return _api_value(
+                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
+            )
         return self.__maxSendPduSize
 
-    def setMaxSendPduSize(self, value):
+    getMaxSendPduSize = _deprecated_method(
+        get_max_send_pdu_size, "getMaxSendPduSize", "get_max_send_pdu_size"
+    )
+
+    @_canonical_api(
+        "setMaxSendPduSize", "set_max_send_pdu_size", "instance", {}, "method"
+    )
+    def set_max_send_pdu_size(self, value):
+        """Update the configured max send pdu size value."""
         if self.__settings:
-            self.__settings.maxServerPDUSize = value
+            _api_slot(
+                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
+            ).value = value
         self.__maxSendPduSize = value
 
-    def getDlmsVersionNumber(self):
+    setMaxSendPduSize = _deprecated_method(
+        set_max_send_pdu_size, "setMaxSendPduSize", "set_max_send_pdu_size"
+    )
+
+    @_canonical_api(
+        "getDlmsVersionNumber", "get_dlms_version_number", "instance", {}, "method"
+    )
+    def get_dlms_version_number(self):
+        """Return the current dlms version number value."""
         if self.__settings:
-            return self.__settings.dlmsVersionNumber
+            return _api_value(
+                self.__settings, "dlms_version_number", "dlmsVersionNumber"
+            )
         return self.__dlmsVersionNumber
 
-    def setDlmsVersionNumber(self, value):
+    getDlmsVersionNumber = _deprecated_method(
+        get_dlms_version_number, "getDlmsVersionNumber", "get_dlms_version_number"
+    )
+
+    @_canonical_api(
+        "setDlmsVersionNumber", "set_dlms_version_number", "instance", {}, "method"
+    )
+    def set_dlms_version_number(self, value):
+        """Update the configured dlms version number value."""
         if self.__settings:
-            self.__settings.dlmsVersionNumber = value
+            _api_slot(
+                self.__settings, "dlms_version_number", "dlmsVersionNumber"
+            ).value = value
         self.__dlmsVersionNumber = value
 
-    #Conformance
-    conformance = property(getConformance, setConformance)
+    setDlmsVersionNumber = _deprecated_method(
+        set_dlms_version_number, "setDlmsVersionNumber", "set_dlms_version_number"
+    )
 
-    maxReceivePduSize = property(getMaxReceivePduSize, setMaxReceivePduSize)
+    # Conformance
+    conformance = property(get_conformance, set_conformance)
 
-    maxSendPduSize = property(getMaxSendPduSize, setMaxSendPduSize)
+    max_receive_pdu_size = property(get_max_receive_pdu_size, set_max_receive_pdu_size)
 
-    dlmsVersionNumber = property(getDlmsVersionNumber, setDlmsVersionNumber)
+    maxReceivePduSize = _deprecated_property(
+        max_receive_pdu_size, "maxReceivePduSize", "max_receive_pdu_size"
+    )
+
+    max_send_pdu_size = property(get_max_send_pdu_size, set_max_send_pdu_size)
+
+    maxSendPduSize = _deprecated_property(
+        max_send_pdu_size, "maxSendPduSize", "max_send_pdu_size"
+    )
+
+    dlms_version_number = property(get_dlms_version_number, set_dlms_version_number)
+
+    dlmsVersionNumber = _deprecated_property(
+        dlms_version_number, "dlmsVersionNumber", "dlms_version_number"
+    )
 
     def __str__(self):
-        str_ = str(self.conformance) + " " + str(self.maxReceivePduSize) + " "
-        str_ += str(self.maxSendPduSize) + " " + str(self.dlmsVersionNumber) + " "
-        str_ += str(self.qualityOfService) + " " + GXByteBuffer.hex(self.cypheringInfo, True)
+        """Return the existing textual representation of this protocol value."""
+        str_ = str(self.conformance) + " " + str(self.max_receive_pdu_size) + " "
+        str_ += str(self.max_send_pdu_size) + " " + str(self.dlms_version_number) + " "
+        str_ += (
+            str(self.quality_of_service)
+            + " "
+            + GXByteBuffer.hex(self.cyphering_info, True)
+        )
         return str_
+
+    cyphering_info, cypheringInfo = _migrated_attribute(
+        "cypheringInfo", "cyphering_info"
+    )
+    quality_of_service, qualityOfService = _migrated_attribute(
+        "qualityOfService", "quality_of_service"
+    )
+

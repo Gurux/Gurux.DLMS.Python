@@ -1,36 +1,40 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXCiphering; obsolete spellings remain compatible."""
+
+from ._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
+
 from .enums import Security
 from .GXICipher import GXICipher
 from .objects.enums import SecuritySuite
@@ -50,13 +54,13 @@ class GXCiphering(GXICipher):
         # Constructor. Default values are from the Green Book.
         title: Used system title.
         """
-        self.publicKeys = []
+        self.public_keys = []
         self.certificates = []
         self.security = Security.NONE
         # System title.
-        self.systemTitle = title
+        self.system_title = title
         # Block cipher key.
-        self.blockCipherKey = bytearray(
+        self.block_cipher_key = bytearray(
             (
                 0x00,
                 0x01,
@@ -76,7 +80,7 @@ class GXCiphering(GXICipher):
                 0x0F,
             )
         )
-        self.authenticationKey = bytearray(
+        self.authentication_key = bytearray(
             (
                 0xD0,
                 0xD1,
@@ -97,32 +101,45 @@ class GXCiphering(GXICipher):
             )
         )
         # Dedicated key.
-        self.dedicatedKey = None
+        self.dedicated_key = None
         # Certificates.
         self.certificates = None
         # Ephemeral key pair.
-        self.ephemeralKeyPair = None
+        self.ephemeral_key_pair = None
         # recipient system title.
-        self.recipientSystemTitle = None
+        self.recipient_system_title = None
         # Invocation Counter.
-        self.invocationCounter = 1
+        self.invocation_counter = 1
         # Used security suite.
-        self.securitySuite = SecuritySuite.SUITE_0
+        self.security_suite = SecuritySuite.SUITE_0
         # Signing key pair.
-        self.signingKeyPair = None
+        self.signing_key_pair = None
         # Client key agreement key pair.
-        self.keyAgreementKeyPair = None
+        self.key_agreement_key_pair = None
         # Target (Server or client) Public key.
-        self.publicKeys = None
+        self.public_keys = None
         # Shared secret is generated when connection is made.
-        self.sharedSecret = None
+        self.shared_secret = None
 
     @classmethod
     def decrypt(cls, settings, p, data):
+        """Decrypt the supplied data using the configured security parameters."""
         tmp = []
-        p.sharedSecret = settings.cipher.sharedSecret
-        tmp = GXDLMSChippering.decryptAesGcm(settings, p, data)
-        settings.cipher.sharedSecret = p.sharedSecret
+        _api_slot(p, "shared_secret", "sharedSecret").value = _api_value(
+            settings.cipher, "shared_secret", "sharedSecret"
+        )
+        tmp = GXDLMSChippering.decrypt_aes_gcm(settings, p, data)
+        if settings.is_server and p.xml is None:
+            floor=getattr(settings,'expected_invocation_counter',0)
+            if p.invocation_counter < floor:
+                from .GXDLMSExceptionResponse import GXDLMSExceptionResponse
+                from .enums.StateError import StateError
+                from .enums.ExceptionServiceError import ExceptionServiceError
+                raise GXDLMSExceptionResponse(StateError.SERVICE_NOT_ALLOWED,ExceptionServiceError.INVOCATION_COUNTER_ERROR,floor)
+            settings.expected_invocation_counter=p.invocation_counter+1
+        _api_slot(settings.cipher, "shared_secret", "sharedSecret").value = _api_value(
+            p, "shared_secret", "sharedSecret"
+        )
         return tmp
 
     #
@@ -136,8 +153,9 @@ class GXCiphering(GXICipher):
     #
     @classmethod
     def encrypt(cls, p, data):
+        """Encrypt the supplied data using the configured security parameters."""
         if p.security != Security.NONE:
-            tmp = GXDLMSChippering.encryptAesGcm(p, data)
+            tmp = GXDLMSChippering.encrypt_aes_gcm(p, data)
             return tmp
         return data
 
@@ -146,13 +164,13 @@ class GXCiphering(GXICipher):
         Reset encrypt settings.
         """
         self.security = Security.NONE
-        self.invocationCounter = 0
 
-    def isCiphered(self):
-        """
-        Is ciphering used.
-        """
+    @_canonical_api("isCiphered", "is_ciphered", "instance", {}, "method")
+    def is_ciphered(self):
+        """Is ciphering used."""
         return self.security != Security.NONE
+
+    isCiphered = _deprecated_method(is_ciphered, "isCiphered", "is_ciphered")
 
     #
     # Generate GMAC password from given challenge.
@@ -161,110 +179,291 @@ class GXCiphering(GXICipher):
     #            Client to Server or Server to Client challenge.
     # @return Generated challenge.
     #
-    def generateGmacPassword(self, challenge):
+    @_canonical_api(
+        "generateGmacPassword", "generate_gmac_password", "instance", {}, "method"
+    )
+    def generate_gmac_password(self, challenge):
+        """Generate GMAC password from given challenge. * Client to Server or Server to Client challenge."""
         p = AesGcmParameter(
-            0x10, self.systemTitle, self.blockCipherKey, self.authenticationKey
+            0x10, self.system_title, self.block_cipher_key, self.authentication_key
         )
         p.security = Security.AUTHENTICATION
-        p.invocationCounter = self.invocationCounter
+        _api_slot(p, "invocation_counter", "invocationCounter").value = (
+            self.invocation_counter
+        )
         bb = GXByteBuffer()
-        GXDLMSChippering.encryptAesGcm(p, challenge)
-        bb.setUInt8(0x10)
-        bb.setUInt32(self.invocationCounter)
-        bb.set(p.countTag)
+        GXDLMSChippering.encrypt_aes_gcm(p, challenge)
+        _api_value(bb, "set_uint8", "setUInt8")(0x10)
+        _api_value(bb, "set_uint32", "setUInt32")(self.invocation_counter)
+        bb.set(_api_value(p, "count_tag", "countTag"))
         return bb.array()
 
-    def getSecurity(self):
-        """
-        Used security.
-        """
+    generateGmacPassword = _deprecated_method(
+        generate_gmac_password, "generateGmacPassword", "generate_gmac_password"
+    )
+
+    @_canonical_api("getSecurity", "get_security", "instance", {}, "method")
+    def get_security(self):
+        """Used security."""
         return self.security
 
-    def setSecurity(self, value):
-        """
-        Used security.
-        """
+    getSecurity = _deprecated_method(get_security, "getSecurity", "get_security")
+
+    @_canonical_api("setSecurity", "set_security", "instance", {}, "method")
+    def set_security(self, value):
+        """Used security."""
         self.security = value
 
-    def getSystemTitle(self):
-        """
-        System title.
-        """
-        return self.systemTitle
+    setSecurity = _deprecated_method(set_security, "setSecurity", "set_security")
+
+    @_canonical_api("getSystemTitle", "get_system_title", "instance", {}, "method")
+    def get_system_title(self):
+        """System title."""
+        return self.system_title
+
+    getSystemTitle = _deprecated_method(
+        get_system_title, "getSystemTitle", "get_system_title"
+    )
 
     #
     # Recipient system Title.
     #
-    def getRecipientSystemTitle(self):
-        """
-        Recipient system Title.
-        """
-        return self.recipientSystemTitle
+    @_canonical_api(
+        "getRecipientSystemTitle",
+        "get_recipient_system_title",
+        "instance",
+        {},
+        "method",
+    )
+    def get_recipient_system_title(self):
+        """Recipient system Title."""
+        return self.recipient_system_title
 
-    def getBlockCipherKey(self):
+    getRecipientSystemTitle = _deprecated_method(
+        get_recipient_system_title,
+        "getRecipientSystemTitle",
+        "get_recipient_system_title",
+    )
+
+    @_canonical_api(
+        "getBlockCipherKey", "get_block_cipher_key", "instance", {}, "method"
+    )
+    def get_block_cipher_key(self):
         # Block cipher key.
-        return self.blockCipherKey
+        """Return the current block cipher key value."""
+        return self.block_cipher_key
 
-    def getAuthenticationKey(self):
+    getBlockCipherKey = _deprecated_method(
+        get_block_cipher_key, "getBlockCipherKey", "get_block_cipher_key"
+    )
+
+    @_canonical_api(
+        "getAuthenticationKey", "get_authentication_key", "instance", {}, "method"
+    )
+    def get_authentication_key(self):
         # Authentication key.
-        return self.authenticationKey
+        """Return the current authentication key value."""
+        return self.authentication_key
 
-    def setAuthenticationKey(self, value):
+    getAuthenticationKey = _deprecated_method(
+        get_authentication_key, "getAuthenticationKey", "get_authentication_key"
+    )
+
+    @_canonical_api(
+        "setAuthenticationKey", "set_authentication_key", "instance", {}, "method"
+    )
+    def set_authentication_key(self, value):
         # Authentication key.
-        self.authenticationKey = value
+        """Update the configured authentication key value."""
+        self.authentication_key = value
 
-    def getInvocationCounter(self):
+    setAuthenticationKey = _deprecated_method(
+        set_authentication_key, "setAuthenticationKey", "set_authentication_key"
+    )
+
+    @_canonical_api(
+        "getInvocationCounter", "get_invocation_counter", "instance", {}, "method"
+    )
+    def get_invocation_counter(self):
         # Invocation counter.
-        return self.invocationCounter
+        """Return the current invocation counter value."""
+        return self.invocation_counter
 
-    def getSecuritySuite(self):
+    getInvocationCounter = _deprecated_method(
+        get_invocation_counter, "getInvocationCounter", "get_invocation_counter"
+    )
+
+    @_canonical_api("getSecuritySuite", "get_security_suite", "instance", {}, "method")
+    def get_security_suite(self):
         # Used security suite.
-        return self.securitySuite
+        """Return the current security suite value."""
+        return self.security_suite
 
-    def getEphemeralKeyPair(self):
+    getSecuritySuite = _deprecated_method(
+        get_security_suite, "getSecuritySuite", "get_security_suite"
+    )
+
+    @_canonical_api(
+        "getEphemeralKeyPair", "get_ephemeral_key_pair", "instance", {}, "method"
+    )
+    def get_ephemeral_key_pair(self):
         # Ephemeral key pair.
-        return self.ephemeralKeyPair
+        """Return the current ephemeral key pair value."""
+        return self.ephemeral_key_pair
 
-    def setEphemeralKeyPair(self, value):
+    getEphemeralKeyPair = _deprecated_method(
+        get_ephemeral_key_pair, "getEphemeralKeyPair", "get_ephemeral_key_pair"
+    )
+
+    @_canonical_api(
+        "setEphemeralKeyPair", "set_ephemeral_key_pair", "instance", {}, "method"
+    )
+    def set_ephemeral_key_pair(self, value):
         # Ephemeral key pair.
-        self.ephemeralKeyPair = value
+        """Update the configured ephemeral key pair value."""
+        self.ephemeral_key_pair = value
 
-    def getKeyAgreementKeyPair(self):
+    setEphemeralKeyPair = _deprecated_method(
+        set_ephemeral_key_pair, "setEphemeralKeyPair", "set_ephemeral_key_pair"
+    )
+
+    @_canonical_api(
+        "getKeyAgreementKeyPair", "get_key_agreement_key_pair", "instance", {}, "method"
+    )
+    def get_key_agreement_key_pair(self):
         # Client's key agreement key pair.
-        return self.keyAgreementKeyPair
+        """Return the current key agreement key pair value."""
+        return self.key_agreement_key_pair
 
-    def setKeyAgreementKeyPair(self, value):
+    getKeyAgreementKeyPair = _deprecated_method(
+        get_key_agreement_key_pair,
+        "getKeyAgreementKeyPair",
+        "get_key_agreement_key_pair",
+    )
+
+    @_canonical_api(
+        "setKeyAgreementKeyPair", "set_key_agreement_key_pair", "instance", {}, "method"
+    )
+    def set_key_agreement_key_pair(self, value):
         # Client's key agreement key pair.
-        self.keyAgreementKeyPair = value
+        """Update the configured key agreement key pair value."""
+        self.key_agreement_key_pair = value
 
-    def getPublicKeys(self):
+    setKeyAgreementKeyPair = _deprecated_method(
+        set_key_agreement_key_pair,
+        "setKeyAgreementKeyPair",
+        "set_key_agreement_key_pair",
+    )
+
+    @_canonical_api("getPublicKeys", "get_public_keys", "instance", {}, "method")
+    def get_public_keys(self):
         # Target (Server or client) Public key.
-        return self.publicKeys
+        """Return the current public keys value."""
+        return self.public_keys
 
-    def getCertificates(self):
+    getPublicKeys = _deprecated_method(
+        get_public_keys, "getPublicKeys", "get_public_keys"
+    )
+
+    @_canonical_api("getCertificates", "get_certificates", "instance", {}, "method")
+    def get_certificates(self):
         # Available certificates.
+        """Return the current certificates value."""
         return self.certificates
 
-    def getSigningKeyPair(self):
+    getCertificates = _deprecated_method(
+        get_certificates, "getCertificates", "get_certificates"
+    )
+
+    @_canonical_api(
+        "getSigningKeyPair", "get_signing_key_pair", "instance", {}, "method"
+    )
+    def get_signing_key_pair(self):
         # Signing key pair.
-        return self.signingKeyPair
+        """Return the current signing key pair value."""
+        return self.signing_key_pair
 
-    def setSigningKeyPair(self, value):
+    getSigningKeyPair = _deprecated_method(
+        get_signing_key_pair, "getSigningKeyPair", "get_signing_key_pair"
+    )
+
+    @_canonical_api(
+        "setSigningKeyPair", "set_signing_key_pair", "instance", {}, "method"
+    )
+    def set_signing_key_pair(self, value):
         # Signing key pair.
-        self.signingKeyPair = value
+        """Update the configured signing key pair value."""
+        self.signing_key_pair = value
 
-    def getSharedSecret(self):
+    setSigningKeyPair = _deprecated_method(
+        set_signing_key_pair, "setSigningKeyPair", "set_signing_key_pair"
+    )
+
+    @_canonical_api("getSharedSecret", "get_shared_secret", "instance", {}, "method")
+    def get_shared_secret(self):
         # Shared secret is generated when connection is made.
-        return self.sharedSecret
+        """Return the current shared secret value."""
+        return self.shared_secret
 
-    def setSharedSecret(self, value):
+    getSharedSecret = _deprecated_method(
+        get_shared_secret, "getSharedSecret", "get_shared_secret"
+    )
+
+    @_canonical_api("setSharedSecret", "set_shared_secret", "instance", {}, "method")
+    def set_shared_secret(self, value):
         # Shared secret is generated when connection is made.
-        self.sharedSecret = value
+        """Update the configured shared secret value."""
+        self.shared_secret = value
 
-    def getDedicatedKey(self):
-        # Dedicated key.
-        return self.dedicatedKey
+    setSharedSecret = _deprecated_method(
+        set_shared_secret, "setSharedSecret", "set_shared_secret"
+    )
 
-    def setDedicatedKey(self, value):
+    @_canonical_api("getDedicatedKey", "get_dedicated_key", "instance", {}, "method")
+    def get_dedicated_key(self):
         # Dedicated key.
-        self.dedicatedKey = value
+        """Return the current dedicated key value."""
+        return self.dedicated_key
+
+    getDedicatedKey = _deprecated_method(
+        get_dedicated_key, "getDedicatedKey", "get_dedicated_key"
+    )
+
+    @_canonical_api("setDedicatedKey", "set_dedicated_key", "instance", {}, "method")
+    def set_dedicated_key(self, value):
+        # Dedicated key.
+        """Update the configured dedicated key value."""
+        self.dedicated_key = value
+
+    setDedicatedKey = _deprecated_method(
+        set_dedicated_key, "setDedicatedKey", "set_dedicated_key"
+    )
+
+    authentication_key, authenticationKey = _migrated_attribute(
+        "authenticationKey", "authentication_key"
+    )
+    block_cipher_key, blockCipherKey = _migrated_attribute(
+        "blockCipherKey", "block_cipher_key"
+    )
+    dedicated_key, dedicatedKey = _migrated_attribute("dedicatedKey", "dedicated_key")
+    ephemeral_key_pair, ephemeralKeyPair = _migrated_attribute(
+        "ephemeralKeyPair", "ephemeral_key_pair"
+    )
+    invocation_counter, invocationCounter = _migrated_attribute(
+        "invocationCounter", "invocation_counter"
+    )
+    key_agreement_key_pair, keyAgreementKeyPair = _migrated_attribute(
+        "keyAgreementKeyPair", "key_agreement_key_pair"
+    )
+    public_keys, publicKeys = _migrated_attribute("publicKeys", "public_keys")
+    recipient_system_title, recipientSystemTitle = _migrated_attribute(
+        "recipientSystemTitle", "recipient_system_title"
+    )
+    security_suite, securitySuite = _migrated_attribute(
+        "securitySuite", "security_suite"
+    )
+    shared_secret, sharedSecret = _migrated_attribute("sharedSecret", "shared_secret")
+    signing_key_pair, signingKeyPair = _migrated_attribute(
+        "signingKeyPair", "signing_key_pair"
+    )
+    system_title, systemTitle = _migrated_attribute("systemTitle", "system_title")

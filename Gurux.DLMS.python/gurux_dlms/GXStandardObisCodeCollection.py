@@ -1,38 +1,43 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXStandardObisCodeCollection; obsolete spellings remain compatible."""
+
+from ._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _keyword_aliases,
+)
+
+
 from .GXStandardObisCode import GXStandardObisCode
 from .GXByteBuffer import GXByteBuffer
+
 
 class GXStandardObisCodeCollection(list):
     """
@@ -40,13 +45,15 @@ class GXStandardObisCodeCollection(list):
     """
 
     @classmethod
-    def getBytes(cls, ln):
+    @_canonical_api("getBytes", "get_bytes", "class", {}, "method")
+    def get_bytes(cls, ln):
+        """Return the current bytes value."""
         if not ln:
             return None
-        tmp = ln.split('.')
+        tmp = ln.split(".")
         if len(tmp) != 6:
             #  If value is give as hex.
-            tmp = GXByteBuffer.hexToBytes(ln)
+            tmp = GXByteBuffer.hex_to_bytes(ln)
             if len(tmp) != 6:
                 raise ValueError("Invalid OBIS Code.")
         code_ = bytearray(6)
@@ -58,35 +65,45 @@ class GXStandardObisCodeCollection(list):
         code_[5] = int(tmp[5])
         return code_
 
-    def find(self, ln, objectType):
-        return self.find2(self.getBytes(ln), objectType)
+    getBytes = _deprecated_method(get_bytes, "getBytes", "get_bytes")
+
+    @_keyword_aliases({"objectType": "object_type"})
+    def find(self, ln, object_type):
+        """Execute the find operation using the supplied protocol state."""
+        return self.find2(self.get_bytes(ln), object_type)
 
     @classmethod
-    def equalsInterface(cls, it, ic):
+    @_canonical_api("equalsInterface", "equals_interface", "class", {}, "method")
+    def equals_interface(cls, it, ic):
         """Check is interface included to standard."""
 
         #  If all interfaces are allowed.
         if int(ic) == 0 or it.interfaces == "*":
             return True
-        return str(int(ic)) in it.interfaces.split(',')
+        return str(int(ic)) in it.interfaces.split(",")
+
+    equalsInterface = _deprecated_method(
+        equals_interface, "equalsInterface", "equals_interface"
+    )
 
     @classmethod
-    def equalsMask(cls, obis, ic):
+    @_canonical_api("equalsMask", "equals_mask", "class", {}, "method")
+    def equals_mask(cls, obis, ic):
         """Check OBIS codes."""
         ret = False
         number = True
-        if obis.find(',') != -1:
-            tmp = obis.split(',')
+        if obis.find(",") != -1:
+            tmp = obis.split(",")
             for it in tmp:
-                if it.find('-') != -1:
-                    if cls.equalsMask(it, ic):
+                if it.find("-") != -1:
+                    if cls.equals_mask(it, ic):
                         return True
                 elif int(it) == ic:
                     return True
             ret = False
-        elif obis.find('-') != -1:
+        elif obis.find("-") != -1:
             number = False
-            tmp = obis.split('-')
+            tmp = obis.split("-")
             ret = int(ic) >= int(tmp[0]) and ic <= int(tmp[1])
         elif number:
             if obis == "&":
@@ -94,38 +111,60 @@ class GXStandardObisCodeCollection(list):
             ret = int(obis) == ic
         return ret
 
+    equalsMask = _deprecated_method(equals_mask, "equalsMask", "equals_mask")
+
     @classmethod
-    def equalsMask2(cls, obisMask, ln):
-        return cls.equalsObisCode(obisMask.split('.'), cls.getBytes(ln))
+    @_canonical_api(
+        "equalsMask2", "equals_mask2", "class", {"obisMask": "obis_mask"}, "method"
+    )
+    def equals_mask2(cls, obis_mask, ln):
+        """Execute the equals mask2 operation using the supplied protocol state."""
+        return cls.equals_obis_code(obis_mask.split("."), cls.get_bytes(ln))
+
+    equalsMask2 = _deprecated_method(equals_mask2, "equalsMask2", "equals_mask2")
 
     #
     # Check OBIS code.
     #
     @classmethod
-    def equalsObisCode(cls, obisMask, ic):
+    @_canonical_api(
+        "equalsObisCode",
+        "equals_obis_code",
+        "class",
+        {"obisMask": "obis_mask"},
+        "method",
+    )
+    def equals_obis_code(cls, obis_mask, ic):
+        """Execute the equals obis code operation using the supplied protocol state."""
         ret = True
         if not ic:
             ret = True
-        elif not cls.equalsMask(obisMask[0], ic[0]):
+        elif not cls.equals_mask(obis_mask[0], ic[0]):
             ret = False
-        elif not cls.equalsMask(obisMask[1], ic[1]):
+        elif not cls.equals_mask(obis_mask[1], ic[1]):
             ret = False
-        elif not cls.equalsMask(obisMask[2], ic[2]):
+        elif not cls.equals_mask(obis_mask[2], ic[2]):
             ret = False
-        elif not cls.equalsMask(obisMask[3], ic[3]):
+        elif not cls.equals_mask(obis_mask[3], ic[3]):
             ret = False
-        elif not cls.equalsMask(obisMask[4], ic[4]):
+        elif not cls.equals_mask(obis_mask[4], ic[4]):
             ret = False
-        elif not cls.equalsMask(obisMask[5], ic[5]):
+        elif not cls.equals_mask(obis_mask[5], ic[5]):
             ret = False
         return ret
+
+    equalsObisCode = _deprecated_method(
+        equals_obis_code, "equalsObisCode", "equals_obis_code"
+    )
 
     #
     # Get N1C description.
     #
     @classmethod
-    def getN1CDescription(cls, str_):
-        if not str_ or str_[0] != '$':
+    @_canonical_api("getN1CDescription", "get_n1_c_description", "class", {}, "method")
+    def get_n1_c_description(cls, str_):
+        """Return the current n1 cdescription value."""
+        if not str_ or str_[0] != "$":
             return ""
         value = int(str_[1:])
         tmp = ""
@@ -147,10 +186,15 @@ class GXStandardObisCodeCollection(list):
             tmp = "Density of air"
         return tmp
 
+    getN1CDescription = _deprecated_method(
+        get_n1_c_description, "getN1CDescription", "get_n1_c_description"
+    )
+
     @classmethod
-    def getDescription(cls, str_):
+    @_canonical_api("getDescription", "get_description", "class", {}, "method")
+    def get_description(cls, str_):
         """Get description."""
-        if not str_ or str_[0] != '$':
+        if not str_ or str_[0] != "$":
             return ""
 
         value = int(str_[1:])
@@ -338,6 +382,10 @@ class GXStandardObisCodeCollection(list):
             ret = ""
         return ret
 
+    getDescription = _deprecated_method(
+        get_description, "getDescription", "get_description"
+    )
+
     #
     # Get OBIS value.
     #
@@ -348,33 +396,48 @@ class GXStandardObisCodeCollection(list):
     # @return OBIS value as integer.
     #
     @classmethod
-    def getObisValue(cls, formula, value):
+    @_canonical_api("getObisValue", "get_obis_value", "class", {}, "method")
+    def get_obis_value(cls, formula, value):
+        """Get OBIS value. OBIS formula. OBIS value."""
         if len(formula) == 1:
             return str(value)
         return str(value + int(formula[1:]))
 
+    getObisValue = _deprecated_method(get_obis_value, "getObisValue", "get_obis_value")
+
     #
     # Find Standard OBIS Code description.
     # pylint: disable=too-many-nested-blocks
-    def find2(self, obisCode, ic):
-        if isinstance(obisCode, str):
-            obisCode = self.getBytes(obisCode)
+    @_keyword_aliases({"obisCode": "obis_code"})
+    def find2(self, obis_code, ic):
+        """Find Standard OBIS Code description."""
+        if isinstance(obis_code, str):
+            obis_code = self.get_bytes(obis_code)
         tmp = None
         list_ = []
         for it in self:
             #  Interface is tested first because it's faster.
-            if self.equalsInterface(it, ic) and self.equalsObisCode(it.obis, obisCode):
-                tmp = GXStandardObisCode(it.obis[0:], it.description, it, it.dataType)
-                tmp.uiDataType = it.uiDataType
+            if self.equals_interface(it, ic) and self.equals_obis_code(
+                it.obis, obis_code
+            ):
+                tmp = GXStandardObisCode(
+                    it.obis[0:],
+                    it.description,
+                    it,
+                    _api_value(it, "data_type", "dataType"),
+                )
+                _api_slot(tmp, "ui_data_type", "uiDataType").value = _api_value(
+                    it, "ui_data_type", "uiDataType"
+                )
                 list_.append(tmp)
-                tmp2 = it.description.split(';')
+                tmp2 = it.description.split(";")
                 if len(tmp2) > 1:
                     desc = ""
-                    if obisCode and tmp2[1].strip() == "$1":
-                        if obisCode[0] == 7:
-                            desc = self.getN1CDescription("$" + str(obisCode[2]))
+                    if obis_code and tmp2[1].strip() == "$1":
+                        if obis_code[0] == 7:
+                            desc = self.get_n1_c_description("$" + str(obis_code[2]))
                         else:
-                            desc = self.getDescription("$" + str(obisCode[2]))
+                            desc = self.get_description("$" + str(obis_code[2]))
                     if desc:
                         tmp2[1] = desc
                         tmp.description = ""
@@ -382,54 +445,59 @@ class GXStandardObisCodeCollection(list):
                             if tmp.description:
                                 tmp.description += ";"
                             tmp.description += s
-                if obisCode:
+                if obis_code:
                     obis = tmp.obis
-                    obis[0] = str(obisCode[0])
-                    obis[1] = str(obisCode[1])
-                    obis[2] = str(obisCode[2])
-                    obis[3] = str(obisCode[3])
-                    obis[4] = str(obisCode[4])
-                    obis[5] = str(obisCode[5])
+                    obis[0] = str(obis_code[0])
+                    obis[1] = str(obis_code[1])
+                    obis[2] = str(obis_code[2])
+                    obis[3] = str(obis_code[3])
+                    obis[4] = str(obis_code[4])
+                    obis[5] = str(obis_code[5])
                     tmp.obis = obis
                     desc = tmp.description
-                    desc = desc.replace("$A", str(obisCode[0]))
-                    desc = desc.replace("$B", str(obisCode[1]))
-                    desc = desc.replace("$C", str(obisCode[2]))
-                    desc = desc.replace("$D", str(obisCode[3]))
-                    desc = desc.replace("$E", str(obisCode[4]))
-                    desc = desc.replace("$F", str(obisCode[5]))
+                    desc = desc.replace("$A", str(obis_code[0]))
+                    desc = desc.replace("$B", str(obis_code[1]))
+                    desc = desc.replace("$C", str(obis_code[2]))
+                    desc = desc.replace("$D", str(obis_code[3]))
+                    desc = desc.replace("$E", str(obis_code[4]))
+                    desc = desc.replace("$F", str(obis_code[5]))
                     #  Increase value
                     begin = desc.find("$(")
                     if begin != -1:
-                        arr = desc[begin + 2:].replace('(', '$').replace(')', '$').split('$')
+                        arr = (
+                            desc[begin + 2 :]
+                            .replace("(", "$")
+                            .replace(")", "$")
+                            .split("$")
+                        )
                         desc = desc[0:begin]
                         for v in arr:
                             if not v:
                                 pass
-                            elif v[0] == 'A':
-                                desc += self.getObisValue(v, obisCode[0])
-                            elif v[0] == 'B':
-                                desc += self.getObisValue(v, obisCode[1])
-                            elif v[0] == 'C':
-                                desc += self.getObisValue(v, obisCode[2])
-                            elif v[0] == 'D':
-                                desc += self.getObisValue(v, obisCode[3])
-                            elif v[0] == 'E':
-                                desc += self.getObisValue(v, obisCode[4])
-                            elif v[0] == 'F':
-                                desc += self.getObisValue(v, obisCode[5])
+                            elif v[0] == "A":
+                                desc += self.get_obis_value(v, obis_code[0])
+                            elif v[0] == "B":
+                                desc += self.get_obis_value(v, obis_code[1])
+                            elif v[0] == "C":
+                                desc += self.get_obis_value(v, obis_code[2])
+                            elif v[0] == "D":
+                                desc += self.get_obis_value(v, obis_code[3])
+                            elif v[0] == "E":
+                                desc += self.get_obis_value(v, obis_code[4])
+                            elif v[0] == "F":
+                                desc += self.get_obis_value(v, obis_code[5])
                             else:
                                 desc += v
-                    tmp.description = desc.replace(';', ' ').replace("  ", " ").strip()
+                    tmp.description = desc.replace(";", " ").replace("  ", " ").strip()
         if not list_:
             tmp = GXStandardObisCode(None, "Invalid", str(int(ic)), "")
             obis = tmp.obis
-            obis[0] = str(obisCode[0])
-            obis[1] = str(obisCode[1])
-            obis[2] = str(obisCode[2])
-            obis[3] = str(obisCode[3])
-            obis[4] = str(obisCode[4])
-            obis[5] = str(obisCode[5])
+            obis[0] = str(obis_code[0])
+            obis[1] = str(obis_code[1])
+            obis[2] = str(obis_code[2])
+            obis[3] = str(obis_code[3])
+            obis[4] = str(obis_code[4])
+            obis[5] = str(obis_code[5])
             tmp.obis = obis
             list_.append(tmp)
         return list_

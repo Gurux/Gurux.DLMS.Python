@@ -1,118 +1,158 @@
-#
 # --------------------------------------------------------------------------
-#  Gurux Ltd
+# Gurux Ltd
 #
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
-# Filename:        $HeadURL$
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-# Version:         $Revision$,
-#                  $Date$
-#                  $Author$
+# This software is available under either of the following licenses:
 #
-# Copyright (c) Gurux Ltd
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-# ---------------------------------------------------------------------------
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-#  DESCRIPTION
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-# This file is a part of Gurux Device Framework.
+# Commercial licensing: https://www.gurux.fi/
 #
-# Gurux Device Framework is Open Source software; you can redistribute it
-# and/or modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation; version 2 of the License.
-# Gurux Device Framework is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-# See the GNU General Public License for more details.
-#
-# More information of Gurux products: https:#www.gurux.org
-#
-# This code is licensed under the GNU General Public License v2.
-# Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
-from .enums.MaximumStringLength import MaximumStringLength
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXCompressionOptions; obsolete spellings remain compatible."""
+
+from .._api_migration import _canonical_api, _deprecated_property
+
+from ..enums.Compression import Compression
+from .GXV44CompressionOptions import GXV44CompressionOptions
 
 
 class GXCompressionOptions:
-    """
-    V.44 compression options.
-    """
+    """Select the algorithm and expose the original flat V.44 settings."""
 
     def __init__(self):
-        self.__enableCompression = False
-        self.__defaultCodewordSize = 6
-        self.__defaultOrdinalSize = 7
-        self.__maxCodewords = 1024
-        self.__maximumStringLength = MaximumStringLength.VALUE_255
-        self.__maxDictionarySize = 3072
+        self.algorithm = Compression.NONE
+        self._v44 = GXV44CompressionOptions()
 
     @property
-    def enableCompression(self):
-        """
-        Is V.44 compression enabled.
-        """
-        return self.__enableCompression
+    def algorithm(self):
+        return self._algorithm
 
-    @enableCompression.setter
-    def enableCompression(self, value):
-        self.__enableCompression = bool(value)
+    @algorithm.setter
+    def algorithm(self, value):
+        self._algorithm = Compression(value)
 
     @property
-    def defaultCodewordSize(self):
-        """
-        Default codeword size.
-        """
-        return self.__defaultCodewordSize
-
-    @defaultCodewordSize.setter
-    def defaultCodewordSize(self, value):
-        if value < 6 or value > 120:
-            raise ValueError("The minimum allowed codeword size is 6 bytes.")
-        self.__defaultCodewordSize = value
+    def v44(self):
+        return self._v44
 
     @property
-    def defaultOrdinalSize(self):
-        """
-        Default ordinal size.
-        """
-        return self.__defaultOrdinalSize
+    @_canonical_api("enableCompression", "enable_compression", "instance", {}, "fget")
+    def enable_compression(self):
+        """Is V.44 compression enabled."""
+        return self.algorithm == Compression.V44
 
-    @defaultOrdinalSize.setter
-    def defaultOrdinalSize(self, value):
-        if value < 7 or value > 8:
-            raise ValueError("The orginal size ranges from 7 to 8 bytes.")
-        self.__defaultOrdinalSize = value
+    @enable_compression.setter
+    @_canonical_api("enableCompression", "enable_compression", "instance", {}, "fset")
+    def enable_compression(self, value):
+        """Execute the enable compression operation using the supplied protocol state."""
+        self.algorithm = Compression.V44 if value else Compression.NONE
 
-    @property
-    def maxCodewords(self):
-        """
-        Gets the maximum number of codewords that can be processed.
-        """
-        return self.__maxCodewords
-
-    @maxCodewords.setter
-    def maxCodewords(self, value):
-        self.__maxCodewords = value
+    enableCompression = _deprecated_property(
+        enable_compression, "enableCompression", "enable_compression"
+    )
 
     @property
-    def maximumStringLength(self):
-        """
-        The maximum string length.
-        """
-        return self.__maximumStringLength
+    @_canonical_api(
+        "defaultCodewordSize", "default_codeword_size", "instance", {}, "fget"
+    )
+    def default_codeword_size(self):
+        """Default codeword size."""
+        return self.v44.default_codeword_size
 
-    @maximumStringLength.setter
-    def maximumStringLength(self, value):
-        self.__maximumStringLength = value
+    @default_codeword_size.setter
+    @_canonical_api(
+        "defaultCodewordSize", "default_codeword_size", "instance", {}, "fset"
+    )
+    def default_codeword_size(self, value):
+        """Execute the default codeword size operation using the supplied protocol state."""
+        self.v44.default_codeword_size = value
+
+    defaultCodewordSize = _deprecated_property(
+        default_codeword_size, "defaultCodewordSize", "default_codeword_size"
+    )
 
     @property
-    def maxDictionarySize(self):
-        """
-        Max dictionary size.
-        """
-        return self.__maxDictionarySize
+    @_canonical_api(
+        "defaultOrdinalSize", "default_ordinal_size", "instance", {}, "fget"
+    )
+    def default_ordinal_size(self):
+        """Default ordinal size."""
+        return self.v44.default_ordinal_size
 
-    @maxDictionarySize.setter
-    def maxDictionarySize(self, value):
-        self.__maxDictionarySize = value
+    @default_ordinal_size.setter
+    @_canonical_api(
+        "defaultOrdinalSize", "default_ordinal_size", "instance", {}, "fset"
+    )
+    def default_ordinal_size(self, value):
+        """Execute the default ordinal size operation using the supplied protocol state."""
+        self.v44.default_ordinal_size = value
+
+    defaultOrdinalSize = _deprecated_property(
+        default_ordinal_size, "defaultOrdinalSize", "default_ordinal_size"
+    )
+
+    @property
+    @_canonical_api("maxCodewords", "max_codewords", "instance", {}, "fget")
+    def max_codewords(self):
+        """Gets the maximum number of codewords that can be processed."""
+        return self.v44.max_codewords
+
+    @max_codewords.setter
+    @_canonical_api("maxCodewords", "max_codewords", "instance", {}, "fset")
+    def max_codewords(self, value):
+        """Execute the max codewords operation using the supplied protocol state."""
+        self.v44.max_codewords = value
+
+    maxCodewords = _deprecated_property(max_codewords, "maxCodewords", "max_codewords")
+
+    @property
+    @_canonical_api(
+        "maximumStringLength", "maximum_string_length", "instance", {}, "fget"
+    )
+    def maximum_string_length(self):
+        """The maximum string length."""
+        return self.v44.maximum_string_length
+
+    @maximum_string_length.setter
+    @_canonical_api(
+        "maximumStringLength", "maximum_string_length", "instance", {}, "fset"
+    )
+    def maximum_string_length(self, value):
+        """Execute the maximum string length operation using the supplied protocol state."""
+        self.v44.maximum_string_length = value
+
+    maximumStringLength = _deprecated_property(
+        maximum_string_length, "maximumStringLength", "maximum_string_length"
+    )
+
+    @property
+    @_canonical_api("maxDictionarySize", "max_dictionary_size", "instance", {}, "fget")
+    def max_dictionary_size(self):
+        """Max dictionary size."""
+        return self.v44.history_limit
+
+    @max_dictionary_size.setter
+    @_canonical_api("maxDictionarySize", "max_dictionary_size", "instance", {}, "fset")
+    def max_dictionary_size(self, value):
+        """Execute the max dictionary size operation using the supplied protocol state."""
+        self.v44.history_limit = value
+
+    maxDictionarySize = _deprecated_property(
+        max_dictionary_size, "maxDictionarySize", "max_dictionary_size"
+    )

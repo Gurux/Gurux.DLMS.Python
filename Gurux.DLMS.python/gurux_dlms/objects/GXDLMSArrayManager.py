@@ -1,36 +1,40 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename:        $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version:         $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSArrayManager; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
+
 from gurux_dlms.objects.GXDLMSArrayManagerItem import GXDLMSArrayManagerItem
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
@@ -58,69 +62,105 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
         super().__init__(ObjectType.ARRAY_MANAGER, ln, sn)
         self.elements = []
 
-    def getValues(self):
-        return [self.logicalName, self.elements]
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
+        return [self.logical_name, self.elements]
 
-    def numberOfEntries(self, client, id_):
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
+
+    @_canonical_api("numberOfEntries", "number_of_entries", "instance", {}, "method")
+    def number_of_entries(self, client, id_):
         """Returns the number of entries in the selected array."""
         return client.method(self, 1, id_)
 
-    def parseNumberOfEntries(self, reply):
+    numberOfEntries = _deprecated_method(
+        number_of_entries, "numberOfEntries", "number_of_entries"
+    )
+
+    @_canonical_api(
+        "parseNumberOfEntries", "parse_number_of_entries", "instance", {}, "method"
+    )
+    def parse_number_of_entries(self, reply):
         """Parse number of entries from meter reply."""
         if isinstance(reply, (bytes, bytearray)):
             reply = GXByteBuffer(reply)
 
         info = _GXDataInfo()
-        return int(_GXCommon.getData(None, reply, info))
+        return int(_GXCommon.get_data(None, reply, info))
 
-    def retrieveEntries(self, client, id_, from_, to):
+    parseNumberOfEntries = _deprecated_method(
+        parse_number_of_entries, "parseNumberOfEntries", "parse_number_of_entries"
+    )
+
+    @_canonical_api("retrieveEntries", "retrieve_entries", "instance", {}, "method")
+    def retrieve_entries(self, client, id_, from_, to):
         """Returns entries from the selected range."""
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(None, data, DataType.UINT8, id_)
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(None, data, DataType.UINT16, from_)
-        _GXCommon.setData(None, data, DataType.UINT16, to)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(None, data, DataType.UINT8, id_)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(None, data, DataType.UINT16, from_)
+        _GXCommon.set_data(None, data, DataType.UINT16, to)
         return client.method(self, 2, data.array(), DataType.STRUCTURE)
 
-    def parseEntries(self, reply):
+    retrieveEntries = _deprecated_method(
+        retrieve_entries, "retrieveEntries", "retrieve_entries"
+    )
+
+    @_canonical_api("parseEntries", "parse_entries", "instance", {}, "method")
+    def parse_entries(self, reply):
         """Parse returned entries from meter reply."""
         info = _GXDataInfo()
-        return _GXCommon.getData(None, reply, info)
+        return _GXCommon.get_data(None, reply, info)
 
-    def insertEntry(self, client, id_, index, entry):
+    parseEntries = _deprecated_method(parse_entries, "parseEntries", "parse_entries")
+
+    @_canonical_api("insertEntry", "insert_entry", "instance", {}, "method")
+    def insert_entry(self, client, id_, index, entry):
         """Insert a new entry."""
         data = self.__build_index_entry_structure(id_, index, entry)
         return client.method(self, 3, data.array(), DataType.STRUCTURE)
 
-    def updateEntry(self, client, id_, index, entry):
+    insertEntry = _deprecated_method(insert_entry, "insertEntry", "insert_entry")
+
+    @_canonical_api("updateEntry", "update_entry", "instance", {}, "method")
+    def update_entry(self, client, id_, index, entry):
         """Update an existing entry."""
         data = self.__build_index_entry_structure(id_, index, entry)
         return client.method(self, 4, data.array(), DataType.STRUCTURE)
 
-    def removeEntries(self, client, id_, from_, to):
+    updateEntry = _deprecated_method(update_entry, "updateEntry", "update_entry")
+
+    @_canonical_api("removeEntries", "remove_entries", "instance", {}, "method")
+    def remove_entries(self, client, id_, from_, to):
         """Remove entries from the selected range."""
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(None, data, DataType.UINT8, id_)
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(None, data, DataType.UINT16, from_)
-        _GXCommon.setData(None, data, DataType.UINT16, to)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(None, data, DataType.UINT8, id_)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(None, data, DataType.UINT16, from_)
+        _GXCommon.set_data(None, data, DataType.UINT16, to)
         return client.method(self, 5, data.array(), DataType.STRUCTURE)
 
+    removeEntries = _deprecated_method(
+        remove_entries, "removeEntries", "remove_entries"
+    )
+
     def __build_index_entry_structure(self, id_, index, entry):
+        """Build index entry structure using the supplied protocol values."""
         data = GXByteBuffer()
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(None, data, DataType.UINT8, id_)
-        data.setUInt8(DataType.STRUCTURE)
-        data.setUInt8(2)
-        _GXCommon.setData(None, data, DataType.UINT16, index)
-        _GXCommon.setData(None, data, _GXCommon.getDLMSDataType(type(entry)), entry)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(None, data, DataType.UINT8, id_)
+        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(data, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(None, data, DataType.UINT16, index)
+        _GXCommon.set_data(None, data, _GXCommon.get_dlms_data_type(type(entry)), entry)
         return data
 
     # pylint: disable=too-many-function-args
@@ -144,18 +184,20 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
 
     # pylint: disable=too-many-arguments, too-many-positional-arguments
     def _get_data(self, settings, target, attribute_index, selector=0, parameters=None):
+        """Return the protocol representation of data."""
         if target.get_data_type(attribute_index) == DataType.ARRAY:
             arg = ValueEventArgs(target, attribute_index, selector, parameters)
-            value = target.getValue(settings, arg)
+            value = _api_value(target, "get_value", "getValue")(settings, arg)
 
             if isinstance(value, (bytes, bytearray)):
                 bb = GXByteBuffer(value)
-                if bb.getUInt8() == DataType.ARRAY:
+                if _api_value(bb, "get_uint8", "getUInt8")() == DataType.ARRAY:
                     return bb
 
         raise ValueError("Target attribute is not an array.")
 
     def __number_of_entries(self, settings, e, id_, reply):
+        """Number of entries using the supplied protocol values."""
         found = False
         for item in self.elements:
             if item.id == id_:
@@ -163,7 +205,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
 
                 if isinstance(target, GXDLMSProfileGeneric):
                     if item.element.attribute_index == 2:
-                        _GXCommon.setData(
+                        _GXCommon.set_data(
                             settings, reply, DataType.UINT32, target.entries_in_use
                         )
                         found = True
@@ -171,14 +213,14 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     value = self._get_data(
                         settings, target, item.element.attribute_index
                     )
-                    count = _GXCommon.getObjectCount(value)
+                    count = _GXCommon.get_object_count(value)
                     if count <= 0xFF:
                         dt = DataType.UINT8
                     elif count <= 0xFFFF:
                         dt = DataType.UINT16
                     else:
                         dt = DataType.UINT32
-                    _GXCommon.setData(settings, reply, dt, count)
+                    _GXCommon.set_data(settings, reply, dt, count)
                     found = True
                 break
 
@@ -187,6 +229,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
 
     # pylint: disable=chained-comparison
     def __retrieve_entries(self, settings, e, args, reply):
+        """Retrieve entries using the supplied protocol values."""
         found = False
         id_ = int(args[0])
         from_ = int(args[1][0])
@@ -203,9 +246,13 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     item.element.target, item.element.attribute_index, 2, parameters
                 )
 
-                bb = GXByteBuffer(item.element.target.getValue(settings, arg))
+                bb = GXByteBuffer(
+                    _api_value(item.element.target, "get_value", "getValue")(
+                        settings, arg
+                    )
+                )
                 info = _GXDataInfo()
-                arr = _GXCommon.getData(settings, bb, info)
+                arr = _GXCommon.get_data(settings, bb, info)
 
                 from_ -= 1
 
@@ -215,7 +262,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                 if from_ != 0:
                     del arr[:from_]
 
-                _GXCommon.setData(settings, reply, DataType.ARRAY, arr)
+                _GXCommon.set_data(settings, reply, DataType.ARRAY, arr)
                 found = True
                 break
 
@@ -223,6 +270,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
             e.error = ErrorCode.READ_WRITE_DENIED
 
     def __insert_entry(self, settings, e, args):
+        """Insert entry using the supplied protocol values."""
         found = False
         id_ = int(args[0])
 
@@ -235,9 +283,13 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     item.element.target, item.element.attribute_index, 0, None
                 )
 
-                bb = GXByteBuffer(item.element.target.getValue(settings, arg))
+                bb = GXByteBuffer(
+                    _api_value(item.element.target, "get_value", "getValue")(
+                        settings, arg
+                    )
+                )
                 info = _GXDataInfo()
-                arr = _GXCommon.getData(settings, bb, info)
+                arr = _GXCommon.get_data(settings, bb, info)
 
                 if index == 0:
                     arr.insert(0, value)
@@ -247,7 +299,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     arr.insert(index, value)
 
                 arg.value = arr
-                item.element.target.setValue(settings, arg)
+                _api_value(item.element.target, "set_value", "setValue")(settings, arg)
                 found = True
                 break
 
@@ -255,6 +307,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
             e.error = ErrorCode.READ_WRITE_DENIED
 
     def __update_entry(self, settings, e, args):
+        """Update entry using the supplied protocol values."""
         found = False
         id_ = int(args[0])
 
@@ -270,14 +323,20 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                         item.element.target, item.element.attribute_index, 0, None
                     )
 
-                    bb = GXByteBuffer(item.element.target.getValue(settings, arg))
+                    bb = GXByteBuffer(
+                        _api_value(item.element.target, "get_value", "getValue")(
+                            settings, arg
+                        )
+                    )
                     info = _GXDataInfo()
-                    arr = _GXCommon.getData(settings, bb, info)
+                    arr = _GXCommon.get_data(settings, bb, info)
 
                     if index < len(arr):
                         arr[index] = value
                         arg.value = arr
-                        item.element.target.setValue(settings, arg)
+                        _api_value(item.element.target, "set_value", "setValue")(
+                            settings, arg
+                        )
                         found = True
 
                 break
@@ -286,6 +345,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
             e.error = ErrorCode.READ_WRITE_DENIED
 
     def __remove_entries(self, settings, e, args):
+        """Remove entries using the supplied protocol values."""
         found = False
         id_ = int(args[0])
         from_ = int(args[1][0])
@@ -298,36 +358,62 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                         item.element.target, item.element.attribute_index, 0, None
                     )
 
-                    bb = GXByteBuffer(item.element.target.getValue(settings, arg))
+                    bb = GXByteBuffer(
+                        _api_value(item.element.target, "get_value", "getValue")(
+                            settings, arg
+                        )
+                    )
                     info = _GXDataInfo()
-                    arr = _GXCommon.getData(settings, bb, info)
+                    arr = _GXCommon.get_data(settings, bb, info)
 
                     from_ -= 1
                     del arr[from_:to]
 
                     arg.value = arr
-                    item.element.target.setValue(settings, arg)
+                    _api_value(item.element.target, "set_value", "setValue")(
+                        settings, arg
+                    )
                     found = True
                     break
 
         if not found:
             e.error = ErrorCode.READ_WRITE_DENIED
 
-    def getAttributeIndexToRead(self, all_):
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
 
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
 
-        if all_ or self.canRead(2):
+        if all_ or self.can_read(2):
             attributes.append(2)
 
         return attributes
 
-    def getNames(self):
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
+
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
         return (_GXLocalizer.gettext("Logical name"), _GXLocalizer.gettext("Objects"))
 
-    def getMethodNames(self):
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Return display labels in COSEM method-index order."""
         return (
             _GXLocalizer.gettext("Amount"),
             _GXLocalizer.gettext("Retrieve"),
@@ -336,16 +422,44 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Remove"),
         )
 
-    def getMaxSupportedVersion(self):
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
+
+    @_canonical_api(
+        "getMaxSupportedVersion", "get_max_supported_version", "instance", {}, "method"
+    )
+    def get_max_supported_version(self):
+        """Return the current max supported version value."""
         return 0
 
-    def getAttributeCount(self):
+    getMaxSupportedVersion = _deprecated_method(
+        get_max_supported_version, "getMaxSupportedVersion", "get_max_supported_version"
+    )
+
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         return 2
 
-    def getMethodCount(self):
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
+
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         return 5
 
-    def getDataType(self, index):
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         if index == 1:
             return DataType.OCTET_STRING
         if index == 2:
@@ -353,39 +467,45 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
 
         raise ValueError("get_data_type failed. Invalid attribute index.")
 
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     #
     # Attribute get/set.
     #
-    def getValue(self, settings, e):
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
+        """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            return _GXCommon.logicalNameToBytes(self.logicalName)
+            return _GXCommon.logical_name_to_bytes(self.logical_name)
 
         if e.index == 2:
             data = GXByteBuffer()
             count = len(self.elements) if self.elements else 0
 
-            data.setUInt8(DataType.ARRAY)
-            _GXCommon.setObjectCount(count, data)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            _GXCommon.set_object_count(count, data)
 
             for item in self.elements:
-                data.setUInt8(DataType.STRUCTURE)
-                data.setUInt8(2)
+                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(data, "set_uint8", "setUInt8")(2)
 
-                _GXCommon.setData(settings, data, DataType.UINT8, item.id)
+                _GXCommon.set_data(settings, data, DataType.UINT8, item.id)
 
-                data.setUInt8(DataType.STRUCTURE)
-                data.setUInt8(3)
+                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(data, "set_uint8", "setUInt8")(3)
 
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings, data, DataType.UINT16, item.element.target.object_type
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     data,
                     DataType.OCTET_STRING,
-                    _GXCommon.logicalNameToBytes(item.element.target.logicalName),
+                    _GXCommon.logical_name_to_bytes(
+                        _api_value(item.element.target, "logical_name", "logicalName")
+                    ),
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings, data, DataType.INT8, item.element.attribute_index
                 )
 
@@ -394,12 +514,16 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
         e.error = ErrorCode.READ_WRITE_DENIED
         return None
 
-    def setValue(self, settings, e):
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
+
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
         # pylint: disable=import-outside-toplevel
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         from .._GXObjectFactory import _GXObjectFactory
 
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
             self.elements.clear()
             if e.value is not None:
@@ -409,16 +533,21 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     item.id = int(item_data[0])
                     target_data = item_data[1]
                     object_type = ObjectType(int(target_data[0]))
-                    obj = _GXObjectFactory.createObject(object_type)
-                    obj.logicalName = _GXCommon.toLogicalName(target_data[1])
+                    obj = _GXObjectFactory.create_object(object_type)
+                    _api_slot(obj, "logical_name", "logicalName").value = (
+                        _GXCommon.to_logical_name(target_data[1])
+                    )
                     attribute_index = int(target_data[2])
                     item.element = GXDLMSTargetObject(obj, attribute_index)
                     self.elements.append(item)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     def load(self, reader):
         # pylint: disable=import-outside-toplevel
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
         from .._GXObjectFactory import _GXObjectFactory
 
         self.elements.clear()
@@ -428,8 +557,10 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                 item.id = int(reader.read_element_content_as_int("Id"))
                 if reader.is_start_element("Target", True):
                     object_type = ObjectType(reader.read_element_content_as_int("Type"))
-                    obj = _GXObjectFactory.createObject(object_type)
-                    obj.logicalName = reader.read_element_content_as_string("LN")
+                    obj = _GXObjectFactory.create_object(object_type)
+                    _api_slot(obj, "logical_name", "logicalName").value = (
+                        reader.read_element_content_as_string("LN")
+                    )
                     index = reader.read_element_content_as_int("Index")
                     item.element = GXDLMSTargetObject(obj, index)
                     reader.read_end_element("Target")
@@ -439,6 +570,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
             reader.read_end_element("Elements")
 
     def save(self, writer):
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
         writer.write_start_element("Elements")
 
         if self.elements:
@@ -450,7 +582,9 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                 writer.write_element_string(
                     "Type", int(item.element.target.object_type)
                 )
-                writer.write_element_string("LN", item.element.target.logicalName)
+                writer.write_element_string(
+                    "LN", _api_value(item.element.target, "logical_name", "logicalName")
+                )
                 writer.write_element_string("Index", item.element.attribute_index)
                 writer.write_end_element()
 
@@ -458,12 +592,18 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
 
         writer.write_end_element()
 
-    def postLoad(self, reader):
+    @_canonical_api("postLoad", "post_load", "instance", {}, "method")
+    def post_load(self, reader):
         """Update element target objects after XML loading."""
         for item in self.elements:
             if item.element and item.element.target:
                 obj = reader.objects.find_by_ln(
-                    item.element.target.object_type, item.element.target.logicalName
+                    item.element.target.object_type,
+                    _api_value(item.element.target, "logical_name", "logicalName"),
                 )
                 if obj is not None:
                     item.element.target = obj
+
+    postLoad = _deprecated_method(post_load, "postLoad", "post_load")
+
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

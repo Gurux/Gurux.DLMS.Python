@@ -1,36 +1,41 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http:#www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSLteMonitoring; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _deprecated_property,
+    _migrated_attribute,
+)
+
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -66,145 +71,184 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
         e.error = ErrorCode.READ_WRITE_DENIED
         return None
 
-    def getAttributeIndexToRead(self, all_):
-        """
-        Returns collection of attributes to read.
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Returns collection of attributes to read.
 
-            Parameters:
-                all: All items are returned even if they are read already.
+        Parameters:
+            all: All items are returned even if they are read already.
 
-            Returns:
-                Collection of attributes to read.
-        """
+        Returns:
+            Collection of attributes to read."""
         attributes = []
         # LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
         # NetworkParameters
-        if all_ or self.canRead(2):
+        if all_ or self.can_read(2):
             attributes.append(2)
         if self.__version > 0:
             # QualityOfService
-            if all_ or self.canRead(3):
+            if all_ or self.can_read(3):
                 attributes.append(3)
         return attributes
 
-    def getNames(self):
-        """
-        Returns names of attribute indexes.
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
 
-            Returns:
-        """
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Returns names of attribute indexes.
+
+        Returns:"""
         return (
             _GXLocalizer.gettext("Logical name"),
             _GXLocalizer.gettext("Network parameters"),
             _GXLocalizer.gettext("Quality of service"),
         )
 
-    def getMethodNames(self):
-        """
-        Returns names of method indexes.
-        """
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Returns names of method indexes."""
         return [0]
 
-    def getAttributeCount(self):
-        """
-        Returns amount of attributes.
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
 
-            Returns:
-                Count of attributes.
-        """
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Returns amount of attributes.
+
+        Returns:
+            Count of attributes."""
         if self.__version == 0:
             return 2
         return 3
 
-    def getMethodCount(self):
-        """
-        Returns amount of methods.
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
 
-            Returns:
-        """
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Returns amount of methods.
+
+        Returns:"""
         return 0
 
-    def getValue(self, settings, e):
-        """
-        Returns value of given attribute.
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
 
-            Parameters:
-                settings: DLMS settings.
-                e: Get parameters.
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
+        """Returns value of given attribute.
 
-            Returns:
-                Value of the attribute index.
-        """
+        Parameters:
+            settings: DLMS settings.
+            e: Get parameters.
+
+        Returns:
+            Value of the attribute index."""
         buff = GXByteBuffer()
         if e.index == 1:
-            ret = _GXCommon.logicalNameToBytes(self.logicalName)
+            ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
-            buff.setUInt8(DataType.STRUCTURE)
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
             if self.__version == 0:
-                _GXCommon.setObjectCount(5, buff)
-                _GXCommon.setData(
+                _GXCommon.set_object_count(5, buff)
+                _GXCommon.set_data(
                     settings, buff, DataType.UINT16, self.__networkParameters.t3402
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings, buff, DataType.UINT16, self.__networkParameters.t3412
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.UINT8,
-                    self.__qualityOfService.signalQuality,
+                    _api_value(
+                        self.__qualityOfService, "signal_quality", "signalQuality"
+                    ),
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.UINT8,
-                    self.__qualityOfService.signalLevel,
+                    _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    self.__networkParameters.qRxlevMinCE,
+                    _api_value(
+                        self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"
+                    ),
                 )
             else:
-                _GXCommon.setObjectCount(9, buff)
-                _GXCommon.setData(
+                _GXCommon.set_object_count(9, buff)
+                _GXCommon.set_data(
                     settings, buff, DataType.UINT16, self.__networkParameters.t3402
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings, buff, DataType.UINT16, self.__networkParameters.t3412
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.UINT32,
                     self.__networkParameters.t3412ext2,
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings, buff, DataType.UINT16, self.__networkParameters.t3324
                 )
-                _GXCommon.setData(
-                    settings, buff, DataType.UINT32, self.__networkParameters.teDRX
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.UINT32,
+                    _api_value(self.__networkParameters, "te_drx", "teDRX"),
                 )
-                _GXCommon.setData(
-                    settings, buff, DataType.UINT16, self.__networkParameters.tPTW
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.UINT16,
+                    _api_value(self.__networkParameters, "t_ptw", "tPTW"),
                 )
-                _GXCommon.setData(
-                    settings, buff, DataType.INT8, self.__networkParameters.qRxlevMin
-                )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    self.__networkParameters.qRxlevMinCE,
+                    _api_value(self.__networkParameters, "q_rxlev_min", "qRxlevMin"),
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    self.__networkParameters.qRxLevMinCE1,
+                    _api_value(
+                        self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"
+                    ),
+                )
+                _GXCommon.set_data(
+                    settings,
+                    buff,
+                    DataType.INT8,
+                    _api_value(
+                        self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"
+                    ),
                 )
             ret = buff.array()
 
@@ -213,31 +257,41 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
                 e.error = ErrorCode.READ_WRITE_DENIED
                 return None
             else:
-                buff.setUInt8(DataType.STRUCTURE)
-                _GXCommon.setObjectCount(4, buff)
-                _GXCommon.setData(
+                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _GXCommon.set_object_count(4, buff)
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    self.__qualityOfService.signalQuality,
+                    _api_value(
+                        self.__qualityOfService, "signal_quality", "signalQuality"
+                    ),
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    self.__qualityOfService.signalLevel,
+                    _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    self.__qualityOfService.signalToNoiseRatio,
+                    _api_value(
+                        self.__qualityOfService,
+                        "signal_to_noise_ratio",
+                        "signalToNoiseRatio",
+                    ),
                 )
-                _GXCommon.setData(
+                _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.ENUM,
-                    self.__qualityOfService.coverageEnhancement,
+                    _api_value(
+                        self.__qualityOfService,
+                        "coverage_enhancement",
+                        "coverageEnhancement",
+                    ),
                 )
                 ret = buff.array()
         else:
@@ -245,91 +299,128 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             e.error = ErrorCode.READ_WRITE_DENIED
         return ret
 
-    def setValue(self, settings, e):
-        """
-        Set value of given attribute.
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
 
-            Parameters:
-                settings: DLMS settings.
-                e: Set parameters.
-        """
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Set value of given attribute.
+
+        Parameters:
+            settings: DLMS settings.
+            e: Set parameters."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
             s = e.value
             if self.__version == 0:
                 self.__networkParameters.T3402 = s[0]
                 self.__networkParameters.T3412 = s[1]
-                self.__qualityOfService.signalQuality = s[2]
-                self.__qualityOfService.signalLevel = s[3]
-                self.__qualityOfService.signalToNoiseRatio = s[4]
+                _api_slot(
+                    self.__qualityOfService, "signal_quality", "signalQuality"
+                ).value = s[2]
+                _api_slot(
+                    self.__qualityOfService, "signal_level", "signalLevel"
+                ).value = s[3]
+                _api_slot(
+                    self.__qualityOfService,
+                    "signal_to_noise_ratio",
+                    "signalToNoiseRatio",
+                ).value = s[4]
             else:
                 self.__networkParameters.t3402 = s[0]
                 self.__networkParameters.t3412 = s[1]
                 self.__networkParameters.t3412ext2 = s[2]
                 self.__networkParameters.t3324 = s[3]
-                self.__networkParameters.teDRX = s[4]
-                self.__networkParameters.tPTW = s[5]
-                self.__networkParameters.qRxlevMin = s[6]
-                self.__networkParameters.qRxlevMinCE = s[7]
-                self.__networkParameters.qRxLevMinCE1 = s[8]
+                _api_slot(self.__networkParameters, "te_drx", "teDRX").value = s[4]
+                _api_slot(self.__networkParameters, "t_ptw", "tPTW").value = s[5]
+                _api_slot(
+                    self.__networkParameters, "q_rxlev_min", "qRxlevMin"
+                ).value = s[6]
+                _api_slot(
+                    self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"
+                ).value = s[7]
+                _api_slot(
+                    self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"
+                ).value = s[8]
         elif e.index == 3:
             if self.__version == 0:
                 e.error = ErrorCode.READ_WRITE_DENIED
             else:
                 s = e.value
-                self.__qualityOfService.signalQuality = s[0]
-                self.__qualityOfService.signalLevel = s[1]
-                self.__qualityOfService.signalToNoiseRatio = s[2]
-                self.__qualityOfService.coverageEnhancement = LteCoverageEnhancement(
-                    s[3]
-                )
+                _api_slot(
+                    self.__qualityOfService, "signal_quality", "signalQuality"
+                ).value = s[0]
+                _api_slot(
+                    self.__qualityOfService, "signal_level", "signalLevel"
+                ).value = s[1]
+                _api_slot(
+                    self.__qualityOfService,
+                    "signal_to_noise_ratio",
+                    "signalToNoiseRatio",
+                ).value = s[2]
+                _api_slot(
+                    self.__qualityOfService,
+                    "coverage_enhancement",
+                    "coverageEnhancement",
+                ).value = LteCoverageEnhancement(s[3])
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     @property
-    def networkParameters(self):
-        """
-        Network parameters for the LTE network.
-        """
+    @_canonical_api("networkParameters", "network_parameters", "instance", {}, "fget")
+    def network_parameters(self):
+        """Network parameters for the LTE network."""
         return self.__networkParameters
 
-    @networkParameters.setter
-    def networkParameters(self, value):
+    @network_parameters.setter
+    @_canonical_api("networkParameters", "network_parameters", "instance", {}, "fset")
+    def network_parameters(self, value):
+        """Execute the network parameters operation using the supplied protocol state."""
         self.__networkParameters = value
 
+    networkParameters = _deprecated_property(
+        network_parameters, "networkParameters", "network_parameters"
+    )
+
     @property
-    def qualityOfService(self):
-        """
-        Quality of service of the LTE network.
-        """
+    @_canonical_api("qualityOfService", "quality_of_service", "instance", {}, "fget")
+    def quality_of_service(self):
+        """Quality of service of the LTE network."""
         return self.__qualityOfService
 
-    def getValues(self):
-        """
-        Returns attributes as an array.
+    qualityOfService = _deprecated_property(
+        quality_of_service, "qualityOfService", "quality_of_service"
+    )
 
-            Returns:
-                Collection of COSEM object values.
-        """
-        return (self.logicalName, self.__networkParameters, self.__qualityOfService)
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Returns attributes as an array.
 
-    def getDataType(self, index):
-        """
-        Returns device data type of selected attribute index.
+        Returns:
+            Collection of COSEM object values."""
+        return (self.logical_name, self.__networkParameters, self.__qualityOfService)
 
-            Parameters:
-                index: Attribute index of the object.
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
 
-            Returns:
-                Device data type of the object.
-        """
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Returns device data type of selected attribute index.
+
+        Parameters:
+            index: Attribute index of the object.
+
+        Returns:
+            Device data type of the object."""
         if index == 1:
             return DataType.OCTET_STRING
         elif index in (2, 3):
             return DataType.STRUCTURE
         else:
             raise ValueError("GetDataType failed. Invalid attribute index.")
+
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
 
     def __init__(self, ln="0.0.25.11.0.255", sn=0):
         """
@@ -345,49 +436,122 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
         self.__qualityOfService = GXLteQualityOfService()
 
     def load(self, reader):
-        self.__networkParameters.t3402 = reader.readElementContentAsInt("T3402")
-        self.__networkParameters.t3412 = reader.readElementContentAsInt("T3412")
-        self.__networkParameters.t3412ext2 = reader.readElementContentAsInt("T3412ext2")
-        self.__networkParameters.t3324 = reader.readElementContentAsInt("T3324")
-        self.__networkParameters.teDRX = reader.readElementContentAsInt("TeDRX")
-        self.__networkParameters.tPTW = reader.readElementContentAsInt("TPTW")
-        self.__networkParameters.qRxlevMin = reader.readElementContentAsInt("QRxlevMin")
-        self.__networkParameters.qRxlevMinCE = reader.readElementContentAsInt(
-            "QRxlevMinCE"
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
+        self.__networkParameters.t3402 = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("T3402")
+        self.__networkParameters.t3412 = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("T3412")
+        self.__networkParameters.t3412ext2 = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("T3412ext2")
+        self.__networkParameters.t3324 = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("T3324")
+        _api_slot(self.__networkParameters, "te_drx", "teDRX").value = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("TeDRX")
+        _api_slot(self.__networkParameters, "t_ptw", "tPTW").value = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )("TPTW")
+        _api_slot(self.__networkParameters, "q_rxlev_min", "qRxlevMin").value = (
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("QRxlevMin")
         )
-        self.__networkParameters.qRxLevMinCE1 = reader.readElementContentAsInt(
+        _api_slot(self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE").value = (
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("QRxlevMinCE")
+        )
+        _api_slot(
+            self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"
+        ).value = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )(
             "QRxLevMinCE1"
         )
-        self.__qualityOfService.signalQuality = reader.readElementContentAsInt(
-            "SignalQuality"
+        _api_slot(self.__qualityOfService, "signal_quality", "signalQuality").value = (
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("SignalQuality")
         )
-        self.__qualityOfService.signalLevel = reader.readElementContentAsInt(
-            "SignalLevel"
+        _api_slot(self.__qualityOfService, "signal_level", "signalLevel").value = (
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("SignalLevel")
         )
-        self.__qualityOfService.signalToNoiseRatio = reader.readElementContentAsInt(
+        _api_slot(
+            self.__qualityOfService, "signal_to_noise_ratio", "signalToNoiseRatio"
+        ).value = _api_value(
+            reader, "read_element_content_as_int", "readElementContentAsInt"
+        )(
             "SignalToNoiseRatio"
         )
-        self.__qualityOfService.coverageEnhancement = LteCoverageEnhancement(
-            reader.readElementContentAsInt("CoverageEnhancement")
+        _api_slot(
+            self.__qualityOfService, "coverage_enhancement", "coverageEnhancement"
+        ).value = LteCoverageEnhancement(
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("CoverageEnhancement")
         )
 
     def save(self, writer):
-        writer.writeElementString("T3402", self.__networkParameters.t3402)
-        writer.writeElementString("T3412", self.__networkParameters.t3412)
-        writer.writeElementString("T3412ext2", self.__networkParameters.t3412ext2)
-        writer.writeElementString("T3324", self.__networkParameters.t3324)
-        writer.writeElementString("TeDRX", self.__networkParameters.teDRX)
-        writer.writeElementString("TPTW", self.__networkParameters.tPTW)
-        writer.writeElementString("QRxlevMin", self.__networkParameters.qRxlevMin)
-        writer.writeElementString("QRxlevMinCE", self.__networkParameters.qRxlevMinCE)
-        writer.writeElementString("QRxLevMinCE1", self.__networkParameters.qRxLevMinCE1)
-        writer.writeElementString(
-            "SignalQuality", self.__qualityOfService.signalQuality
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "T3402", self.__networkParameters.t3402
         )
-        writer.writeElementString("SignalLevel", self.__qualityOfService.signalLevel)
-        writer.writeElementString(
-            "SignalToNoiseRatio", self.__qualityOfService.signalToNoiseRatio
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "T3412", self.__networkParameters.t3412
         )
-        writer.writeElementString(
-            "CoverageEnhancement", int(self.__qualityOfService.coverageEnhancement)
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "T3412ext2", self.__networkParameters.t3412ext2
         )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "T3324", self.__networkParameters.t3324
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "TeDRX", _api_value(self.__networkParameters, "te_drx", "teDRX")
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "TPTW", _api_value(self.__networkParameters, "t_ptw", "tPTW")
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "QRxlevMin",
+            _api_value(self.__networkParameters, "q_rxlev_min", "qRxlevMin"),
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "QRxlevMinCE",
+            _api_value(self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"),
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "QRxLevMinCE1",
+            _api_value(self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"),
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "SignalQuality",
+            _api_value(self.__qualityOfService, "signal_quality", "signalQuality"),
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "SignalLevel",
+            _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "SignalToNoiseRatio",
+            _api_value(
+                self.__qualityOfService, "signal_to_noise_ratio", "signalToNoiseRatio"
+            ),
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "CoverageEnhancement",
+            int(
+                _api_value(
+                    self.__qualityOfService,
+                    "coverage_enhancement",
+                    "coverageEnhancement",
+                )
+            ),
+        )
+
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

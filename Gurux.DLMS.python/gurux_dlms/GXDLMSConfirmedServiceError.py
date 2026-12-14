@@ -1,36 +1,33 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSConfirmedServiceError; obsolete spellings remain compatible."""
+
+from ._api_migration import _migrated_attribute
+
 from .ServiceError import ServiceError
 from .ConfirmedServiceError import ConfirmedServiceError
 from .enums.ApplicationReference import ApplicationReference
@@ -42,6 +39,7 @@ from .enums.Service import Service
 from .enums.Initiate import Initiate
 from .enums.LoadDataSet import LoadDataSet
 from .enums.Task import Task
+
 
 class GXDLMSConfirmedServiceError(Exception):
     """
@@ -56,10 +54,19 @@ class GXDLMSConfirmedServiceError(Exception):
     # @param value
     #
     def __init__(self, service=None, type_=None, value=0):
-        Exception.__init__(self, "ServiceError " + self.__getConfirmedServiceError(service) + " exception. " + self.__getServiceError(type_) + " " + self.__getServiceErrorValue(type_, value))
-        self.confirmedServiceError = service
-        self.serviceError = type_
-        self.serviceErrorValue = value
+        """Initialize independent protocol state using the supplied configuration."""
+        Exception.__init__(
+            self,
+            "ServiceError "
+            + self.__getConfirmedServiceError(service)
+            + " exception. "
+            + self.__getServiceError(type_)
+            + " "
+            + self.__getServiceErrorValue(type_, value),
+        )
+        self.confirmed_service_error = service
+        self.service_error = type_
+        self.service_error_value = value
 
     @classmethod
     def __getConfirmedServiceError(cls, stateError):
@@ -121,3 +128,11 @@ class GXDLMSConfirmedServiceError(Exception):
         elif error == ServiceError.OTHER_ERROR:
             str_ = str(value)
         return str_
+
+    confirmed_service_error, confirmedServiceError = _migrated_attribute(
+        "confirmedServiceError", "confirmed_service_error"
+    )
+    service_error, serviceError = _migrated_attribute("serviceError", "service_error")
+    service_error_value, serviceErrorValue = _migrated_attribute(
+        "serviceErrorValue", "service_error_value"
+    )

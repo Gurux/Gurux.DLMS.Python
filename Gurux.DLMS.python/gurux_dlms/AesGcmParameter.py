@@ -1,89 +1,128 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for AesGcmParameter; obsolete spellings remain compatible."""
+
+from ._api_migration import _keyword_aliases, _migrated_attribute
+
 from .enums.Security import Security
 from .CountType import CountType
 
 
 # pylint: disable=too-many-instance-attributes,too-few-public-methods
 class AesGcmParameter:
+    """Protocol state and operations for AesGcmParameter."""
+
+    @_keyword_aliases(
+        {
+            "systemTitle": "system_title",
+            "blockCipherKey": "block_cipher_key",
+            "authenticationKey": "authentication_key",
+        }
+    )
     def __init__(
-        self, tag=0, systemTitle=None, blockCipherKey=None, authenticationKey=None
+        self, tag=0, system_title=None, block_cipher_key=None, authentication_key=None
     ):
-        """
-        Constructor.
+        """Constructor.
 
         tag : Tag.
-        systemTitle : System title.
-        blockCipherKey : Block cipher key.
-        authenticationKey : Authentication key.
-        """
+        system_title : System title.
+        block_cipher_key : Block cipher key.
+        authentication_key : Authentication key."""
         # pylint: disable=import-outside-toplevel
         from .objects.enums.SecuritySuite import SecuritySuite
 
         self.tag = tag
         self.security = Security.NONE
         # Invocation counter.
-        self.invocationCounter = 0
+        self.invocation_counter = 0
         # Used security suite.
-        self.securitySuite = SecuritySuite.SUITE_0
+        self.security_suite = SecuritySuite.SUITE_0
         # Block cipher key.
-        self.blockCipherKey = blockCipherKey
+        self.block_cipher_key = block_cipher_key
         # Authentication key.
-        self.authenticationKey = authenticationKey
+        self.authentication_key = authentication_key
         # System title.
-        self.systemTitle = systemTitle
+        self.system_title = system_title
         # Recipient system title.
-        self.recipientSystemTitle = None
+        self.recipient_system_title = None
         # Count type.
         self.type_ = CountType.PACKET
         # Date time.
-        self.dateTime = None
+        self.date_time = None
         # Other information.
-        self.otherInformation = None
+        self.other_information = None
         # Counted tag.
-        self.countTag = None
+        self.count_tag = None
         # Key parameters.
-        self.keyParameters = None
+        self.key_parameters = None
         # Key ciphered data.
-        self.keyCipheredData = None
+        self.key_ciphered_data = None
         # Ciphered content.
-        self.cipheredContent = None
+        self.ciphered_content = None
         # Shared secret is generated when connection is made.
-        self.sharedSecret = None
+        self.shared_secret = None
         # xml settings. This is used only on xml parser.
         self.xml = None
         # System title is not send on pre-established connecions.
-        self.ignoreSystemTitle = False
+        self.ignore_system_title = False
         self.broadcast = False
         self.compression = False
+
+    authentication_key, authenticationKey = _migrated_attribute(
+        "authenticationKey", "authentication_key"
+    )
+    block_cipher_key, blockCipherKey = _migrated_attribute(
+        "blockCipherKey", "block_cipher_key"
+    )
+    ciphered_content, cipheredContent = _migrated_attribute(
+        "cipheredContent", "ciphered_content"
+    )
+    count_tag, countTag = _migrated_attribute("countTag", "count_tag")
+    date_time, dateTime = _migrated_attribute("dateTime", "date_time")
+    ignore_system_title, ignoreSystemTitle = _migrated_attribute(
+        "ignoreSystemTitle", "ignore_system_title"
+    )
+    invocation_counter, invocationCounter = _migrated_attribute(
+        "invocationCounter", "invocation_counter"
+    )
+    key_ciphered_data, keyCipheredData = _migrated_attribute(
+        "keyCipheredData", "key_ciphered_data"
+    )
+    key_parameters, keyParameters = _migrated_attribute(
+        "keyParameters", "key_parameters"
+    )
+    other_information, otherInformation = _migrated_attribute(
+        "otherInformation", "other_information"
+    )
+    recipient_system_title, recipientSystemTitle = _migrated_attribute(
+        "recipientSystemTitle", "recipient_system_title"
+    )
+    security_suite, securitySuite = _migrated_attribute(
+        "securitySuite", "security_suite"
+    )
+    shared_secret, sharedSecret = _migrated_attribute("sharedSecret", "shared_secret")
+    system_title, systemTitle = _migrated_attribute("systemTitle", "system_title")

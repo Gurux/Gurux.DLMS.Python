@@ -1,36 +1,33 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http:#www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for _GXShamirs; obsolete spellings remain compatible."""
+
+from .._api_migration import _canonical_api, _deprecated_method
+
 from .GXEccPoint import GXEccPoint
 
 
@@ -50,6 +47,19 @@ class _GXShamirs:
                 p1: Point 1.
                 p2: Point 2.
         """
+        # (0, 0) represents the point at infinity on the supported curves.
+        if p1.x == 0 and p1.y == 0:
+            ret.x, ret.y = p2.x, p2.y
+            return
+        if p2.x == 0 and p2.y == 0:
+            ret.x, ret.y = p1.x, p1.y
+            return
+        if p1.x == p2.x:
+            if (p1.y + p2.y) % curve.p == 0:
+                ret.x = ret.y = 0
+            else:
+                cls._pointDouble(curve, ret, p1)
+            return
         # Calculate lambda.
         ydiff = p2.y
         ydiff -= p1.y
@@ -82,6 +92,9 @@ class _GXShamirs:
                 ret: Result value.
                 p1: Point to double
         """
+        if p1.y == 0:
+            ret.x = ret.y = 0
+            return
         numer = p1.x
         numer *= p1.x
         numer *= 3
@@ -106,16 +119,24 @@ class _GXShamirs:
         ret.y %= curve.p
 
     @classmethod
-    def pointMulti(cls, curve, ret, point, scalar):
-        """
-        Multiply point with big integer value.
+    @_canonical_api("pointMulti", "point_multi", "class", {}, "method")
+    def point_multi(cls, curve, ret, point, scalar):
+        """Multiply point with big integer value.
 
-            Parameters:
-                curve: Used curve.
-                ret: Return value.
-                point: Point.
-                scalar: Scaler.
-        """
+        Parameters:
+            curve: Used curve.
+            ret: Return value.
+            point: Point.
+            scalar: Positive scalar; one returns the original point.
+
+        Raises:
+            ValueError: If the scalar is zero or negative."""
+        if scalar <= 0:
+            raise ValueError("Scalar must be positive.")
+        if scalar == 1:
+            ret.x = point.x
+            ret.y = point.y
+            return
         R0 = GXEccPoint(point.x, point.y)
         R1 = GXEccPoint()
         tmp = GXEccPoint()
@@ -143,6 +164,8 @@ class _GXShamirs:
             dbits -= 1
         ret.x = R0.x
         ret.y = R0.y
+
+    pointMulti = _deprecated_method(point_multi, "pointMulti", "point_multi")
 
     # pylint: disable=too-many-arguments
     @classmethod
@@ -181,7 +204,7 @@ class _GXShamirs:
             ret.y = op2.y
         tmp = GXEccPoint()
         pos -= 1
-        while True:
+        while pos >= 0:
             tmp.x = ret.x
             tmp.y = ret.y
             cls._pointDouble(curve, ret, tmp)
@@ -193,6 +216,4 @@ class _GXShamirs:
                 cls.__pointAdd(curve, ret, tmp, curve.g)
             elif u2 & 1 << pos != 0:
                 cls.__pointAdd(curve, ret, tmp, op2)
-            if pos == 0:
-                break
             pos -= 1

@@ -1,41 +1,40 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSDayProfile; obsolete spellings remain compatible."""
+
+from .._api_migration import _migrated_attribute
+
+
 class GXDLMSDayProfile:
     """
     Activity Calendar's Day profile is defined on the standard.
     """
-    #pylint: disable=bad-option-value,old-style-class,too-few-public-methods
+
+    # pylint: disable=bad-option-value,old-style-class,too-few-public-methods
 
     def __init__(self, day=0, schedules=None):
         """
@@ -44,12 +43,16 @@ class GXDLMSDayProfile:
         day: value of the day.
         schedules: Collection of schedules.
         """
-        self.dayId = day
-        self.daySchedules = schedules
+        self.day_id = day
+        self.day_schedules = schedules
 
     def __str__(self):
-        str_ = str(self.dayId)
-        if self.daySchedules:
-            for it in self.daySchedules:
+        """Return the existing textual representation of this protocol value."""
+        str_ = str(self.day_id)
+        if self.day_schedules:
+            for it in self.day_schedules:
                 str_ += " " + it.__str__()
         return str_
+
+    day_id, dayId = _migrated_attribute("dayId", "day_id")
+    day_schedules, daySchedules = _migrated_attribute("daySchedules", "day_schedules")

@@ -128,3 +128,4 @@ Gurux.DLMS.XmlClient.python/.vs/
 *.zip
 /Gurux.DLMS.Client.Example.python/Certificates
 /Gurux.DLMS.Client.Example.python/Keys
+/Gurux.DLMS.python/tests

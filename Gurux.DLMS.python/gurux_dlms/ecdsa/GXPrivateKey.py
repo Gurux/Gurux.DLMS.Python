@@ -1,36 +1,38 @@
-#
 # --------------------------------------------------------------------------
-#  Gurux Ltd
+# Gurux Ltd
 #
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
-# Filename:        $HeadURL$
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-# Version:         $Revision$,
-#                  $Date$
-#                  $Author$
+# This software is available under either of the following licenses:
 #
-# Copyright (c) Gurux Ltd
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-# ---------------------------------------------------------------------------
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-#  DESCRIPTION
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-# This file is a part of Gurux Device Framework.
+# Commercial licensing: https://www.gurux.fi/
 #
-# Gurux Device Framework is Open Source software you can redistribute it
-# and/or modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation version 2 of the License.
-# Gurux Device Framework is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-# See the GNU General Public License for more details.
-#
-# More information of Gurux products: https:#www.gurux.org
-#
-# This code is licensed under the GNU General Public License v2.
-# Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXPrivateKey; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _deprecated_property,
+)
+
 from ..ecdsa.enums.Ecc import Ecc
 from ..asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
 from ..asn.enums.CertificateVersion import CertificateVersion
@@ -81,35 +83,38 @@ class GXPrivateKey:
         return self.__scheme
 
     @property
-    def rawValue(self):
-        """
-        Private key raw value.
-        """
+    @_canonical_api("rawValue", "raw_value", "instance", {}, "fget")
+    def raw_value(self):
+        """Private key raw value."""
         return self.__rawValue
 
+    rawValue = _deprecated_property(raw_value, "rawValue", "raw_value")
+
     @property
-    def systemTitle(self):
-        """
-        SystemTitle is an extra information that can be used in debugging.
-        """
+    @_canonical_api("systemTitle", "system_title", "instance", {}, "fget")
+    def system_title(self):
+        """SystemTitle is an extra information that can be used in debugging."""
         return self.__systemTitle
 
-    @systemTitle.setter
-    def systemTitle(self, value):
+    @system_title.setter
+    @_canonical_api("systemTitle", "system_title", "instance", {}, "fset")
+    def system_title(self, value):
+        """Execute the system title operation using the supplied protocol state."""
         self.__systemTitle = value
+
+    systemTitle = _deprecated_property(system_title, "systemTitle", "system_title")
 
     # pylint: disable=unused-private-member
     @classmethod
-    def fromRawBytes(cls, key):
-        """
-        Create the private key from raw bytes.
+    @_canonical_api("fromRawBytes", "from_raw_bytes", "class", {}, "method")
+    def from_raw_bytes(cls, key):
+        """Create the private key from raw bytes.
 
-            Parameters:
-                key: Raw data
+        Parameters:
+            key: Raw data
 
-            Returns:
-                Private key.
-        """
+        Returns:
+            Private key."""
         value = GXPrivateKey()
         # If private key is given
         if len(key) == 32:
@@ -122,27 +127,28 @@ class GXPrivateKey:
             raise ValueError("Invalid private key.")
         return value
 
+    fromRawBytes = _deprecated_method(from_raw_bytes, "fromRawBytes", "from_raw_bytes")
+
     # pylint: disable=unused-private-member
     @classmethod
-    def fromDer(cls, der):
-        """
-        Create the private key from DER.
+    @_canonical_api("fromDer", "from_der", "class", {}, "method")
+    def from_der(cls, der):
+        """Create the private key from DER.
 
-            Parameters:
-                key: DER Base64 coded string.
+        Parameters:
+            key: DER Base64 coded string.
 
-            Returns:
-                Private key.
-        """
+        Returns:
+            Private key."""
         der = der.replace("\r\n", "")
         der = der.replace("\n", "")
-        key = _GXCommon.fromBase64(der)
-        seq = GXAsn1Converter.fromByteArray(key)
+        key = _GXCommon.from_base64(der)
+        seq = GXAsn1Converter.from_byte_array(key)
         if seq[0] > 3:
             raise ValueError("Invalid private key version.")
         tmp = seq[2]
         value = GXPrivateKey()
-        id_ = X9ObjectIdentifierConverter.fromString(str(tmp[0]))
+        id_ = X9ObjectIdentifierConverter.from_string(str(tmp[0]))
         if id_ == X9ObjectIdentifier.PRIME256V1:
             value.__scheme = Ecc.P256
         elif id_ == X9ObjectIdentifier.SECP384R1:
@@ -150,29 +156,32 @@ class GXPrivateKey:
         else:
             if id_ == X9ObjectIdentifier.NONE:
                 raise ValueError("Invalid private key " + str(tmp[0]) + ".")
-            raise ValueError("Invalid private key " + str(id_) + " " + str(tmp[0]) + ".")
+            raise ValueError(
+                "Invalid private key " + str(id_) + " " + str(tmp[0]) + "."
+            )
 
         value.__rawValue = seq[1]
         if isinstance(seq[3], bytes):
-            value.__publicKey = GXPublicKey.fromRawBytes(seq[3])
+            value.__publicKey = GXPublicKey.from_raw_bytes(seq[3])
         elif isinstance(seq[3], GXBitString):
-            value.__publicKey = GXPublicKey.fromRawBytes((seq[3]).value)
+            value.__publicKey = GXPublicKey.from_raw_bytes((seq[3]).value)
         else:
             # Open SSL PEM.
-            value.__publicKey = GXPublicKey.fromRawBytes(seq[3][0].value)
+            value.__publicKey = GXPublicKey.from_raw_bytes(seq[3][0].value)
         return value
 
+    fromDer = _deprecated_method(from_der, "fromDer", "from_der")
+
     @classmethod
-    def fromPem(cls, pem):
-        """
-        Create the private key from PEM.
+    @_canonical_api("fromPem", "from_pem", "class", {}, "method")
+    def from_pem(cls, pem):
+        """Create the private key from PEM.
 
             Parameters:
                 pem: PEM in Base64 coded string.
 
         Returns
-            Private key.
-        """
+            Private key."""
         pem = pem.replace("\r\n", "\n")
         START = "PRIVATE KEY-----\n"
         END = "-----END"
@@ -183,7 +192,9 @@ class GXPrivateKey:
         index = pem.find(END)
         if index == -1:
             raise ValueError("Invalid PEM file.")
-        return cls.fromDer(pem[0:index])
+        return cls.from_der(pem[0:index])
+
+    fromPem = _deprecated_method(from_pem, "fromPem", "from_pem")
 
     @classmethod
     def load(cls, path):
@@ -197,7 +208,7 @@ class GXPrivateKey:
                 Private key.
         """
         with open(path, "r", encoding="utf-8") as file:
-            return cls.fromPem(file.read())
+            return cls.from_pem(file.read())
 
     def save(self, path):
         """
@@ -207,9 +218,11 @@ class GXPrivateKey:
                 path: File path.
         """
         with open(path, "w", encoding="utf-8") as file:
-            file.write(self.toPem())
+            file.write(self.to_pem())
 
-    def toDer(self):
+    @_canonical_api("toDer", "to_der", "instance", {}, "method")
+    def to_der(self):
+        """Execute the to der operation using the supplied protocol state."""
         d = GXAsn1Sequence()
         d.append(GXInt8(CertificateVersion.VERSION2))
         d.append(self.__rawValue)
@@ -223,32 +236,36 @@ class GXPrivateKey:
         d.append(d1)
         d2 = GXAsn1Context()
         d2.index = 1
-        d2.append(GXBitString(self.getPublicKey().rawValue, 0))
+        d2.append(
+            GXBitString(_api_value(self.get_public_key(), "raw_value", "rawValue"), 0)
+        )
         d.append(d2)
-        return _GXCommon.toBase64(GXAsn1Converter.toByteArray(d))
+        return _GXCommon.to_base64(GXAsn1Converter.to_byte_array(d))
 
-    def toPem(self):
-        """
-        Get private key as PEM format.
-        """
+    toDer = _deprecated_method(to_der, "toDer", "to_der")
+
+    @_canonical_api("toPem", "to_pem", "instance", {}, "method")
+    def to_pem(self):
+        """Get private key as PEM format."""
         return (
             "-----BEGIN EC PRIVATE KEY-----\n"
-            + self.toDer()
+            + self.to_der()
             + "\n-----END EC PRIVATE KEY-----"
         )
 
-    def getPublicKey(self):
-        """
-        Get public key from private key.
+    toPem = _deprecated_method(to_pem, "toPem", "to_pem")
 
-            @returns:
-                Public key.
-        """
+    @_canonical_api("getPublicKey", "get_public_key", "instance", {}, "method")
+    def get_public_key(self):
+        """Get public key from private key.
+
+        @returns:
+            Public key."""
         if not self.__publicKey:
             pk = int.from_bytes(self.__rawValue, byteorder="big")
             curve = GXCurve(self.scheme)
             ret = GXEccPoint()
-            _GXShamirs.pointMulti(curve, ret, curve.g, pk)
+            _GXShamirs.point_multi(curve, ret, curve.g, pk)
             if self.scheme == Ecc.P256:
                 size = 32
             else:
@@ -257,23 +274,30 @@ class GXPrivateKey:
             key = bytearray(int(4).to_bytes(1))
             key.extend(ret.x.to_bytes(size, byteorder="big"))
             key.extend(ret.y.to_bytes(size, byteorder="big"))
-            self.__publicKey = GXPublicKey.fromRawBytes(key)
+            self.__publicKey = GXPublicKey.from_raw_bytes(key)
         return self.__publicKey
 
-    def toHex(self, addSpace=True):
-        """
-           Returns the private key as a hex string.
+    getPublicKey = _deprecated_method(get_public_key, "getPublicKey", "get_public_key")
+
+    @_canonical_api("toHex", "to_hex", "instance", {"addSpace": "add_space"}, "method")
+    def to_hex(self, add_space=True):
+        """Returns the private key as a hex string.
 
                Parameters:
-                   addSpace: Is space added between the bytes.
+                   add_space: Is space added between the bytes.
 
         *
-        * @return Private key as hex string.
-        """
-        return GXByteBuffer.hex(self.__rawValue, addSpace)
+        * @return Private key as hex string."""
+        return GXByteBuffer.hex(self.__rawValue, add_space)
+
+    toHex = _deprecated_method(to_hex, "toHex", "to_hex")
 
     def __eq__(self, other):
-        return isinstance(other, GXPrivateKey) and self.__rawValue == other.rawValue
+        """Compare protocol values using the established equality rules."""
+        return isinstance(other, GXPrivateKey) and self.__rawValue == _api_value(
+            other, "raw_value", "rawValue"
+        )
 
     def __str__(self):
-        return self.toHex(True)
+        """Return the existing textual representation of this protocol value."""
+        return self.to_hex(True)

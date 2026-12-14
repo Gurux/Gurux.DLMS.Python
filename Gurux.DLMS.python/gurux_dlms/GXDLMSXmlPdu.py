@@ -1,45 +1,52 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSXmlPdu; obsolete spellings remain compatible."""
+
+from ._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _keyword_aliases,
+    _migrated_attribute,
+)
+
 import xml.etree.cElementTree as ET
 from .enums.Command import Command
 
+
 # pylint: disable=bad-option-value,old-style-class
 class GXDLMSXmlPdu:
-    #pylint: disable=too-many-instance-attributes
+    # pylint: disable=too-many-instance-attributes
+    """Protocol state and operations for GXDLMSXmlPdu."""
+
     def __init__(self, command=0, xml=None, pdu=None):
         # XML Node.
-        self.xmlNode = xml
+        """Initialize independent protocol state using the supplied configuration."""
+        self.xml_node = xml
         # Command.
         self.command = command
         # Description of the test.
@@ -47,61 +54,149 @@ class GXDLMSXmlPdu:
         # Shown error if this test fails.
         self.error = None
         # Error url if test fails.
-        self.errorUrl = None
+        self.error_url = None
         # Generated Pdu.
         self.data = pdu
         # Sleep time in milliseconds.
-        self.privateSleep = 0
+        self.private_sleep = 0
 
     @classmethod
-    def getOuterXml(cls, node):
+    @_canonical_api("getOuterXml", "get_outer_xml", "class", {}, "method")
+    def get_outer_xml(cls, node):
+        """Return the current outer xml value."""
         return ET.tostring(node)
+
+    getOuterXml = _deprecated_method(get_outer_xml, "getOuterXml", "get_outer_xml")
 
     #
     # Return PDU as XML string.
     #
-    def getPduAsXml(self):
-        if self.xmlNode is None:
+    @_canonical_api("getPduAsXml", "get_pdu_as_xml", "instance", {}, "method")
+    def get_pdu_as_xml(self):
+        """Return PDU as XML string."""
+        if self.xml_node is None:
             return None
-        return self.getOuterXml(self.xmlNode).decode("utf-8")
+        return self.get_outer_xml(self.xml_node).decode("utf-8")
+
+    getPduAsXml = _deprecated_method(get_pdu_as_xml, "getPduAsXml", "get_pdu_as_xml")
 
     @classmethod
-    def compare(cls, expectedNode, actualNode, list_):
-        cnt = expectedNode.getChildNodes().getLength()
-        if expectedNode.getNodeName().compareTo(actualNode.getNodeName()) != 0:
-            a = expectedNode.getAttributes().getNamedItem("Value")
-            if expectedNode.getNodeName().compareTo("None") == 0 and a and a.getNodeValue().compareTo("*") == 0:
+    @_keyword_aliases({"expectedNode": "expected_node", "actualNode": "actual_node"})
+    def compare(cls, expected_node, actual_node, list_):
+        """Execute the compare operation using the supplied protocol state."""
+        cnt = expected_node.getChildNodes().getLength()
+        if expected_node.getNodeName().compareTo(actual_node.getNodeName()) != 0:
+            a = _api_value(
+                expected_node, "get_attributes", "getAttributes"
+            )().getNamedItem("Value")
+            if (
+                expected_node.getNodeName().compareTo("None") == 0
+                and a
+                and a.getNodeValue().compareTo("*") == 0
+            ):
                 return
-            list_.append(expectedNode.getNodeName() + "-" + actualNode.getNodeName())
+            list_.append(expected_node.getNodeName() + "-" + actual_node.getNodeName())
             return
-        if cnt != actualNode.getChildNodes().getLength():
+        if cnt != actual_node.getChildNodes().getLength():
             #  If we are reading array items count might vary.
-            if expectedNode.getNodeName() == "Array" or expectedNode.getNodeName() == "Structure":
+            if (
+                expected_node.getNodeName() == "Array"
+                or expected_node.getNodeName() == "Structure"
+            ):
                 #  Check only first If meter is returning more nodes what
                 #  wehave in template.
-                if not cnt < actualNode.getChildNodes().getLength():
-                    cnt = actualNode.getChildNodes().getLength()
+                if not cnt < actual_node.getChildNodes().getLength():
+                    cnt = actual_node.getChildNodes().getLength()
             else:
-                list_.append("Different amount: " + expectedNode.getNodeName() + "-" + actualNode.getNodeName())
+                list_.append(
+                    "Different amount: "
+                    + expected_node.getNodeName()
+                    + "-"
+                    + actual_node.getNodeName()
+                )
                 return
         pos = 0
         while pos != cnt:
-            if actualNode.getChildNodes().item(pos) is None:
-                list_.append("Different values. Expected: '" + expectedNode.getChildNodes().item(pos).getNodeValue() + "'. Actual: 'null'.")
-            elif actualNode.getChildNodes().item(pos).getChildNodes().getLength() != 0:
-                cls.compare(expectedNode.getChildNodes().item(pos), actualNode.getChildNodes().item(pos), list_)
-            elif expectedNode.getChildNodes().item(pos).getNodeValue().compareTo(actualNode.getChildNodes().item(pos).getNodeValue()) != 0:
-                a = expectedNode.getChildNodes().item(pos).getAttributes().getNamedItem("Value")
-                if a is None or (expectedNode.getChildNodes().item(pos).getNodeName().compareTo("None") != 0 and expectedNode.getChildNodes().item(pos).getNodeName().compareTo(actualNode.getChildNodes().item(pos).getNodeName()) != 0) or a.getNodeValue().compareTo("*") != 0:
-                    if not expectedNode.getFirstChild().getNodeName() == "Structure" and not expectedNode.getFirstChild().getNodeName() == "Array" and not expectedNode.getParentNode().getNodeName() == "Array":
-                        list_.append("Different values. Expected: '" + expectedNode.getChildNodes().item(pos).getNodeValue() + "'. Actual: '" + actualNode.getChildNodes().item(pos).getNodeValue() + "'.")
+            if actual_node.getChildNodes().item(pos) is None:
+                list_.append(
+                    "Different values. Expected: '"
+                    + expected_node.getChildNodes().item(pos).getNodeValue()
+                    + "'. Actual: 'null'."
+                )
+            elif actual_node.getChildNodes().item(pos).getChildNodes().getLength() != 0:
+                cls.compare(
+                    expected_node.getChildNodes().item(pos),
+                    actual_node.getChildNodes().item(pos),
+                    list_,
+                )
+            elif (
+                expected_node.getChildNodes()
+                .item(pos)
+                .getNodeValue()
+                .compareTo(actual_node.getChildNodes().item(pos).getNodeValue())
+                != 0
+            ):
+                a = _api_value(
+                    expected_node.getChildNodes().item(pos),
+                    "get_attributes",
+                    "getAttributes",
+                )().getNamedItem("Value")
+                if (
+                    a is None
+                    or (
+                        expected_node.getChildNodes()
+                        .item(pos)
+                        .getNodeName()
+                        .compareTo("None")
+                        != 0
+                        and expected_node.getChildNodes()
+                        .item(pos)
+                        .getNodeName()
+                        .compareTo(actual_node.getChildNodes().item(pos).getNodeName())
+                        != 0
+                    )
+                    or a.getNodeValue().compareTo("*") != 0
+                ):
+                    if (
+                        not expected_node.getFirstChild().getNodeName() == "Structure"
+                        and not expected_node.getFirstChild().getNodeName() == "Array"
+                        and not expected_node.getParentNode().getNodeName() == "Array"
+                    ):
+                        list_.append(
+                            "Different values. Expected: '"
+                            + expected_node.getChildNodes().item(pos).getNodeValue()
+                            + "'. Actual: '"
+                            + actual_node.getChildNodes().item(pos).getNodeValue()
+                            + "'."
+                        )
             pos += 1
 
-    def isRequest(self):
-        return self.command in (Command.SNRM, Command.AARQ, Command.READ_REQUEST, Command.GLO_READ_REQUEST,\
-            Command.WRITE_REQUEST, Command.GLO_WRITE_REQUEST, Command.GET_REQUEST, Command.GLO_GET_REQUEST,\
-            Command.SET_REQUEST, Command.GLO_SET_REQUEST, Command.METHOD_REQUEST, Command.GLO_METHOD_REQUEST,\
-            Command.DISCONNECT_REQUEST, Command.RELEASE_REQUEST)
+    @_canonical_api("isRequest", "is_request", "instance", {}, "method")
+    def is_request(self):
+        """Report whether request."""
+        return self.command in (
+            Command.SNRM,
+            Command.AARQ,
+            Command.READ_REQUEST,
+            Command.GLO_READ_REQUEST,
+            Command.WRITE_REQUEST,
+            Command.GLO_WRITE_REQUEST,
+            Command.GET_REQUEST,
+            Command.GLO_GET_REQUEST,
+            Command.SET_REQUEST,
+            Command.GLO_SET_REQUEST,
+            Command.METHOD_REQUEST,
+            Command.GLO_METHOD_REQUEST,
+            Command.DISCONNECT_REQUEST,
+            Command.RELEASE_REQUEST,
+        )
+
+    isRequest = _deprecated_method(is_request, "isRequest", "is_request")
 
     def __str__(self):
-        return self.getPduAsXml()
+        """Return the existing textual representation of this protocol value."""
+        return self.get_pdu_as_xml()
+
+    error_url, errorUrl = _migrated_attribute("errorUrl", "error_url")
+    private_sleep, privateSleep = _migrated_attribute("privateSleep", "private_sleep")
+    xml_node, xmlNode = _migrated_attribute("xmlNode", "xml_node")

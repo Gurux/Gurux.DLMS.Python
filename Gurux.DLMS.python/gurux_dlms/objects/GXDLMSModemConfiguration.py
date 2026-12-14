@@ -1,36 +1,38 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSModemConfiguration; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -40,6 +42,7 @@ from ..enums import ObjectType, DataType
 from .enums import BaudRate
 from .GXDLMSModemInitialisation import GXDLMSModemInitialisation
 from ..internal._GXLocalizer import _GXLocalizer
+
 
 # pylint: disable=too-many-instance-attributes
 class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
@@ -58,15 +61,18 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
     #
     def __init__(self, ln=None, sn=0):
         # pylint: disable=super-with-arguments
+        """Initialize independent protocol state using the supplied configuration."""
         super(GXDLMSModemConfiguration, self).__init__(
             ObjectType.MODEM_CONFIGURATION, ln, sn
         )
-        self.initialisationStrings = []
-        self.communicationSpeed = BaudRate.BAUDRATE_300
-        self.modemProfile = self.defultProfiles()
+        self.initialisation_strings = []
+        self.communication_speed = BaudRate.BAUDRATE_300
+        self.modem_profile = self.defult_profiles()
 
     @classmethod
-    def defultProfiles(cls):
+    @_canonical_api("defultProfiles", "defult_profiles", "class", {}, "method")
+    def defult_profiles(cls):
+        """Execute the defult profiles operation using the supplied protocol state."""
         return [
             "OK",
             "CONNECT",
@@ -87,52 +93,96 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
             "CONNECT 56 000",
         ]
 
-    def getValues(self):
+    defultProfiles = _deprecated_method(
+        defult_profiles, "defultProfiles", "defult_profiles"
+    )
+
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
         return [
-            self.logicalName,
-            self.communicationSpeed,
-            self.initialisationStrings,
-            self.modemProfile,
+            self.logical_name,
+            self.communication_speed,
+            self.initialisation_strings,
+            self.modem_profile,
         ]
+
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
 
     #
     # Returns collection of attributes to read.  If attribute is static
     # and already read or device is returned HW error it is not returned.
-    def getAttributeIndexToRead(self, all_):
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
         #  LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
         #  CommunicationSpeed
-        if all_ or not self.isRead(2):
+        if all_ or not self.is_read(2):
             attributes.append(2)
         #  InitialisationStrings
-        if all_ or not self.isRead(3):
+        if all_ or not self.is_read(3):
             attributes.append(3)
         #  ModemProfile
-        if all_ or not self.isRead(4):
+        if all_ or not self.is_read(4):
             attributes.append(4)
         return attributes
+
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
 
     #
     # Returns amount of attributes.
     #
-    def getAttributeCount(self):
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         return 4
+
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
 
     #
     # Returns amount of methods.
     #
-    def getMethodCount(self):
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         return 0
 
-    def getNames(self):
-        return (_GXLocalizer.gettext("Logical name"),\
-            _GXLocalizer.gettext("Communication speed"),\
-            _GXLocalizer.gettext("Initialisation strings"),\
-            _GXLocalizer.gettext("Modem profile"))
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
 
-    def getDataType(self, index):
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
+        return (
+            _GXLocalizer.gettext("Logical name"),
+            _GXLocalizer.gettext("Communication speed"),
+            _GXLocalizer.gettext("Initialisation strings"),
+            _GXLocalizer.gettext("Modem profile"),
+        )
+
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         if index == 1:
             return DataType.OCTET_STRING
         if index == 2:
@@ -143,66 +193,74 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
             return DataType.ARRAY
         raise ValueError("getDataType failed. Invalid attribute index.")
 
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     #
     # Returns value of given attribute.
     #
-    def getValue(self, settings, e):
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
+        """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            return _GXCommon.logicalNameToBytes(self.logicalName)
+            return _GXCommon.logical_name_to_bytes(self.logical_name)
         if e.index == 2:
-            return self.communicationSpeed
+            return self.communication_speed
         if e.index == 3:
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
             #  Add count
             cnt = 0
-            if self.initialisationStrings:
-                cnt = len(self.initialisationStrings)
-            _GXCommon.setObjectCount(cnt, data)
+            if self.initialisation_strings:
+                cnt = len(self.initialisation_strings)
+            _GXCommon.set_object_count(cnt, data)
             if cnt != 0:
-                for it in self.initialisationStrings:
-                    data.setUInt8(DataType.STRUCTURE)
-                    data.setUInt8(3)
+                for it in self.initialisation_strings:
+                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                    _api_value(data, "set_uint8", "setUInt8")(3)
                     #  Count
-                    _GXCommon.setData(
+                    _GXCommon.set_data(
                         settings,
                         data,
                         DataType.OCTET_STRING,
-                        _GXCommon.getBytes(it.request),
+                        _GXCommon.get_bytes(it.request),
                     )
-                    _GXCommon.setData(
+                    _GXCommon.set_data(
                         settings,
                         data,
                         DataType.OCTET_STRING,
-                        _GXCommon.getBytes(it.response),
+                        _GXCommon.get_bytes(it.response),
                     )
-                    _GXCommon.setData(settings, data, DataType.UINT16, it.delay)
+                    _GXCommon.set_data(settings, data, DataType.UINT16, it.delay)
             return data
         if e.index == 4:
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
             #  Add count
-            cnt = len(self.modemProfile)
-            _GXCommon.setObjectCount(cnt, data)
+            cnt = len(self.modem_profile)
+            _GXCommon.set_object_count(cnt, data)
             if cnt != 0:
-                for it in self.modemProfile:
-                    _GXCommon.setData(
-                        settings, data, DataType.OCTET_STRING, _GXCommon.getBytes(it)
+                for it in self.modem_profile:
+                    _GXCommon.set_data(
+                        settings, data, DataType.OCTET_STRING, _GXCommon.get_bytes(it)
                     )
             return data
         e.error = ErrorCode.READ_WRITE_DENIED
         return None
 
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
+
     #
     # Set value of given attribute.
     #
-    def setValue(self, settings, e):
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
-            self.communicationSpeed = e.value
+            self.communication_speed = e.value
         elif e.index == 3:
-            self.initialisationStrings = []
+            self.initialisation_strings = []
             if e.value:
                 for it in e.value:
                     item = GXDLMSModemInitialisation()
@@ -210,40 +268,85 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
                     item.response = it[1].decode("utf-8")
                     if len(it) == 3:
                         item.delay = it[2]
-                    self.initialisationStrings.append(item)
+                    self.initialisation_strings.append(item)
         elif e.index == 4:
-            self.modemProfile = []
+            self.modem_profile = []
             if e.value:
                 for it in e.value:
-                    self.modemProfile.append(it.decode("utf-8"))
+                    self.modem_profile.append(it.decode("utf-8"))
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     def load(self, reader):
-        self.communicationSpeed = BaudRate(
-            reader.readElementContentAsInt("CommunicationSpeed")
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
+        self.communication_speed = BaudRate(
+            _api_value(
+                reader, "read_element_content_as_int", "readElementContentAsInt"
+            )("CommunicationSpeed")
         )
-        if reader.isStartElement("InitialisationStrings", True):
-            while reader.isStartElement("Initialisation", True):
+        if _api_value(reader, "is_start_element", "isStartElement")(
+            "InitialisationStrings", True
+        ):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Initialisation", True
+            ):
                 it = GXDLMSModemInitialisation()
-                it.request = reader.readElementContentAsString("Request")
-                it.response = reader.readElementContentAsString("Response")
-                it.delay = reader.readElementContentAsInt("Delay")
-            reader.readEndElement("InitialisationStrings")
-        self.modemProfile = reader.readElementContentAsString("ModemProfile", "").split(
-            ";"
-        )
+                it.request = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("Request")
+                it.response = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("Response")
+                it.delay = _api_value(
+                    reader, "read_element_content_as_int", "readElementContentAsInt"
+                )("Delay")
+            _api_value(reader, "read_end_element", "readEndElement")(
+                "InitialisationStrings"
+            )
+        self.modem_profile = _api_value(
+            reader, "read_element_content_as_string", "readElementContentAsString"
+        )("ModemProfile", "").split(";")
 
     def save(self, writer):
-        writer.writeElementString("CommunicationSpeed", int(self.communicationSpeed))
-        writer.writeStartElement("InitialisationStrings")
-        if self.initialisationStrings:
-            for it in self.initialisationStrings:
-                writer.writeStartElement("Initialisation")
-                writer.writeElementString("Request", it.request)
-                writer.writeElementString("Response", it.response)
-                writer.writeElementString("Delay", it.delay)
-                writer.writeEndElement()
-        writer.writeEndElement()
-        if self.modemProfile:
-            writer.writeElementString("ModemProfile", ";".join(self.modemProfile))
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "CommunicationSpeed", int(self.communication_speed)
+        )
+        _api_value(writer, "write_start_element", "writeStartElement")(
+            "InitialisationStrings"
+        )
+        if self.initialisation_strings:
+            for it in self.initialisation_strings:
+                _api_value(writer, "write_start_element", "writeStartElement")(
+                    "Initialisation"
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Request", it.request
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Response", it.response
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Delay", it.delay
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+        _api_value(writer, "write_end_element", "writeEndElement")()
+        if self.modem_profile:
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "ModemProfile", ";".join(self.modem_profile)
+            )
+
+    communication_speed, communicationSpeed = _migrated_attribute(
+        "communicationSpeed", "communication_speed"
+    )
+    initialisation_strings, initialisationStrings = _migrated_attribute(
+        "initialisationStrings", "initialisation_strings"
+    )
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
+    modem_profile, modemProfile = _migrated_attribute("modemProfile", "modem_profile")

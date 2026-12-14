@@ -1,36 +1,39 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http:#www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXPkcs10; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _deprecated_property,
+    _keyword_aliases,
+)
+
 import re
 import urllib.request
 from .enums.CertificateVersion import CertificateVersion
@@ -59,7 +62,6 @@ from ..asn.enums.KeyUsage import KeyUsage
 from .enums.ExtendedKeyUsage import ExtendedKeyUsage
 from .GXx509Certificate import GXx509Certificate
 from ..GXArray import GXArray
-
 
 
 # pylint: disable=too-many-instance-attributes
@@ -142,25 +144,34 @@ class GXPkcs10:
         return self.__algorithm
 
     @property
-    def publicKey(self):
-        """
-        Subject public key.
-        """
+    @_canonical_api("publicKey", "public_key", "instance", {}, "fget")
+    def public_key(self):
+        """Subject public key."""
         return self.__publicKey
 
-    @property
-    def signatureAlgorithm(self):
-        """
-        Signature algorithm.
-        """
-        return self.__signatureAlgorithm
+    publicKey = _deprecated_property(public_key, "publicKey", "public_key")
 
     @property
-    def signatureParameters(self):
-        """
-        Signature parameters.
-        """
+    @_canonical_api("signatureAlgorithm", "signature_algorithm", "instance", {}, "fget")
+    def signature_algorithm(self):
+        """Signature algorithm."""
+        return self.__signatureAlgorithm
+
+    signatureAlgorithm = _deprecated_property(
+        signature_algorithm, "signatureAlgorithm", "signature_algorithm"
+    )
+
+    @property
+    @_canonical_api(
+        "signatureParameters", "signature_parameters", "instance", {}, "fget"
+    )
+    def signature_parameters(self):
+        """Signature parameters."""
         return self.__signatureParameters
+
+    signatureParameters = _deprecated_property(
+        signature_parameters, "signatureParameters", "signature_parameters"
+    )
 
     @property
     def signature(self):
@@ -171,6 +182,7 @@ class GXPkcs10:
 
     @property
     def encoded(self):
+        """Return this value in its existing encoded protocol representation."""
         if self.__rawData:
             return self.__rawData
         if not self.signature:
@@ -179,12 +191,12 @@ class GXPkcs10:
         # Certification request info.
         # subject Public key info.
         sa = GXAsn1ObjectIdentifier(
-            HashAlgorithmConverter.getString(self.__signatureAlgorithm)
+            HashAlgorithmConverter.get_string(self.__signatureAlgorithm)
         )
         value = GXArray(
             (self.__getData(), GXArray((sa,)), GXBitString(self.signature, 0))
         )
-        return GXAsn1Converter.toByteArray(value)
+        return GXAsn1Converter.to_byte_array(value)
 
     def __init__(self, value=None):
         """
@@ -195,8 +207,9 @@ class GXPkcs10:
 
     # pylint: disable=too-many-locals, protected-access
     def __init(self, data):
+        """Init using the supplied protocol values."""
         self.__rawData = data
-        seq = GXAsn1Converter.fromByteArray(data)
+        seq = GXAsn1Converter.from_byte_array(data)
         if len(seq) < 3:
             raise ValueError("Wrong number of elements in sequence.")
         if not isinstance(seq[0], GXAsn1Sequence):
@@ -213,7 +226,7 @@ class GXPkcs10:
 
         reqInfo = seq[0]
         self.__version = CertificateVersion(reqInfo[0])
-        self.__subject = GXAsn1Converter.getSubject(reqInfo[1])
+        self.__subject = GXAsn1Converter.get_subject(reqInfo[1])
         # subject Public key info.
         subjectPKInfo = reqInfo[2]
         if len(reqInfo) > 3:
@@ -223,24 +236,24 @@ class GXPkcs10:
                 for _, v in it[1]:
                     values.append(v)
                 self.attributes.append(
-                    (PkcsObjectIdentifierConverter.fromString(str(it[0])), values)
+                    (PkcsObjectIdentifierConverter.from_string(str(it[0])), values)
                 )
 
         tmp = GXAsn1Sequence(subjectPKInfo[0])
-        self.__algorithm = X9ObjectIdentifierConverter.fromString(str(tmp[0]))
+        self.__algorithm = X9ObjectIdentifierConverter.from_string(str(tmp[0]))
         if self.__algorithm != X9ObjectIdentifier.ID_EC_PUBLIC_KEY:
             algorithm = self.algorithm
             if self.algorithm == X9ObjectIdentifier.NONE:
-                algorithm = PkcsObjectIdentifierConverter.fromString(str(tmp[0]))
+                algorithm = PkcsObjectIdentifierConverter.from_string(str(tmp[0]))
                 if algorithm == PkcsObjectIdentifier.NONE:
                     algorithm = str(tmp[0])
             raise ValueError("Invalid PKCS #10 certificate algorithm. " + algorithm)
 
-        self.__publicKey = GXPublicKey.fromRawBytes(subjectPKInfo[1].value)
-        GXEcdsa.validate(self.publicKey)
+        self.__publicKey = GXPublicKey.from_raw_bytes(subjectPKInfo[1].value)
+        GXEcdsa.validate(self.public_key)
         # signatureAlgorithm
         sign = seq[1]
-        self.__signatureAlgorithm = HashAlgorithmConverter.fromString(str(sign[0]))
+        self.__signatureAlgorithm = HashAlgorithmConverter.from_string(str(sign[0]))
         if not self.__signatureAlgorithm in (
             HashAlgorithm.SHA256WITH_ECDSA,
             HashAlgorithm.SHA384WITH_ECDSA,
@@ -249,7 +262,7 @@ class GXPkcs10:
                 "Invalid signature algorithm. " + str(sign[0])
             )
         if len(sign) != 1:
-            self.signatureParameters = sign[1]
+            self.signature_parameters = sign[1]
         # signature
         # Get raw data
         tmp2 = GXByteBuffer()
@@ -257,11 +270,11 @@ class GXPkcs10:
         GXAsn1Converter._getNext(tmp2)
         tmp2.size = tmp2.position
         tmp2.position = 1
-        _GXCommon.getObjectCount(tmp2)
+        _GXCommon.get_object_count(tmp2)
         # Get signature.
         self.__signature = seq[2].value
-        e = GXEcdsa(self.publicKey)
-        tmp3 = GXAsn1Converter.fromByteArray(self.signature)
+        e = GXEcdsa(self.public_key)
+        tmp3 = GXAsn1Converter.from_byte_array(self.signature)
         bb = GXByteBuffer()
         if self.__signatureAlgorithm == HashAlgorithm.SHA256WITH_ECDSA:
             size = 32
@@ -273,27 +286,35 @@ class GXPkcs10:
         else:
             start = 1
 
-        bb.set(tmp3[0].toArray(), start, size)
+        bb.set(_api_value(tmp3[0], "to_array", "toArray")(), start, size)
         if tmp3[1].length == size:
             start = 0
         else:
             start = 1
-        bb.set(tmp3[1].toArray(), start, size)
-        if not e.verify(bb.array(), tmp2.subArray(tmp2.position, tmp2.available())):
+        bb.set(_api_value(tmp3[1], "to_array", "toArray")(), start, size)
+        if not e.verify(
+            bb.array(),
+            _api_value(tmp2, "sub_array", "subArray")(tmp2.position, tmp2.available()),
+        ):
             raise ValueError("Invalid Signature.")
 
     def __getData(self):
-        if self.publicKey.scheme == Ecc.P256:
+        """Return the protocol representation of data."""
+        if self.public_key.scheme == Ecc.P256:
             alg = GXAsn1ObjectIdentifier("1.2.840.10045.3.1.7")
         else:
             alg = GXAsn1ObjectIdentifier("1.3.132.0.34")
 
-        subjectPKInfo = GXBitString(self.publicKey.rawValue, 0)
+        subjectPKInfo = GXBitString(
+            _api_value(self.public_key, "raw_value", "rawValue"), 0
+        )
         tmp = GXArray([GXAsn1ObjectIdentifier("1.2.840.10045.2.1"), alg])
         attributes = GXAsn1Context()
         for k, v in self.attributes:
             s = GXAsn1Sequence()
-            s.append(GXAsn1ObjectIdentifier(PkcsObjectIdentifierConverter.getString(k)))
+            s.append(
+                GXAsn1ObjectIdentifier(PkcsObjectIdentifierConverter.get_string(k))
+            )
             # Convert object array to list.
             values = v
             s.append((values, None))
@@ -301,54 +322,55 @@ class GXPkcs10:
         return GXArray(
             [
                 GXInt8(self.version),
-                GXAsn1Converter.encodeSubject(self.subject),
+                GXAsn1Converter.encode_subject(self.subject),
                 GXArray([tmp, subjectPKInfo]),
                 attributes,
             ]
         )
 
-    def sign(self, key, hashAlgorithm):
-        """
-        Sign
+    @_keyword_aliases({"hashAlgorithm": "hash_algorithm"})
+    def sign(self, key, hash_algorithm):
+        """Sign
 
-            Parameters:
-                key: Private key.
-                hashAlgorithm: Used algorithm for signing.
-        """
-        data = GXAsn1Converter.toByteArray(self.__getData())
+        Parameters:
+            key: Private key.
+            hash_algorithm: Used algorithm for signing."""
+        data = GXAsn1Converter.to_byte_array(self.__getData())
         e = GXEcdsa(key)
-        self.__signatureAlgorithm = hashAlgorithm
+        self.__signatureAlgorithm = hash_algorithm
         bb = e.sign(data)
         if self.__signatureAlgorithm == HashAlgorithm.SHA256WITH_ECDSA:
             size = 32
         else:
             size = 48
         tmp = GXArray((GXAsn1Integer(bb[0:size]), GXAsn1Integer(bb[size:])))
-        self.__signature = GXAsn1Converter.toByteArray(tmp)
+        self.__signature = GXAsn1Converter.to_byte_array(tmp)
 
     @classmethod
-    def fromHexString(cls, data):
-        """
-        Create PKCS 10 from hex string.
+    @_canonical_api("fromHexString", "from_hex_string", "class", {}, "method")
+    def from_hex_string(cls, data):
+        """Create PKCS 10 from hex string.
 
-            Parameters:
-                data: Hex string.
+        Parameters:
+            data: Hex string.
 
-            Returns:
-                PKCS 10
-        """
+        Returns:
+            PKCS 10"""
         cert = GXPkcs10()
-        cert.__init(GXByteBuffer.hexToBytes(data))
+        cert.__init(GXByteBuffer.hex_to_bytes(data))
         return cert
 
-    @classmethod
-    def fromPem(cls, data):
-        """
-        Create x509Certificate from PEM string.
+    fromHexString = _deprecated_method(
+        from_hex_string, "fromHexString", "from_hex_string"
+    )
 
-            Parameters:
-                data: PEM string.
-        """
+    @classmethod
+    @_canonical_api("fromPem", "from_pem", "class", {}, "method")
+    def from_pem(cls, data):
+        """Create x509Certificate from PEM string.
+
+        Parameters:
+            data: PEM string."""
         data.replace("\r\n", "\n")
         START = "CERTIFICATE REQUEST-----\n"
         END = "-----END"
@@ -360,25 +382,30 @@ class GXPkcs10:
         end = data.find(END)
         if end == -1:
             raise ValueError("Invalid PEM file.")
-        return cls.fromDer(data[0:end].strip())
+        return cls.from_der(data[0:end].strip())
+
+    fromPem = _deprecated_method(from_pem, "fromPem", "from_pem")
 
     @classmethod
-    def fromDer(cls, der):
-        """
-        Create x509Certificate from DER Base64 encoded string.
+    @_canonical_api("fromDer", "from_der", "class", {}, "method")
+    def from_der(cls, der):
+        """Create x509Certificate from DER Base64 encoded string.
 
-            Parameters:
-                der: Base64 DER string.
+        Parameters:
+            der: Base64 DER string.
 
-            Returns:
-        """
+        Returns:"""
         der = der.replace("\r\n", "")
         der = der.replace("\n", "")
         cert = GXPkcs10()
-        cert.__init(_GXCommon.fromBase64(der))
+        cert.__init(_GXCommon.from_base64(der))
         return cert
 
-    def toString(self):
+    fromDer = _deprecated_method(from_der, "fromDer", "from_der")
+
+    @_canonical_api("toString", "to_string", "instance", {}, "method")
+    def to_string(self):
+        """Execute the to string operation using the supplied protocol state."""
         bb = "PKCS #10 certificate request:"
         bb += "\r\n"
         bb += "Version: " + str(self.version)
@@ -388,33 +415,40 @@ class GXPkcs10:
         bb += "Algorithm: " + str(self.algorithm)
         bb += "\r\n"
         bb += "Public Key: "
-        if self.publicKey:
-            bb += str(self.publicKey)
+        if self.public_key:
+            bb += str(self.public_key)
         bb += "\r\n"
         bb += "Signature algorithm: " + str(self.__signatureAlgorithm)
         bb += "\r\n"
-        if self.signatureParameters:
+        if self.signature_parameters:
             bb += "Signature parameters: "
-            bb += str(self.signatureParameters)
+            bb += str(self.signature_parameters)
             bb += "\r\n"
 
-        bb += "Signature: " + GXByteBuffer.toHex(self.signature, False)
+        bb += "Signature: " + GXByteBuffer.to_hex(self.signature, False)
         bb += "\r\n"
         return bb
 
+    toString = _deprecated_method(to_string, "toString", "to_string")
+
     # pylint: disable=unused-private-member
     @classmethod
-    def createCertificateSigningRequest(cls, kp, subject):
-        """
-        Create Certificate Signing Request.
+    @_canonical_api(
+        "createCertificateSigningRequest",
+        "create_certificate_signing_request",
+        "class",
+        {},
+        "method",
+    )
+    def create_certificate_signing_request(cls, kp, subject):
+        """Create Certificate Signing Request.
 
-            Parameters:
-                kp: KeyPair
-                subject: Subject.
+        Parameters:
+            kp: KeyPair
+            subject: Subject.
 
-            Returns:
-                Created GXPkcs10.
-        """
+        Returns:
+            Created GXPkcs10."""
         if not subject or subject.find("CN=") == -1:
             raise ValueError("subject")
 
@@ -429,37 +463,56 @@ class GXPkcs10:
         pkc10.sign(kp[1], ha)
         return pkc10
 
+    createCertificateSigningRequest = _deprecated_method(
+        create_certificate_signing_request,
+        "createCertificateSigningRequest",
+        "create_certificate_signing_request",
+    )
+
     @classmethod
-    def getCertificate(cls, address, certifications):
-        """
-        Ask Gurux certificate server to generate the new certificate.
+    @_canonical_api("getCertificate", "get_certificate", "class", {}, "method")
+    def get_certificate(cls, address, certifications):
+        """Ask Gurux certificate server to generate the new certificate.
 
-            Parameters:
-                address: Certificate server address.
-                certifications: List of certification requests.
+        Parameters:
+            address: Certificate server address.
+            certifications: List of certification requests.
 
-            Returns:
-                Generated certificate(s).
-        """
+        Returns:
+            Generated certificate(s)."""
         usage = ""
         for it in certifications:
             if usage:
                 usage += ", "
             usage += '{"KeyUsage":'
-            if it.certificateType == CertificateType.DIGITAL_SIGNATURE:
+            if (
+                _api_value(it, "certificate_type", "certificateType")
+                == CertificateType.DIGITAL_SIGNATURE
+            ):
                 usage += str(int(KeyUsage.DIGITAL_SIGNATURE))
-            elif it.certificateType == CertificateType.KEY_AGREEMENT:
+            elif (
+                _api_value(it, "certificate_type", "certificateType")
+                == CertificateType.KEY_AGREEMENT
+            ):
                 usage += str(int(KeyUsage.KEY_AGREEMENT))
-            elif it.certificateType == CertificateType.TLS:
+            elif (
+                _api_value(it, "certificate_type", "certificateType")
+                == CertificateType.TLS
+            ):
                 usage += str(int(KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT))
             else:
                 raise ValueError("Invalid type.")
 
-            if it.extendedKeyUsage != ExtendedKeyUsage.NONE:
+            if (
+                _api_value(it, "extended_key_usage", "extendedKeyUsage")
+                != ExtendedKeyUsage.NONE
+            ):
                 usage += ', "ExtendedKeyUsage":'
-                usage += str(int(it.extendedKeyUsage))
+                usage += str(
+                    int(_api_value(it, "extended_key_usage", "extendedKeyUsage"))
+                )
             usage += ', "CSR":"'
-            usage += it.certificate.toDer()
+            usage += _api_value(it.certificate, "to_der", "toDer")()
             usage += '"}'
 
         der = '{"Certificates":[' + usage + "]}"
@@ -483,10 +536,17 @@ class GXPkcs10:
             for it in tmp:
                 # Ignore empty.
                 if it:
-                    x509 = GXx509Certificate.fromDer(it)
-                    if (
-                        certifications[pos].certificate.publicKey.rawValue
-                        != x509.publicKey.rawValue
+                    x509 = GXx509Certificate.from_der(it)
+                    if _api_value(
+                        _api_value(
+                            certifications[pos].certificate, "public_key", "publicKey"
+                        ),
+                        "raw_value",
+                        "rawValue",
+                    ) != _api_value(
+                        _api_value(x509, "public_key", "publicKey"),
+                        "raw_value",
+                        "rawValue",
                     ):
                         raise ValueError(
                             "Create certificate signingRequest generated wrong public key."
@@ -494,6 +554,10 @@ class GXPkcs10:
                     pos += 1
                     certs.append(x509)
         return certs
+
+    getCertificate = _deprecated_method(
+        get_certificate, "getCertificate", "get_certificate"
+    )
 
     @classmethod
     def load(cls, path):
@@ -508,7 +572,7 @@ class GXPkcs10:
         """
 
         with open(path, "r", encoding="utf-8") as file:
-            return cls.fromPem(file.read())
+            return cls.from_pem(file.read())
 
     def save(self, path):
         """
@@ -519,23 +583,25 @@ class GXPkcs10:
         """
 
         with open(path, "w", encoding="utf-8") as file:
-            file.write(self.toPem())
+            file.write(self.to_pem())
 
-    def toPem(self):
-        """
-        Pkcs #10 Certificate Signing Request in DER format.
-            Returns:
-                Public key as in PEM string.
-        """
+    @_canonical_api("toPem", "to_pem", "instance", {}, "method")
+    def to_pem(self):
+        """Pkcs #10 Certificate Signing Request in DER format.
+        Returns:
+            Public key as in PEM string."""
         sb = "-----BEGIN CERTIFICATE REQUEST-----\r"
-        sb += self.toDer()
+        sb += self.to_der()
         sb += "-----END CERTIFICATE REQUEST-----\r"
         return sb
 
-    def toDer(self):
-        """
-        Pkcs #10 Certificate Signing Request in DER format.
-            Returns:
-                Public key as in PEM string.
-        """
-        return _GXCommon.toBase64(self.encoded)
+    toPem = _deprecated_method(to_pem, "toPem", "to_pem")
+
+    @_canonical_api("toDer", "to_der", "instance", {}, "method")
+    def to_der(self):
+        """Pkcs #10 Certificate Signing Request in DER format.
+        Returns:
+            Public key as in PEM string."""
+        return _GXCommon.to_base64(self.encoded)
+
+    toDer = _deprecated_method(to_der, "toDer", "to_der")

@@ -1,36 +1,38 @@
-#
 # --------------------------------------------------------------------------
-#  Gurux Ltd
+# Gurux Ltd
 #
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
-# Filename:        $HeadURL$
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-# Version:         $Revision$,
-#                  $Date$
-#                  $Author$
+# This software is available under either of the following licenses:
 #
-# Copyright (c) Gurux Ltd
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-# ---------------------------------------------------------------------------
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-#  DESCRIPTION
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-# This file is a part of Gurux Device Framework.
+# Commercial licensing: https://www.gurux.fi/
 #
-# Gurux Device Framework is Open Source software you can redistribute it
-# and/or modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation version 2 of the License.
-# Gurux Device Framework is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-# See the GNU General Public License for more details.
-#
-# More information of Gurux products: https:#www.gurux.org
-#
-# This code is licensed under the GNU General Public License v2.
-# Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXx509Certificate; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _deprecated_property,
+)
+
 import os
 
 from .enums.CertificateVersion import CertificateVersion
@@ -187,26 +189,31 @@ class GXx509Certificate:
 
     # pylint: disable=import-outside-toplevel
     @classmethod
-    def getFilePath(cls, cert):
+    @_canonical_api("getFilePath", "get_file_path", "class", {}, "method")
+    def get_file_path(cls, cert):
         """Returns the default file path."""
         from .GXAsn1Converter import GXAsn1Converter
 
-        if cert.keyUsage == KeyUsage.DIGITAL_SIGNATURE:
+        if _api_value(cert, "key_usage", "keyUsage") == KeyUsage.DIGITAL_SIGNATURE:
             path = "D"
-        elif cert.keyUsage == KeyUsage.KEY_AGREEMENT:
+        elif _api_value(cert, "key_usage", "keyUsage") == KeyUsage.KEY_AGREEMENT:
             path = "A"
-        elif cert.keyUsage == (KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT):
+        elif _api_value(cert, "key_usage", "keyUsage") == (
+            KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT
+        ):
             path = "T"
         else:
             raise ValueError("Unknown certificate type.")
 
-        st = GXAsn1Converter.hexSystemTitleFromSubject(cert.subject).strip()
+        st = GXAsn1Converter.hex_system_title_from_subject(cert.subject).strip()
         path += st + ".pem"
-        if cert.publicKey.scheme == Ecc.P256:
+        if _api_value(cert, "public_key", "publicKey").scheme == Ecc.P256:
             path = os.path.join("Certificates", path)
         else:
             path = os.path.join("Certificates384", path)
         return path
+
+    getFilePath = _deprecated_method(get_file_path, "getFilePath", "get_file_path")
 
     @property
     def description(self):
@@ -220,123 +227,222 @@ class GXx509Certificate:
         self.__description = value
 
     @property
-    def rawData(self):
-        """
-        Loaded x509Certificate as raw data.
-        """
+    @_canonical_api("rawData", "raw_data", "instance", {}, "fget")
+    def raw_data(self):
+        """Loaded x509Certificate as raw data."""
         return self.__rawData
 
+    rawData = _deprecated_property(raw_data, "rawData", "raw_data")
+
     @property
-    def subjectKeyIdentifier(self):
-        """
-        This extension identifies the public key being certified.
-        """
+    @_canonical_api(
+        "subjectKeyIdentifier", "subject_key_identifier_legacy", "instance", {}, "fget"
+    )
+    def subject_key_identifier_legacy(self):
+        """This extension identifies the public key being certified."""
         return self.__subjectKeyIdentifier
 
-    @subjectKeyIdentifier.setter
-    def subjectKeyIdentifier(self, value):
+    @subject_key_identifier_legacy.setter
+    @_canonical_api(
+        "subjectKeyIdentifier", "subject_key_identifier_legacy", "instance", {}, "fset"
+    )
+    def subject_key_identifier_legacy(self, value):
+        """Execute the subject key identifier operation using the supplied protocol state."""
         self.__subjectKeyIdentifier = value
 
+    subjectKeyIdentifier = _deprecated_property(
+        subject_key_identifier_legacy,
+        "subjectKeyIdentifier",
+        "subject_key_identifier_legacy",
+    )
+
     @property
-    def authorityKeyIdentifier(self):
-        """
-        May be used either as a certificate or CRL extension. It identifies the
+    @_canonical_api(
+        "authorityKeyIdentifier",
+        "authority_key_identifier_legacy",
+        "instance",
+        {},
+        "fget",
+    )
+    def authority_key_identifier_legacy(self):
+        """May be used either as a certificate or CRL extension. It identifies the
         public key to be used to verify the signature on this certificate or CRL.
-        It enables distinct keys used by the same CA to be distinguished.
-        """
+        It enables distinct keys used by the same CA to be distinguished."""
         return self.__authorityKeyIdentifier
 
-    @authorityKeyIdentifier.setter
-    def authorityKeyIdentifier(self, value):
+    @authority_key_identifier_legacy.setter
+    @_canonical_api(
+        "authorityKeyIdentifier",
+        "authority_key_identifier_legacy",
+        "instance",
+        {},
+        "fset",
+    )
+    def authority_key_identifier_legacy(self, value):
+        """Execute the authority key identifier operation using the supplied protocol state."""
         self.__authorityKeyIdentifier = value
 
+    authorityKeyIdentifier = _deprecated_property(
+        authority_key_identifier_legacy,
+        "authorityKeyIdentifier",
+        "authority_key_identifier_legacy",
+    )
+
     @property
-    def authorityCertificationSerialNumber(self):
-        """
-        Authority certification serial number.
-        """
+    @_canonical_api(
+        "authorityCertificationSerialNumber",
+        "authority_certification_serial_number",
+        "instance",
+        {},
+        "fget",
+    )
+    def authority_certification_serial_number(self):
+        """Authority certification serial number."""
         return self.__authorityCertificationSerialNumber
 
-    @authorityCertificationSerialNumber.setter
-    def authorityCertificationSerialNumber(self, value):
+    @authority_certification_serial_number.setter
+    @_canonical_api(
+        "authorityCertificationSerialNumber",
+        "authority_certification_serial_number",
+        "instance",
+        {},
+        "fset",
+    )
+    def authority_certification_serial_number(self, value):
+        """Execute the authority certification serial number operation using the supplied protocol state."""
         self.__authorityCertificationSerialNumber = value
 
+    authorityCertificationSerialNumber = _deprecated_property(
+        authority_certification_serial_number,
+        "authorityCertificationSerialNumber",
+        "authority_certification_serial_number",
+    )
+
     @property
-    def basicConstraints(self):
-        """
-        Indicates if the Subject may act as a CA.
-        """
+    @_canonical_api(
+        "basicConstraints", "basic_constraints_legacy", "instance", {}, "fget"
+    )
+    def basic_constraints_legacy(self):
+        """Indicates if the Subject may act as a CA."""
         return self.__basicConstraints
 
-    @basicConstraints.setter
-    def basicConstraints(self, value):
+    @basic_constraints_legacy.setter
+    @_canonical_api(
+        "basicConstraints", "basic_constraints_legacy", "instance", {}, "fset"
+    )
+    def basic_constraints_legacy(self, value):
+        """Execute the basic constraints operation using the supplied protocol state."""
         self.__basicConstraints = value
 
+    basicConstraints = _deprecated_property(
+        basic_constraints_legacy, "basicConstraints", "basic_constraints_legacy"
+    )
+
     @property
-    def extendedKeyUsage(self):
-        """
-        Indicates that a certificate can be used as an TLS server or client certificate.
-        """
+    @_canonical_api("extendedKeyUsage", "extended_key_usage", "instance", {}, "fget")
+    def extended_key_usage(self):
+        """Indicates that a certificate can be used as an TLS server or client certificate."""
         return self.__extendedKeyUsage
 
-    @extendedKeyUsage.setter
-    def extendedKeyUsage(self, value):
+    @extended_key_usage.setter
+    @_canonical_api("extendedKeyUsage", "extended_key_usage", "instance", {}, "fset")
+    def extended_key_usage(self, value):
+        """Execute the extended key usage operation using the supplied protocol state."""
         self.__extendedKeyUsage = value
 
+    extendedKeyUsage = _deprecated_property(
+        extended_key_usage, "extendedKeyUsage", "extended_key_usage"
+    )
+
     @property
-    def signatureAlgorithm(self):
-        """
-        Signature algorithm.
-        """
+    @_canonical_api("signatureAlgorithm", "signature_algorithm", "instance", {}, "fget")
+    def signature_algorithm(self):
+        """Signature algorithm."""
         return self.__signatureAlgorithm
 
-    @signatureAlgorithm.setter
-    def signatureAlgorithm(self, value):
+    @signature_algorithm.setter
+    @_canonical_api("signatureAlgorithm", "signature_algorithm", "instance", {}, "fset")
+    def signature_algorithm(self, value):
+        """Execute the signature algorithm operation using the supplied protocol state."""
         self.__signatureAlgorithm = value
 
+    signatureAlgorithm = _deprecated_property(
+        signature_algorithm, "signatureAlgorithm", "signature_algorithm"
+    )
+
     @property
-    def signatureParameters(self):
-        """
-        Signature Parameters.
-        """
+    @_canonical_api(
+        "signatureParameters", "signature_parameters", "instance", {}, "fget"
+    )
+    def signature_parameters(self):
+        """Signature Parameters."""
         return self.__signatureParameters
 
-    @signatureParameters.setter
-    def signatureParameters(self, value):
+    @signature_parameters.setter
+    @_canonical_api(
+        "signatureParameters", "signature_parameters", "instance", {}, "fset"
+    )
+    def signature_parameters(self, value):
+        """Execute the signature parameters operation using the supplied protocol state."""
         self.__signatureParameters = value
 
+    signatureParameters = _deprecated_property(
+        signature_parameters, "signatureParameters", "signature_parameters"
+    )
+
     @property
-    def publicKey(self):
-        """
-        Public key.
-        """
+    @_canonical_api("publicKey", "public_key", "instance", {}, "fget")
+    def public_key(self):
+        """Public key."""
         return self.__publicKey
 
-    @publicKey.setter
-    def publicKey(self, value):
+    @public_key.setter
+    @_canonical_api("publicKey", "public_key", "instance", {}, "fset")
+    def public_key(self, value):
+        """Execute the public key operation using the supplied protocol state."""
         self.__publicKey = value
 
+    publicKey = _deprecated_property(public_key, "publicKey", "public_key")
+
     @property
-    def publicKeyAlgorithm(self):
-        """
-        Public Key algorithm.
-        """
+    @_canonical_api(
+        "publicKeyAlgorithm", "public_key_algorithm", "instance", {}, "fget"
+    )
+    def public_key_algorithm(self):
+        """Public Key algorithm."""
         return self.__publicKeyAlgorithm
 
-    @publicKeyAlgorithm.setter
-    def publicKeyAlgorithm(self, value):
+    @public_key_algorithm.setter
+    @_canonical_api(
+        "publicKeyAlgorithm", "public_key_algorithm", "instance", {}, "fset"
+    )
+    def public_key_algorithm(self, value):
+        """Execute the public key algorithm operation using the supplied protocol state."""
         self.__publicKeyAlgorithm = value
 
+    publicKeyAlgorithm = _deprecated_property(
+        public_key_algorithm, "publicKeyAlgorithm", "public_key_algorithm"
+    )
+
     @property
-    def publicKeyParameters(self):
-        """
-        Parameters.
-        """
+    @_canonical_api(
+        "publicKeyParameters", "public_key_parameters", "instance", {}, "fget"
+    )
+    def public_key_parameters(self):
+        """Parameters."""
         return self.__publicKeyParameters
 
-    @publicKeyParameters.setter
-    def publicKeyParameters(self, value):
+    @public_key_parameters.setter
+    @_canonical_api(
+        "publicKeyParameters", "public_key_parameters", "instance", {}, "fset"
+    )
+    def public_key_parameters(self, value):
+        """Execute the public key parameters operation using the supplied protocol state."""
         self.__publicKeyParameters = value
+
+    publicKeyParameters = _deprecated_property(
+        public_key_parameters, "publicKeyParameters", "public_key_parameters"
+    )
 
     @property
     def signature(self):
@@ -361,15 +467,34 @@ class GXx509Certificate:
         self.__subject = value
 
     @property
-    def subjectAlternativeName(self):
-        """
-        Subject Alternative Name.
-        """
+    @_canonical_api(
+        "subjectAlternativeName",
+        "subject_alternative_name_legacy",
+        "instance",
+        {},
+        "fget",
+    )
+    def subject_alternative_name_legacy(self):
+        """Subject Alternative Name."""
         return self.__subjectAlternativeName
 
-    @subjectAlternativeName.setter
-    def subjectAlternativeName(self, value):
+    @subject_alternative_name_legacy.setter
+    @_canonical_api(
+        "subjectAlternativeName",
+        "subject_alternative_name_legacy",
+        "instance",
+        {},
+        "fset",
+    )
+    def subject_alternative_name_legacy(self, value):
+        """Execute the subject alternative name operation using the supplied protocol state."""
         self.__subjectAlternativeName = value
+
+    subjectAlternativeName = _deprecated_property(
+        subject_alternative_name_legacy,
+        "subjectAlternativeName",
+        "subject_alternative_name_legacy",
+    )
 
     @property
     def issuer(self):
@@ -383,33 +508,48 @@ class GXx509Certificate:
         self.__issuer = value
 
     @property
-    def issuerRaw(self):
-        """
-        Raw Issuer in ASN1 format.
-        """
+    @_canonical_api("issuerRaw", "issuer_raw", "instance", {}, "fget")
+    def issuer_raw(self):
+        """Raw Issuer in ASN1 format."""
         return self.__issuerRaw
 
+    issuerRaw = _deprecated_property(issuer_raw, "issuerRaw", "issuer_raw")
+
     @property
-    def authorityCertIssuer(self):
-        """
-        Authority Cert Issuer. Example: "CN=Test O=Gurux, L=Tampere, C=FI".
-        """
+    @_canonical_api(
+        "authorityCertIssuer", "authority_cert_issuer_legacy", "instance", {}, "fget"
+    )
+    def authority_cert_issuer_legacy(self):
+        """Authority Cert Issuer. Example: "CN=Test O=Gurux, L=Tampere, C=FI"."""
         return self.__authorityCertIssuer
 
-    @authorityCertIssuer.setter
-    def authorityCertIssuer(self, value):
+    @authority_cert_issuer_legacy.setter
+    @_canonical_api(
+        "authorityCertIssuer", "authority_cert_issuer_legacy", "instance", {}, "fset"
+    )
+    def authority_cert_issuer_legacy(self, value):
+        """Execute the authority cert issuer operation using the supplied protocol state."""
         self.__authorityCertIssuer = value
 
+    authorityCertIssuer = _deprecated_property(
+        authority_cert_issuer_legacy,
+        "authorityCertIssuer",
+        "authority_cert_issuer_legacy",
+    )
+
     @property
-    def serialNumber(self):
-        """
-        Serial number.
-        """
+    @_canonical_api("serialNumber", "serial_number", "instance", {}, "fget")
+    def serial_number(self):
+        """Serial number."""
         return self.__serialNumber
 
-    @serialNumber.setter
-    def serialNumber(self, value):
+    @serial_number.setter
+    @_canonical_api("serialNumber", "serial_number", "instance", {}, "fset")
+    def serial_number(self, value):
+        """Execute the serial number operation using the supplied protocol state."""
         self.__serialNumber = value
+
+    serialNumber = _deprecated_property(serial_number, "serialNumber", "serial_number")
 
     @property
     def version(self):
@@ -419,37 +559,46 @@ class GXx509Certificate:
         return self.__version
 
     @property
-    def validFrom(self):
-        """
-        Validity from.
-        """
+    @_canonical_api("validFrom", "valid_from", "instance", {}, "fget")
+    def valid_from(self):
+        """Validity from."""
         return self.__validFrom
 
-    @validFrom.setter
-    def validFrom(self, value):
+    @valid_from.setter
+    @_canonical_api("validFrom", "valid_from", "instance", {}, "fset")
+    def valid_from(self, value):
+        """Execute the valid from operation using the supplied protocol state."""
         self.__validFrom = value
 
+    validFrom = _deprecated_property(valid_from, "validFrom", "valid_from")
+
     @property
-    def validTo(self):
-        """
-        Validity to.
-        """
+    @_canonical_api("validTo", "valid_to", "instance", {}, "fget")
+    def valid_to(self):
+        """Validity to."""
         return self.__validTo
 
-    @validTo.setter
-    def validTo(self, value):
+    @valid_to.setter
+    @_canonical_api("validTo", "valid_to", "instance", {}, "fset")
+    def valid_to(self, value):
+        """Execute the valid to operation using the supplied protocol state."""
         self.__validTo = value
 
+    validTo = _deprecated_property(valid_to, "validTo", "valid_to")
+
     @property
-    def keyUsage(self):
-        """
-        Indicates the purpose for which the certified public key is used.
-        """
+    @_canonical_api("keyUsage", "key_usage", "instance", {}, "fget")
+    def key_usage(self):
+        """Indicates the purpose for which the certified public key is used."""
         return self.__keyUsage
 
-    @keyUsage.setter
-    def keyUsage(self, value):
+    @key_usage.setter
+    @_canonical_api("keyUsage", "key_usage", "instance", {}, "fset")
+    def key_usage(self, value):
+        """Execute the key usage operation using the supplied protocol state."""
         self.__keyUsage = value
+
+    keyUsage = _deprecated_property(key_usage, "keyUsage", "key_usage")
 
     def __init__(self, data=None):
         """
@@ -459,30 +608,32 @@ class GXx509Certificate:
             self.__init(data)
 
     @classmethod
-    def fromHexString(cls, data):
-        """
-        Create x509Certificate from hex string.
+    @_canonical_api("fromHexString", "from_hex_string", "class", {}, "method")
+    def from_hex_string(cls, data):
+        """Create x509Certificate from hex string.
 
-            Parameters:
-                data: Hex string.
-            Returns:
-                x509 certificate
-        """
+        Parameters:
+            data: Hex string.
+        Returns:
+            x509 certificate"""
         cert = GXx509Certificate()
-        cert.__init(GXByteBuffer.hexToBytes(data))
+        cert.__init(GXByteBuffer.hex_to_bytes(data))
         return cert
 
+    fromHexString = _deprecated_method(
+        from_hex_string, "fromHexString", "from_hex_string"
+    )
+
     @classmethod
-    def fromPem(cls, data):
-        """
-        Create x509Certificate from PEM string.
+    @_canonical_api("fromPem", "from_pem", "class", {}, "method")
+    def from_pem(cls, data):
+        """Create x509Certificate from PEM string.
 
-            Parameters:
-                data: PEM string.
+        Parameters:
+            data: PEM string.
 
-            Returns:
-                x509 certificate
-        """
+        Returns:
+            x509 certificate"""
         data = data.replace("\r\n", "\n")
         START = "CERTIFICATE-----\n"
         END = "-----END"
@@ -507,34 +658,38 @@ class GXx509Certificate:
         end = data.find(END)
         if end == -1:
             raise ValueError("Invalid PEM file.")
-        cert = cls.fromDer(data[0:end])
+        cert = cls.from_der(data[0:end])
         cert.description = desc
         return cert
 
+    fromPem = _deprecated_method(from_pem, "fromPem", "from_pem")
+
     @classmethod
-    def fromDer(cls, der):
-        """
-        Create x509Certificate from DER Base64 encoded string.
+    @_canonical_api("fromDer", "from_der", "class", {}, "method")
+    def from_der(cls, der):
+        """Create x509Certificate from DER Base64 encoded string.
 
-            Parameters:
-                der: Base64 DER string.
+        Parameters:
+            der: Base64 DER string.
 
-            Returns:
-                x509 certificate
-        """
+        Returns:
+            x509 certificate"""
         der = der.replace("\r\n", "")
         der = der.replace("\n", "")
         cert = GXx509Certificate()
-        cert.__init(_GXCommon.fromBase64(der))
+        cert.__init(_GXCommon.from_base64(der))
         return cert
+
+    fromDer = _deprecated_method(from_der, "fromDer", "from_der")
 
     # pylint: disable=import-outside-toplevel, too-many-locals, protected-access
     def __init(self, data):
+        """Init using the supplied protocol values."""
         from .GXAsn1Converter import GXAsn1Converter
         from ..ecdsa.GXPublicKey import GXPublicKey
 
         self.__rawData = data
-        seq = GXAsn1Converter.fromByteArray(data)
+        seq = GXAsn1Converter.from_byte_array(data)
         if len(seq) != 3:
             raise GXDLMSCertificateException(
                 "Invalid Certificate Version. Wrong number of elements in sequence."
@@ -561,7 +716,7 @@ class GXx509Certificate:
 
         self.__version = CertificateVersion(req_info[0][0])
         self.__serialNumber = req_info[1]
-        self.__signatureAlgorithm = HashAlgorithmConverter.fromString(
+        self.__signatureAlgorithm = HashAlgorithmConverter.from_string(
             str(req_info[2][0])
         )
         if self.__signatureAlgorithm not in [
@@ -575,24 +730,24 @@ class GXx509Certificate:
         if len(req_info[2]) > 1:
             self.__signatureParameters = req_info[2][1]
 
-        self.__issuerRaw = GXAsn1Converter.toByteArray(req_info[3])
-        self.__issuer = GXAsn1Converter.getSubject(req_info[3])
+        self.__issuerRaw = GXAsn1Converter.to_byte_array(req_info[3])
+        self.__issuer = GXAsn1Converter.get_subject(req_info[3])
 
         validity = req_info[4]
 
         self.__validFrom = validity[0]
         self.__validTo = validity[1]
-        self.__subject = GXAsn1Converter.getSubject(req_info[5])
+        self.__subject = GXAsn1Converter.get_subject(req_info[5])
 
         subject_pk_info = req_info[6]
-        self.__publicKey = GXPublicKey.fromRawBytes(subject_pk_info[1].value)
+        self.__publicKey = GXPublicKey.from_raw_bytes(subject_pk_info[1].value)
         GXEcdsa.validate(self.__publicKey)
         basicConstraintsExists = False
         if len(req_info) > 7:
             for s in req_info[7][0]:
                 oid = s[0]
                 value = s[1]
-                cert_type = X509CertificateTypeConverter.fromString(str(oid))
+                cert_type = X509CertificateTypeConverter.from_string(str(oid))
 
                 if cert_type == X509CertificateType.SUBJECT_KEY_IDENTIFIER:
                     self.subject_key_identifier = value
@@ -609,7 +764,7 @@ class GXx509Certificate:
                             self.authority_key_identifier = it[0]
                         elif it.index == 1:
                             pairs = [
-                                f"{X509NameConverter.fromString(str(k))}={v}"
+                                f"{X509NameConverter.from_string(str(k))}={v}"
                                 for k, v in it[0][0]
                             ]
                             self.authority_cert_issuer = ", ".join(pairs)
@@ -622,9 +777,13 @@ class GXx509Certificate:
 
                 elif cert_type == X509CertificateType.KEY_USAGE:
                     if isinstance(value, GXBitString):
-                        self.__keyUsage = KeyUsage(value.toInteger())
+                        self.__keyUsage = KeyUsage(
+                            _api_value(value, "to_integer", "toInteger")()
+                        )
                     else:
-                        self.__keyUsage = KeyUsage(value[2].toInteger())
+                        self.__keyUsage = KeyUsage(
+                            _api_value(value[2], "to_integer", "toInteger")()
+                        )
 
                 elif cert_type == X509CertificateType.EXTENDED_KEY_USAGE:
                     self.__extendedKeyUsage = ExtendedKeyUsage.NONE
@@ -647,7 +806,7 @@ class GXx509Certificate:
             cnFound = False
             for k, v in req_info[5]:
                 if (
-                    X509NameConverter.getString(X509Name.CN) == str(k)
+                    X509NameConverter.get_string(X509Name.CN) == str(k)
                     and len(str(v)) == 16
                 ):
                     cnFound = True
@@ -676,7 +835,7 @@ class GXx509Certificate:
         ):
             raise Exception("Extended key usage present. It's used only for TLS.")
 
-        self.__publicKeyAlgorithm = HashAlgorithmConverter.fromString(str(seq[1][0]))
+        self.__publicKeyAlgorithm = HashAlgorithmConverter.from_string(str(seq[1][0]))
 
         if self.__publicKeyAlgorithm not in [
             HashAlgorithm.SHA256WITH_ECDSA,
@@ -691,7 +850,9 @@ class GXx509Certificate:
         self.__signature = seq[2].value
 
     # pylint: disable=import-outside-toplevel,too-many-locals
-    def getDataList(self):
+    @_canonical_api("getDataList", "get_data_list", "instance", {}, "method")
+    def get_data_list(self):
+        """Return the current data list value."""
         from .GXAsn1Converter import GXAsn1Converter
 
         if not self.issuer:
@@ -700,7 +861,7 @@ class GXx509Certificate:
             raise ValueError("Subject is empty.")
 
         a = GXAsn1ObjectIdentifier(
-            HashAlgorithmConverter.getString(self.__signatureAlgorithm)
+            HashAlgorithmConverter.get_string(self.__signatureAlgorithm)
         )
 
         p = GXAsn1Context()
@@ -712,27 +873,27 @@ class GXx509Certificate:
             s1 = GXAsn1Sequence()
             s1.append(
                 GXAsn1ObjectIdentifier(
-                    X509CertificateTypeConverter.getString(
+                    X509CertificateTypeConverter.get_string(
                         X509CertificateType.SUBJECT_KEY_IDENTIFIER
                     )
                 )
             )
             bb = GXByteBuffer()
-            bb.setUInt8(BerType.OCTET_STRING)
-            _GXCommon.setObjectCount(len(self.__subjectKeyIdentifier), bb)
+            _api_value(bb, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
+            _GXCommon.set_object_count(len(self.__subjectKeyIdentifier), bb)
             bb.set(self.__subjectKeyIdentifier)
             s1.append(bb.array())
             s.append(s1)
 
             if (
-                self.authorityKeyIdentifier
-                or self.authorityCertIssuer
-                or self.authorityCertificationSerialNumber
+                self.authority_key_identifier_legacy
+                or self.authority_cert_issuer_legacy
+                or self.authority_certification_serial_number
             ):
                 s1 = GXAsn1Sequence()
                 s1.append(
                     GXAsn1ObjectIdentifier(
-                        X509CertificateTypeConverter.getString(
+                        X509CertificateTypeConverter.get_string(
                             X509CertificateType.AUTHORITY_KEY_IDENTIFIER
                         )
                     )
@@ -741,37 +902,45 @@ class GXx509Certificate:
                 s2 = GXAsn1Context()
                 s2.index = 3
                 c1 = GXAsn1Sequence()
-                if self.authorityKeyIdentifier:
+                if self.authority_key_identifier_legacy:
                     c4 = GXAsn1Context()
                     c4.constructed = False
                     c4.index = 0
-                    c4.append(self.authorityKeyIdentifier)
+                    c4.append(self.authority_key_identifier_legacy)
                     c1.append(c4)
-                    s1.append(GXAsn1Converter.toByteArray(c1))
+                    s1.append(GXAsn1Converter.to_byte_array(c1))
 
-                if self.authorityCertIssuer:
+                if self.authority_cert_issuer_legacy:
                     c2 = GXAsn1Context()
                     c2.index = 1
                     c1.append(c2)
                     c3 = GXAsn1Context()
                     c3.index = 4
                     c2.append(c3)
-                    c3.append(GXAsn1Converter.encodeSubject(self.authorityCertIssuer))
+                    c3.append(
+                        GXAsn1Converter.encode_subject(
+                            self.authority_cert_issuer_legacy
+                        )
+                    )
                     s2.append(c1)
-                if self.authorityCertificationSerialNumber:
+                if self.authority_certification_serial_number:
                     c4 = GXAsn1Context()
                     c4.constructed = False
                     c4.index = 2
-                    tmp5 = self.authorityCertificationSerialNumber.toByteArray()
+                    tmp5 = _api_value(
+                        self.authority_certification_serial_number,
+                        "to_byte_array",
+                        "toByteArray",
+                    )()
                     tmp5.reverse()
                     c4.append(tmp5)
                     c1.append(c4)
-                    s1.append(GXAsn1Converter.toByteArray(c1))
+                    s1.append(GXAsn1Converter.to_byte_array(c1))
         # BasicConstraints
         s1 = GXAsn1Sequence()
         s1.append(
             GXAsn1ObjectIdentifier(
-                X509CertificateTypeConverter.getString(
+                X509CertificateTypeConverter.get_string(
                     X509CertificateType.BASIC_CONSTRAINTS
                 )
             )
@@ -783,23 +952,23 @@ class GXx509Certificate:
         elif self.__keyUsage == KeyUsage.NONE:
             raise Exception("Key usage not present.")
 
-        s1.append(GXAsn1Converter.toByteArray(seq))
+        s1.append(GXAsn1Converter.to_byte_array(seq))
         s.append(s1)
 
         # KeyUsage
         s1 = GXAsn1Sequence()
         s1.append(
             GXAsn1ObjectIdentifier(
-                X509CertificateTypeConverter.getString(X509CertificateType.KEY_USAGE)
+                X509CertificateTypeConverter.get_string(X509CertificateType.KEY_USAGE)
             )
         )
 
-        keyUsage = _GXCommon.swapBits(self.__keyUsage)
+        keyUsage = _GXCommon.swap_bits(self.__keyUsage)
         min_bit = min([bit for bit in KeyUsage if (bit & keyUsage)])
         ignore = min_bit.bit_length() - 1 if min_bit else 0
 
         bs = GXBitString([ignore % 8, keyUsage])
-        s1.append(GXAsn1Converter.toByteArray(bs))
+        s1.append(GXAsn1Converter.to_byte_array(bs))
         s.append(s1)
 
         # ExtendedKeyUsage
@@ -807,7 +976,7 @@ class GXx509Certificate:
             s1 = GXAsn1Sequence()
             s1.append(
                 GXAsn1ObjectIdentifier(
-                    X509CertificateTypeConverter.getString(
+                    X509CertificateTypeConverter.get_string(
                         X509CertificateType.EXTENDED_KEY_USAGE
                     )
                 )
@@ -818,7 +987,7 @@ class GXx509Certificate:
             if self.__extendedKeyUsage & ExtendedKeyUsage.CLIENT_AUTH:
                 s2.append(GXAsn1ObjectIdentifier("1.3.6.1.5.5.7.3.2"))
 
-            s1.append(GXAsn1Converter.toByteArray(s2))
+            s1.append(GXAsn1Converter.to_byte_array(s2))
             s.append(s1)
 
         valid = GXAsn1Sequence()
@@ -833,9 +1002,14 @@ class GXx509Certificate:
         tmp4.index = 3
         tmp4.append(s)
 
-        tmp2 = GXArray((tmp3, GXBitString(self.__publicKey.rawValue, 0)))
-        if self.signatureParameters:
-            p2 = GXArray((a, self.signatureParameters))
+        tmp2 = GXArray(
+            (
+                tmp3,
+                GXBitString(_api_value(self.__publicKey, "raw_value", "rawValue"), 0),
+            )
+        )
+        if self.signature_parameters:
+            p2 = GXArray((a, self.signature_parameters))
         else:
             p2 = GXArray((a,))
 
@@ -844,17 +1018,20 @@ class GXx509Certificate:
                 p,
                 GXAsn1Integer(self.__serialNumber),
                 p2,
-                GXAsn1Converter.encodeSubject(self.__issuer),
+                GXAsn1Converter.encode_subject(self.__issuer),
                 valid,
-                GXAsn1Converter.encodeSubject(self.__subject),
+                GXAsn1Converter.encode_subject(self.__subject),
                 tmp2,
                 tmp4,
             )
         )
 
+    getDataList = _deprecated_method(get_data_list, "getDataList", "get_data_list")
+
     # pylint: disable=import-outside-toplevel
     @property
     def encoded(self):
+        """Return this value in its existing encoded protocol representation."""
         from .GXAsn1Converter import GXAsn1Converter
 
         if self.__rawData:
@@ -862,72 +1039,74 @@ class GXx509Certificate:
         tmp = GXArray(
             (
                 GXAsn1ObjectIdentifier(
-                    HashAlgorithmConverter.getString(self.signatureAlgorithm)
+                    HashAlgorithmConverter.get_string(self.signature_algorithm)
                 ),  # Don't remove the comma.
             )
         )
-        list_ = GXArray((self.getDataList(), tmp, GXBitString(self.signature, 0)))
-        self.__rawData = GXAsn1Converter.toByteArray(list_)
+        list_ = GXArray((self.get_data_list(), tmp, GXBitString(self.signature, 0)))
+        self.__rawData = GXAsn1Converter.to_byte_array(list_)
         return self.__rawData
 
     # pylint: disable=import-outside-toplevel
-    def getData(self):
-        """
-        Get data as byte array.
-        """
+    @_canonical_api("getData", "get_data", "instance", {}, "method")
+    def get_data(self):
+        """Get data as byte array."""
         from .GXAsn1Converter import GXAsn1Converter
 
-        return GXAsn1Converter.toByteArray(self.getDataList())
+        return GXAsn1Converter.to_byte_array(self.get_data_list())
+
+    getData = _deprecated_method(get_data, "getData", "get_data")
 
     def __str__(self):
+        """Return the existing textual representation of this protocol value."""
         bb = ""
-        if self.extendedKeyUsage == ExtendedKeyUsage.SERVER_AUTH:
+        if self.extended_key_usage == ExtendedKeyUsage.SERVER_AUTH:
             bb = "Server certificate" + os.linesep
-        elif self.extendedKeyUsage == ExtendedKeyUsage.CLIENT_AUTH:
+        elif self.extended_key_usage == ExtendedKeyUsage.CLIENT_AUTH:
             bb = "Client certificate" + os.linesep
-        elif self.extendedKeyUsage == (
+        elif self.extended_key_usage == (
             ExtendedKeyUsage.SERVER_AUTH | ExtendedKeyUsage.CLIENT_AUTH
         ):
             bb = "TLS certificate" + os.linesep
         bb += os.linesep
         bb += "Version: " + str(self.version)
-        bb += os.linesep + "SerialNumber: " + str(self.serialNumber)
-        bb += os.linesep + "Signature: " + str(self.signatureAlgorithm)
+        bb += os.linesep + "SerialNumber: " + str(self.serial_number)
+        bb += os.linesep + "Signature: " + str(self.signature_algorithm)
         bb += ", OID = "
-        bb += HashAlgorithmConverter.getString(self.signatureAlgorithm)
+        bb += HashAlgorithmConverter.get_string(self.signature_algorithm)
         bb += os.linesep
         bb += "Issuer: " + self.issuer
         bb += os.linesep
-        bb += "Validity: [From: " + str(self.validFrom)
-        bb += " GMT To: " + str(self.validTo) + " GMT]" + os.linesep
+        bb += "Validity: [From: " + str(self.valid_from)
+        bb += " GMT To: " + str(self.valid_to) + " GMT]" + os.linesep
         bb += "Subject: "
         bb += self.subject
         bb += os.linesep
         bb += "Public Key Algorithm: "
-        bb += str(self.publicKeyAlgorithm)
+        bb += str(self.public_key_algorithm)
         bb += os.linesep
         bb += "Key: "
-        bb += self.publicKey.toHex()
+        bb += _api_value(self.public_key, "to_hex", "toHex")()
         bb += os.linesep
-        if self.publicKey.scheme == Ecc.P256:
+        if self.public_key.scheme == Ecc.P256:
             bb += "ASN1 OID: prime256v1" + os.linesep
             bb += "NIST CURVE: P-256"
-        elif self.publicKey.scheme == Ecc.P384:
+        elif self.public_key.scheme == Ecc.P384:
             bb += "ASN1 OID: prime384v1" + os.linesep
             bb += os.linesep
             bb += "NIST CURVE: P-384"
         bb += os.linesep
         bb += "Basic constraints: "
-        bb += self.basicConstraints
+        bb += self.basic_constraints_legacy
         bb += os.linesep
         bb += "SubjectKeyIdentifier: "
-        bb += GXByteBuffer.hex(self.subjectKeyIdentifier, True)
+        bb += GXByteBuffer.hex(self.subject_key_identifier_legacy, True)
         bb += os.linesep
         bb += "KeyUsage: "
-        bb += str(self.keyUsage)
+        bb += str(self.key_usage)
         bb += os.linesep
         bb += "Signature Algorithm: "
-        bb += str(self.signatureAlgorithm)
+        bb += str(self.signature_algorithm)
         bb += os.linesep
         bb += "Signature: "
         bb += GXByteBuffer.hex(self.signature, False)
@@ -946,7 +1125,7 @@ class GXx509Certificate:
                 Created GXx509Certificate object.
         """
         with open(path, "r", encoding="utf-8") as file:
-            return cls.fromPem(file.read())
+            return cls.from_pem(file.read())
 
     def save(self, path):
         """
@@ -956,50 +1135,51 @@ class GXx509Certificate:
                 path: File path.
         """
         with open(path, "w", encoding="utf-8") as file:
-            file.write(self.toPem())
+            file.write(self.to_pem())
 
-    def toPem(self):
-        """
-           x509 certificate in PEM format.
+    @_canonical_api("toPem", "to_pem", "instance", {}, "method")
+    def to_pem(self):
+        """x509 certificate in PEM format.
         *
-        * @return Public key as in PEM string.
-        """
-        if not self.publicKey:
+        * @return Public key as in PEM string."""
+        if not self.public_key:
             raise ValueError("Public or private key is not set.")
         sb = ""
         if self.description:
             sb = "#Description"
             sb += self.description + "\r"
         sb += "-----BEGIN CERTIFICATE-----\r"
-        sb += self.toDer()
+        sb += self.to_der()
         sb += "\r-----END CERTIFICATE-----\r"
         return sb
 
-    def toDer(self):
-        """
-           x509 certificate in DER format.
+    toPem = _deprecated_method(to_pem, "toPem", "to_pem")
+
+    @_canonical_api("toDer", "to_der", "instance", {}, "method")
+    def to_der(self):
+        """x509 certificate in DER format.
         *
-        * @return Public key as in PEM string.
-        """
-        return _GXCommon.toBase64(self.encoded)
+        * @return Public key as in PEM string."""
+        return _GXCommon.to_base64(self.encoded)
+
+    toDer = _deprecated_method(to_der, "toDer", "to_der")
 
     def __eq__(self, other):
-        return (
-            isinstance(other, GXx509Certificate)
-            and self.serialNumber == other.serialNumber
-        )
+        """Compare protocol values using the established equality rules."""
+        return isinstance(
+            other, GXx509Certificate
+        ) and self.serial_number == _api_value(other, "serial_number", "serialNumber")
 
     # pylint: disable=import-outside-toplevel,protected-access
-    def isCertified(self, certifier):
-        """
-        Test is x509 file certified by the certifier.
+    @_canonical_api("isCertified", "is_certified", "instance", {}, "method")
+    def is_certified(self, certifier):
+        """Test is x509 file certified by the certifier.
 
-            Parameters:
-                certifier: Public key of the certifier.
+        Parameters:
+            certifier: Public key of the certifier.
 
-            Returns:
-                True, if certifier has certified the certificate.
-        """
+        Returns:
+            True, if certifier has certified the certificate."""
         from .GXAsn1Converter import GXAsn1Converter
 
         if not certifier:
@@ -1010,11 +1190,11 @@ class GXx509Certificate:
         GXAsn1Converter._getNext(tmp2)
         tmp2.size = tmp2.position
         tmp2.position = 1
-        _GXCommon.getObjectCount(tmp2)
+        _GXCommon.get_object_count(tmp2)
         e = GXEcdsa(certifier)
-        tmp3 = GXAsn1Converter.fromByteArray(self.signature)
+        tmp3 = GXAsn1Converter.from_byte_array(self.signature)
         bb = GXByteBuffer()
-        if self.signatureAlgorithm == HashAlgorithm.SHA256WITH_ECDSA:
+        if self.signature_algorithm == HashAlgorithm.SHA256WITH_ECDSA:
             size = 32
         else:
             size = 48
@@ -1029,7 +1209,12 @@ class GXx509Certificate:
         else:
             start = 1
         bb.set(tmp3[1].value, start, size)
-        return e.verify(bb.array(), tmp2.subArray(tmp2.position, tmp2.available))
+        return e.verify(
+            bb.array(),
+            _api_value(tmp2, "sub_array", "subArray")(tmp2.position, tmp2.available),
+        )
+
+    isCertified = _deprecated_method(is_certified, "isCertified", "is_certified")
 
     # pylint: disable=import-outside-toplevel, bare-except
     @classmethod
@@ -1054,7 +1239,7 @@ class GXx509Certificate:
             usage = KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT
         else:
             usage = KeyUsage.NONE
-        subject = GXAsn1Converter.systemTitleToSubject(systemtitle)
+        subject = GXAsn1Converter.system_title_to_subject(systemtitle)
         certificates = []
         files = [
             f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f))
@@ -1064,7 +1249,8 @@ class GXx509Certificate:
                 try:
                     cert = cls.load(it)
                     if (
-                        usage in (KeyUsage.NONE, cert.keyUsage)
+                        usage
+                        in (KeyUsage.NONE, _api_value(cert, "key_usage", "keyUsage"))
                     ) and cert.subject.contains(subject):
                         certificates.append(cert)
                 except:
@@ -1072,14 +1258,17 @@ class GXx509Certificate:
         return certificates
 
     # pylint: disable=import-outside-toplevel
-    def getSystemTitle(self):
-        """
-        Returns system title from the certificate.
-        """
+    @_canonical_api("getSystemTitle", "get_system_title", "instance", {}, "method")
+    def get_system_title(self):
+        """Returns system title from the certificate."""
         from .GXAsn1Converter import GXAsn1Converter
 
         if not self.subject:
             return None
-        return GXByteBuffer.hexToBytes(
-            GXAsn1Converter.hexSystemTitleFromSubject(self.subject)
+        return GXByteBuffer.hex_to_bytes(
+            GXAsn1Converter.hex_system_title_from_subject(self.subject)
         )
+
+    getSystemTitle = _deprecated_method(
+        get_system_title, "getSystemTitle", "get_system_title"
+    )

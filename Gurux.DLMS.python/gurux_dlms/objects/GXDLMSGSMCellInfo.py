@@ -1,48 +1,60 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSGSMCellInfo; obsolete spellings remain compatible."""
 
-###Python 2 requires this
-#pylint: disable=bad-option-value,old-style-class,too-few-public-methods
+from .._api_migration import _migrated_attribute
+
+
 class GXDLMSGSMCellInfo:
+    """Protocol state and operations for GXDLMSGSMCellInfo."""
+
     def __init__(self):
         """
         Constructor.
         """
-        self.cellId = 0
+        self.cell_id = 0
         self.ber = 0
-        self.locationId = 0
-        self.signalQuality = 0
-        self.mobileCountryCode = 0
-        self.mobileNetworkCode = 0
-        self.channelNumber = 0
+        self.location_id = 0
+        self.signal_quality = 0
+        self.mobile_country_code = 0
+        self.mobile_network_code = 0
+        self.channel_number = 0
+
+    cell_id, cellId = _migrated_attribute("cellId", "cell_id")
+    channel_number, channelNumber = _migrated_attribute(
+        "channelNumber", "channel_number"
+    )
+    location_id, locationId = _migrated_attribute("locationId", "location_id")
+    mobile_country_code, mobileCountryCode = _migrated_attribute(
+        "mobileCountryCode", "mobile_country_code"
+    )
+    mobile_network_code, mobileNetworkCode = _migrated_attribute(
+        "mobileNetworkCode", "mobile_network_code"
+    )
+    signal_quality, signalQuality = _migrated_attribute(
+        "signalQuality", "signal_quality"
+    )

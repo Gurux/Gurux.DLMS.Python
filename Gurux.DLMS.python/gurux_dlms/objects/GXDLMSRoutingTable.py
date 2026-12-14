@@ -1,36 +1,34 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http:#www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSRoutingTable; obsolete spellings remain compatible."""
+
+from .._api_migration import _canonical_api, _deprecated_property
+
+
 class GXDLMSRoutingTable:
     """
     G3-PLC 6LoWPAN routing table.
@@ -44,67 +42,91 @@ class GXDLMSRoutingTable:
     __validTime = None
 
     @property
-    def destinationAddress(self):
-        """
-        Address of the destination.
-        """
+    @_canonical_api("destinationAddress", "destination_address", "instance", {}, "fget")
+    def destination_address(self):
+        """Address of the destination."""
         return self.__destinationAddress
 
-    @destinationAddress.setter
-    def destinationAddress(self, value):
+    @destination_address.setter
+    @_canonical_api("destinationAddress", "destination_address", "instance", {}, "fset")
+    def destination_address(self, value):
+        """Execute the destination address operation using the supplied protocol state."""
         self.__destinationAddress = value
 
+    destinationAddress = _deprecated_property(
+        destination_address, "destinationAddress", "destination_address"
+    )
+
     @property
-    def nextHopAddress(self):
-        """
-        Address of the next hop on the route towards the destination.
-        """
+    @_canonical_api("nextHopAddress", "next_hop_address", "instance", {}, "fget")
+    def next_hop_address(self):
+        """Address of the next hop on the route towards the destination."""
         return self.__nextHopAddress
 
-    @nextHopAddress.setter
-    def nextHopAddress(self, value):
+    @next_hop_address.setter
+    @_canonical_api("nextHopAddress", "next_hop_address", "instance", {}, "fset")
+    def next_hop_address(self, value):
+        """Execute the next hop address operation using the supplied protocol state."""
         self.__nextHopAddress = value
 
+    nextHopAddress = _deprecated_property(
+        next_hop_address, "nextHopAddress", "next_hop_address"
+    )
+
     @property
-    def routeCost(self):
-        """
-        Cumulative link cost along the route towards the destination.
-        """
+    @_canonical_api("routeCost", "route_cost", "instance", {}, "fget")
+    def route_cost(self):
+        """Cumulative link cost along the route towards the destination."""
         return self.__routeCost
 
-    @routeCost.setter
-    def routeCost(self, value):
+    @route_cost.setter
+    @_canonical_api("routeCost", "route_cost", "instance", {}, "fset")
+    def route_cost(self, value):
+        """Execute the route cost operation using the supplied protocol state."""
         self.__routeCost = value
 
+    routeCost = _deprecated_property(route_cost, "routeCost", "route_cost")
+
     @property
-    def hopCount(self):
-        """
-        Number of hops of the selected route to the destination.
-        """
+    @_canonical_api("hopCount", "hop_count", "instance", {}, "fget")
+    def hop_count(self):
+        """Number of hops of the selected route to the destination."""
         return self.__hopCount
 
-    @hopCount.setter
-    def hopCount(self, value):
+    @hop_count.setter
+    @_canonical_api("hopCount", "hop_count", "instance", {}, "fset")
+    def hop_count(self, value):
+        """Execute the hop count operation using the supplied protocol state."""
         self.__hopCount = value
 
+    hopCount = _deprecated_property(hop_count, "hopCount", "hop_count")
+
     @property
-    def weakLinkCount(self):
-        """
-        Number of weak links to destination.
-        """
+    @_canonical_api("weakLinkCount", "weak_link_count", "instance", {}, "fget")
+    def weak_link_count(self):
+        """Number of weak links to destination."""
         return self.__weakLinkCount
 
-    @weakLinkCount.setter
-    def weakLinkCount(self, value):
+    @weak_link_count.setter
+    @_canonical_api("weakLinkCount", "weak_link_count", "instance", {}, "fset")
+    def weak_link_count(self, value):
+        """Execute the weak link count operation using the supplied protocol state."""
         self.__weakLinkCount = value
 
+    weakLinkCount = _deprecated_property(
+        weak_link_count, "weakLinkCount", "weak_link_count"
+    )
+
     @property
-    def validTime(self):
-        """
-        Remaining time in minutes until when this entry in the routing table is considered valid.
-        """
+    @_canonical_api("validTime", "valid_time", "instance", {}, "fget")
+    def valid_time(self):
+        """Remaining time in minutes until when this entry in the routing table is considered valid."""
         return self.__validTime
 
-    @validTime.setter
-    def validTime(self, value):
+    @valid_time.setter
+    @_canonical_api("validTime", "valid_time", "instance", {}, "fset")
+    def valid_time(self, value):
+        """Execute the valid time operation using the supplied protocol state."""
         self.__validTime = value
+
+    validTime = _deprecated_property(valid_time, "validTime", "valid_time")

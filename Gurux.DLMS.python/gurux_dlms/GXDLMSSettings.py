@@ -1,37 +1,42 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSSettings; obsolete spellings remain compatible."""
+
 from __future__ import print_function
+
+from ._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _keyword_aliases,
+    _migrated_attribute,
+)
+
 
 from gurux_dlms.enums.CryptoKeyType import CryptoKeyType
 from .enums import (
@@ -61,6 +66,7 @@ class GXDLMSSettings:
     #
     # Server sender frame sequence starting number.
     #
+    """Protocol state and operations for GXDLMSSettings."""
     __SERVER_START_SENDER_FRAME_SEQUENCE = 0x1E
 
     #
@@ -85,8 +91,16 @@ class GXDLMSSettings:
     __MAX_RECEIVE_PDU_SIZE = 0xFFFF
 
     @classmethod
-    def getInitialConformance(cls, useLN):
-        if useLN:
+    @_canonical_api(
+        "getInitialConformance",
+        "get_initial_conformance",
+        "class",
+        {"useLN": "use_ln"},
+        "method",
+    )
+    def get_initial_conformance(cls, use_ln):
+        """Return the current initial conformance value."""
+        if use_ln:
             return (
                 Conformance.GENERAL_PROTECTION
                 | Conformance.BLOCK_TRANSFER_WITH_ACTION
@@ -108,70 +122,76 @@ class GXDLMSSettings:
             | Conformance.MULTIPLE_REFERENCES
         )
 
+    getInitialConformance = _deprecated_method(
+        get_initial_conformance, "getInitialConformance", "get_initial_conformance"
+    )
+
     #
     # Constructor.
     #
-    def __init__(self, isServer, parent):
-        self.customChallenges = False
-        self.ctoSChallenge = None
-        self.stoCChallenge = None
-        self.sourceSystemTitle = None
-        self.invokeId = 0x1
-        self.longInvokeID = 0x1
+    @_keyword_aliases({"isServer": "is_server"})
+    def __init__(self, is_server, parent):
+        """Initialize GXDLMSSettings with the supplied configuration."""
+        self.custom_challenges = False
+        self.cto_s_challenge = None
+        self.sto_c_challenge = None
+        self.source_system_title = None
+        self.invoke_id = 0x1
+        self.long_invoke_id = 0x1
         self.priority = Priority.HIGH
-        self.serviceClass = ServiceClass.CONFIRMED
-        self.clientAddress = 0
-        self.serverAddress = 0
-        self.pushClientAddress = 0
-        self.serverAddressSize = 0
+        self.service_class = ServiceClass.CONFIRMED
+        self.client_address = 0
+        self.server_address = 0
+        self.push_client_address = 0
+        self.server_address_size = 0
         self.__useLogicalNameReferencing = True
-        self.interfaceType = InterfaceType.HDLC
+        self.interface_type = InterfaceType.HDLC
         self.authentication = Authentication.NONE
         self.password = None
         self.kek = None
         self.count = 0
         self.index = 0
-        self.targetEphemeralKey = None
-        self.dlmsVersion = self.__DLMS_VERSION
+        self.target_ephemeral_key = None
+        self.dlms_version = self.__DLMS_VERSION
         self.connected = ConnectionState.NONE
-        self.allowAnonymousAccess = False
-        self.maxPduSize = self.__MAX_RECEIVE_PDU_SIZE
-        self.maxServerPDUSize = self.__MAX_RECEIVE_PDU_SIZE
-        self.startingPacketIndex = 1
+        self.allow_anonymous_access = False
+        self.max_pdu_size = self.__MAX_RECEIVE_PDU_SIZE
+        self.max_server_pdu_size = self.__MAX_RECEIVE_PDU_SIZE
+        self.starting_packet_index = 1
         # Gets current block index.
-        self.blockIndex = 1
+        self.block_index = 1
         self.cipher = None
-        self.blockNumberAck = 0
-        self.protocolVersion = None
-        self.isServer = isServer
+        self.block_number_ack = 0
+        self.protocol_version = None
+        self.is_server = is_server
         self.objects = GXDLMSObjectCollection()
         self.hdlc = GXHdlcSettings()
         self.gateway = None
-        self.proposedConformance = GXDLMSSettings.getInitialConformance(
+        self.proposed_conformance = GXDLMSSettings.get_initial_conformance(
             self.__useLogicalNameReferencing
         )
-        self.receiverFrame = 0
-        self.senderFrame = 0
-        self.resetFrameSequence()
-        self.gbtWindowSize = 1
-        self.userId = -1
+        self.receiver_frame = 0
+        self.sender_frame = 0
+        self.reset_frame_sequence()
+        self.gbt_window_size = 1
+        self.user_id = -1
         # Quality of service.
-        self.qualityOfService = 0
-        self.useUtc2NormalTime = False
-        self.increaseInvocationCounterForGMacAuthentication = False
-        self.dateTimeSkips = DateTimeSkips.NONE
+        self.quality_of_service = 0
+        self.use_utc2_normal_time = False
+        self.increase_invocation_counter_for_g_mac_authentication = False
+        self.date_time_skips = DateTimeSkips.NONE
         self.standard = Standard.DLMS
-        self.negotiatedConformance = Conformance.NONE
-        self.invokeID = 0
+        self.negotiated_conformance = Conformance.NONE
+        self.invoke_id_legacy = 0
         self.command = 0
-        self.commandType = 0
-        self.useCustomChallenge = False
-        self.preEstablishedSystemTitle = None
+        self.command_type = 0
+        self.use_custom_challenge = False
+        self.pre_established_system_title = None
         # Assigned association for the server.
         self.__assignedAssociation = None
 
         # compression options.
-        self.compressionOptions = GXCompressionOptions()
+        self.compression_options = GXCompressionOptions()
 
         ###Event listeners.
         self.__listeners = []
@@ -181,71 +201,130 @@ class GXDLMSSettings:
     #
     # Client to Server challenge.
     #
-    def getCtoSChallenge(self):
-        return self.ctoSChallenge
+    @_canonical_api("getCtoSChallenge", "get_cto_s_challenge", "instance", {}, "method")
+    def get_cto_s_challenge(self):
+        """Client to Server challenge."""
+        return self.cto_s_challenge
+
+    getCtoSChallenge = _deprecated_method(
+        get_cto_s_challenge, "getCtoSChallenge", "get_cto_s_challenge"
+    )
 
     #
     # Notify client from decrypted PDU.
     #
     def _onPduEventHandler(self, complete, data):
+        """Notify client from decrypted PDU."""
         for it in self.__listeners:
             if isinstance(it, IGXCryptoNotifier):
-                it.onPduEventHandler(it, complete, data)
+                _api_value(it, "on_pdu_event_handler", "onPduEventHandler")(
+                    it, complete, data
+                )
 
     #
-    # Notify client from decrypted PDU.
-    #
     def _onCompression(self, args):
+        """Return whether a compression handler was registered."""
+        handled = False
         for it in self.__listeners:
             if isinstance(it, IGXCompressionNotifier):
-                it.onCompression(args)
+                _api_value(it, "on_compression", "onCompression")(args)
+                handled = True
+        return handled
 
     #
     # @param value
     # Client to Server challenge.
     #
-    def setCtoSChallenge(self, value):
-        if not self.customChallenges or self.ctoSChallenge is None:
-            self.ctoSChallenge = value
+    @_canonical_api("setCtoSChallenge", "set_cto_s_challenge", "instance", {}, "method")
+    def set_cto_s_challenge(self, value):
+        """Client to Server challenge."""
+        if not self.custom_challenges or self.cto_s_challenge is None:
+            self.cto_s_challenge = value
+
+    setCtoSChallenge = _deprecated_method(
+        set_cto_s_challenge, "setCtoSChallenge", "set_cto_s_challenge"
+    )
 
     #
     # Server to Client challenge.
     #
-    def getStoCChallenge(self):
-        return self.stoCChallenge
+    @_canonical_api("getStoCChallenge", "get_sto_c_challenge", "instance", {}, "method")
+    def get_sto_c_challenge(self):
+        """Server to Client challenge."""
+        return self.sto_c_challenge
+
+    getStoCChallenge = _deprecated_method(
+        get_sto_c_challenge, "getStoCChallenge", "get_sto_c_challenge"
+    )
 
     #
     # @param value
     # Server to Client challenge.
     #
-    def setStoCChallenge(self, value):
-        if not self.customChallenges or self.stoCChallenge is None:
-            self.stoCChallenge = value
+    @_canonical_api("setStoCChallenge", "set_sto_c_challenge", "instance", {}, "method")
+    def set_sto_c_challenge(self, value):
+        """Server to Client challenge."""
+        if not self.custom_challenges or self.sto_c_challenge is None:
+            self.sto_c_challenge = value
+
+    setStoCChallenge = _deprecated_method(
+        set_sto_c_challenge, "setStoCChallenge", "set_sto_c_challenge"
+    )
 
     #
     # Is connection accepted.
     #
-    def acceptConnection(self):
+    @_canonical_api("acceptConnection", "accept_connection", "instance", {}, "method")
+    def accept_connection(self):
+        """Is connection accepted."""
         return (
-            self.connected != ConnectionState.NONE
-            or self.allowAnonymousAccess
-            or (self.cipher and self.cipher.sharedSecret)
+            (self.connected & ConnectionState.DLMS) != 0
+            or self.allow_anonymous_access
+            or (
+                self.cipher and _api_value(self.cipher, "shared_secret", "sharedSecret")
+            )
         )
+
+    acceptConnection = _deprecated_method(
+        accept_connection, "acceptConnection", "accept_connection"
+    )
 
     #
     # Reset frame sequence.
     #
-    def resetFrameSequence(self):
-        if self.isServer:
-            self.senderFrame = self.__SERVER_START_SENDER_FRAME_SEQUENCE
-            self.receiverFrame = self.__SERVER_START_RECEIVER_FRAME_SEQUENCE
+    @_canonical_api(
+        "resetFrameSequence", "reset_frame_sequence", "instance", {}, "method"
+    )
+    def reset_frame_sequence(self):
+        """Reset frame sequence."""
+        if self.is_server:
+            self.sender_frame = self.__SERVER_START_SENDER_FRAME_SEQUENCE
+            self.receiver_frame = self.__SERVER_START_RECEIVER_FRAME_SEQUENCE
         else:
-            self.senderFrame = self.__CLIENT_START_SENDER_FRAME_SEQUENCE
-            self.receiverFrame = self.__CLIENT_START_RCEIVER_FRAME_SEQUENCE
+            self.sender_frame = self.__CLIENT_START_SENDER_FRAME_SEQUENCE
+            self.receiver_frame = self.__CLIENT_START_RCEIVER_FRAME_SEQUENCE
+
+    resetFrameSequence = _deprecated_method(
+        reset_frame_sequence, "resetFrameSequence", "reset_frame_sequence"
+    )
 
     # pylint: disable=too-many-return-statements
-    def checkFrame(self, frame_, xml):
+    @_canonical_api("checkFrame", "check_frame", "instance", {}, "method")
+    def check_frame(self, frame_, xml):
+        if self.is_server:
+            self.hdlc_sequence_error=0
+            if frame_&3==3:
+                if frame_==0x93:self.reset_frame_sequence()
+                return True
+            next_receive=(((self.receiver_frame>>1)&7)+1)&7
+            next_send=(((self.sender_frame>>1)&7)+1)&7
+            if frame_&1==0 and (frame_>>1)&7==(self.receiver_frame>>1)&7:self.hdlc_sequence_error=3
+            elif (frame_>>5)&7!=next_send:self.hdlc_sequence_error=2
+            elif frame_&1==0 and (frame_>>1)&7!=next_receive:self.hdlc_sequence_error=1
+            elif frame_&1==0:self.receiver_frame=frame_
+            return True
         #  If notify
+        """Execute the check frame operation using the supplied protocol state."""
         if frame_ == 0x13:
             return True
 
@@ -253,72 +332,79 @@ class GXDLMSSettings:
         if (frame_ & HdlcFrameType.U_FRAME) == HdlcFrameType.U_FRAME:
             if frame_ == 0x93:
                 isEcho = (
-                    not self.isServer
+                    not self.is_server
                     and frame_ == 0x93
-                    and self.senderFrame in (0x10, 0xFE)
-                    and self.receiverFrame == 0xE
+                    and self.sender_frame in (0x10, 0xFE)
+                    and self.receiver_frame == 0xE
                 )
-                self.resetFrameSequence()
+                self.reset_frame_sequence()
                 return not isEcho
-            if frame_ == 0x73 and not self.isServer:
-                return self.senderFrame == 0xFE and self.receiverFrame == 0xE
+            if frame_ == 0x73 and not self.is_server:
+                return self.sender_frame == 0xFE and self.receiver_frame == 0xE
             return True
         #  If S -frame.
         if (frame_ & HdlcFrameType.S_FRAME) == HdlcFrameType.S_FRAME:
             # If echo.
-            if frame_ == (self.senderFrame & 0xF1):
+            if frame_ == (self.sender_frame & 0xF1):
                 return False
-            self.receiverFrame = self.increaseReceiverSequence(self.receiverFrame)
+            self.receiver_frame = self.increase_receiver_sequence(self.receiver_frame)
             return True
         #  Handle I-frame.
-        if (self.senderFrame & 0x1) == 0:
-            expected = GXDLMSSettings.increaseReceiverSequence(
-                GXDLMSSettings.increaseSendSequence(self.receiverFrame)
+        if (self.sender_frame & 0x1) == 0:
+            expected = GXDLMSSettings.increase_receiver_sequence(
+                GXDLMSSettings.increase_send_sequence(self.receiver_frame)
             )
             if frame_ == expected:
-                self.receiverFrame = frame_
+                self.receiver_frame = frame_
                 return True
             # If the final bit is not set.
-            if frame_ == (expected & ~0x10) and self.hdlc.windowSizeRX != 1:
-                self.receiverFrame = frame_
+            if (
+                frame_ == (expected & ~0x10)
+                and _api_value(self.hdlc, "window_size_rx", "windowSizeRX") != 1
+            ):
+                self.receiver_frame = frame_
                 return True
             # If Final bit is not set for the previous message.
-            if (self.receiverFrame & 0x10) == 0 and self.hdlc.windowSizeRX != 1:
-                expected = 0x10 | self.increaseSendSequence(self.receiverFrame)
+            if (self.receiver_frame & 0x10) == 0 and _api_value(
+                self.hdlc, "window_size_rx", "windowSizeRX"
+            ) != 1:
+                expected = 0x10 | self.increase_send_sequence(self.receiver_frame)
                 if frame_ == expected:
-                    self.receiverFrame = frame_
+                    self.receiver_frame = frame_
                     return True
                 # If the final bit is not set.
                 if frame_ == (expected & ~0x10):
-                    self.receiverFrame = frame_
+                    self.receiver_frame = frame_
                     return True
         else:
-            expected = self.increaseSendSequence(self.receiverFrame) & 0xFF
+            expected = self.increase_send_sequence(self.receiver_frame) & 0xFF
             #  If answer for RR.
             if frame_ == expected:
-                self.receiverFrame = frame_
+                self.receiver_frame = frame_
                 return True
             if frame_ == (expected & ~0x10):
-                self.receiverFrame = frame_
+                self.receiver_frame = frame_
                 return True
-            if self.hdlc.windowSizeRX != 1:
+            if _api_value(self.hdlc, "window_size_rx", "windowSizeRX") != 1:
                 # If HDLC window size is bigger than one.
-                expected = self.increaseReceiverSequence(
-                    self.increaseSendSequence(self.receiverFrame)
+                expected = self.increase_receiver_sequence(
+                    self.increase_send_sequence(self.receiver_frame)
                 )
                 if frame_ == expected:
-                    self.receiverFrame = frame_
+                    self.receiver_frame = frame_
                     return True
 
         # If try to find data from bytestream and not real communicating.
         if xml and (
-            (not self.isServer and self.receiverFrame == 0xE)
-            or (self.isServer and self.receiverFrame == 0xEE)
+            (not self.is_server and self.receiver_frame == 0xE)
+            or (self.is_server and self.receiver_frame == 0xEE)
         ):
-            self.receiverFrame = frame_
+            self.receiver_frame = frame_
             return True
         print("Invalid HDLC Frame: " + hex(frame_) + " Expected: " + hex(expected))
         return False
+
+    checkFrame = _deprecated_method(check_frame, "checkFrame", "check_frame")
 
     #
     # Increase receiver sequence.
@@ -328,8 +414,18 @@ class GXDLMSSettings:
     # Increased receiver frame sequence.
     #
     @classmethod
-    def increaseReceiverSequence(cls, value):
+    @_canonical_api(
+        "increaseReceiverSequence", "increase_receiver_sequence", "class", {}, "method"
+    )
+    def increase_receiver_sequence(cls, value):
+        """Increase receiver sequence. Frame value. Increased receiver frame sequence."""
         return ((value & 0xFF) + 0x20 | 0x10 | value & 0xE) & 0xFF
+
+    increaseReceiverSequence = _deprecated_method(
+        increase_receiver_sequence,
+        "increaseReceiverSequence",
+        "increase_receiver_sequence",
+    )
 
     #
     # Increase sender sequence.
@@ -339,8 +435,16 @@ class GXDLMSSettings:
     # Increased sender frame sequence.
     #
     @classmethod
-    def increaseSendSequence(cls, value):
+    @_canonical_api(
+        "increaseSendSequence", "increase_send_sequence", "class", {}, "method"
+    )
+    def increase_send_sequence(cls, value):
+        """Increase sender sequence. Frame value. Increased sender frame sequence."""
         return ((value & 0xF0 | (value + 0x2) & 0xE) & 0xFF) & 0xFF
+
+    increaseSendSequence = _deprecated_method(
+        increase_send_sequence, "increaseSendSequence", "increase_send_sequence"
+    )
 
     #
     # Generates I-frame.
@@ -348,28 +452,42 @@ class GXDLMSSettings:
     # Is this first packet.
     # Generated I-frame
     #
-    def getNextSend(self, first):
+    @_canonical_api("getNextSend", "get_next_send", "instance", {}, "method")
+    def get_next_send(self, first):
+        """Generates I-frame. Is this first packet. Generated I-frame"""
         if first:
-            self.senderFrame = self.increaseReceiverSequence(
-                self.increaseSendSequence(int(self.senderFrame))
+            self.sender_frame = self.increase_receiver_sequence(
+                self.increase_send_sequence(int(self.sender_frame))
             )
         else:
-            self.senderFrame = self.increaseSendSequence(int(self.senderFrame))
-        return self.senderFrame & 0xFF
+            self.sender_frame = self.increase_send_sequence(int(self.sender_frame))
+        return self.sender_frame & 0xFF
+
+    getNextSend = _deprecated_method(get_next_send, "getNextSend", "get_next_send")
 
     #
     # Generates Receiver Ready S-frame.
     #
-    def getReceiverReady(self):
-        self.senderFrame = self.increaseReceiverSequence((self.senderFrame | 1))
-        return self.senderFrame & 0xF1
+    @_canonical_api("getReceiverReady", "get_receiver_ready", "instance", {}, "method")
+    def get_receiver_ready(self):
+        """Generates Receiver Ready S-frame."""
+        self.sender_frame = self.increase_receiver_sequence((self.sender_frame | 1))
+        return self.sender_frame & 0xF1
+
+    getReceiverReady = _deprecated_method(
+        get_receiver_ready, "getReceiverReady", "get_receiver_ready"
+    )
 
     #
     # Generates Keep Alive S-frame.
     #
-    def getKeepAlive(self):
-        self.senderFrame = self.senderFrame | 1
-        return self.senderFrame & 0xF1
+    @_canonical_api("getKeepAlive", "get_keep_alive", "instance", {}, "method")
+    def get_keep_alive(self):
+        """Generates Keep Alive S-frame."""
+        self.sender_frame = self.sender_frame | 1
+        return self.sender_frame & 0xF1
+
+    getKeepAlive = _deprecated_method(get_keep_alive, "getKeepAlive", "get_keep_alive")
 
     #
     # Gets starting block index in HDLC framing.  Default is One based,
@@ -378,8 +496,16 @@ class GXDLMSSettings:
     #
     # Current block index.
     #
-    def getStartingPacketIndex(self):
-        return self.startingPacketIndex
+    @_canonical_api(
+        "getStartingPacketIndex", "get_starting_packet_index", "instance", {}, "method"
+    )
+    def get_starting_packet_index(self):
+        """Gets starting block index in HDLC framing.  Default is One based, but some meters use Zero based value.  Usually this is not used. Current block index."""
+        return self.starting_packet_index
+
+    getStartingPacketIndex = _deprecated_method(
+        get_starting_packet_index, "getStartingPacketIndex", "get_starting_packet_index"
+    )
 
     #
     # Set starting block index in HDLC framing.  Default is One based,
@@ -389,9 +515,17 @@ class GXDLMSSettings:
     # @param value
     # Zero based starting index.
     #
-    def setStartingPacketIndex(self, value):
-        self.startingPacketIndex = value
-        self.resetBlockIndex()
+    @_canonical_api(
+        "setStartingPacketIndex", "set_starting_packet_index", "instance", {}, "method"
+    )
+    def set_starting_packet_index(self, value):
+        """Set starting block index in HDLC framing.  Default is One based, but some meters use Zero based value.  Usually this is not used. Zero based starting index."""
+        self.starting_packet_index = value
+        self.reset_block_index()
+
+    setStartingPacketIndex = _deprecated_method(
+        set_starting_packet_index, "setStartingPacketIndex", "set_starting_packet_index"
+    )
 
     #
     # Sets current block index.
@@ -399,242 +533,541 @@ class GXDLMSSettings:
     # @param value
     # Block index.
     #
-    def setBlockIndex(self, value):
-        self.blockIndex = value
+    @_canonical_api("setBlockIndex", "set_block_index", "instance", {}, "method")
+    def set_block_index(self, value):
+        """Sets current block index. Block index."""
+        self.block_index = value
+
+    setBlockIndex = _deprecated_method(
+        set_block_index, "setBlockIndex", "set_block_index"
+    )
 
     #
     # Block number acknowledged in GBT.
     #
-    def getBlockNumberAck(self):
-        return self.blockNumberAck
+    @_canonical_api(
+        "getBlockNumberAck", "get_block_number_ack", "instance", {}, "method"
+    )
+    def get_block_number_ack(self):
+        """Block number acknowledged in GBT."""
+        return self.block_number_ack
+
+    getBlockNumberAck = _deprecated_method(
+        get_block_number_ack, "getBlockNumberAck", "get_block_number_ack"
+    )
 
     #
     # @param value
     # Block number acknowledged in GBT.
     #
-    def setBlockNumberAck(self, value):
-        self.blockNumberAck = value
+    @_canonical_api(
+        "setBlockNumberAck", "set_block_number_ack", "instance", {}, "method"
+    )
+    def set_block_number_ack(self, value):
+        """Block number acknowledged in GBT."""
+        self.block_number_ack = value
+
+    setBlockNumberAck = _deprecated_method(
+        set_block_number_ack, "setBlockNumberAck", "set_block_number_ack"
+    )
 
     #
     # Resets block index to default value.
     #
-    def resetBlockIndex(self):
-        self.blockIndex = self.startingPacketIndex
-        self.blockNumberAck = 0
+    @_canonical_api("resetBlockIndex", "reset_block_index", "instance", {}, "method")
+    def reset_block_index(self):
+        """Resets block index to default value."""
+        self.block_index = self.starting_packet_index
+        self.block_number_ack = 0
+
+    resetBlockIndex = _deprecated_method(
+        reset_block_index, "resetBlockIndex", "reset_block_index"
+    )
 
     #
     # Increases block index.
     #
-    def increaseBlockIndex(self):
-        self.blockIndex += 1
+    @_canonical_api(
+        "increaseBlockIndex", "increase_block_index", "instance", {}, "method"
+    )
+    def increase_block_index(self):
+        """Increases block index."""
+        self.block_index += 1
+
+    increaseBlockIndex = _deprecated_method(
+        increase_block_index, "increaseBlockIndex", "increase_block_index"
+    )
 
     # Is Logical Name Referencing used.
     # Don't use property. For some reason Python 2.7 doesn't call it in Rasbperry PI.
-    def getUseLogicalNameReferencing(self):
+    @_canonical_api(
+        "getUseLogicalNameReferencing",
+        "get_use_logical_name_referencing",
+        "instance",
+        {},
+        "method",
+    )
+    def get_use_logical_name_referencing(self):
+        """Is Logical Name Referencing used. Don't use property. For some reason Python 2.7 doesn't call it in Rasbperry PI."""
         return self.__useLogicalNameReferencing
 
+    getUseLogicalNameReferencing = _deprecated_method(
+        get_use_logical_name_referencing,
+        "getUseLogicalNameReferencing",
+        "get_use_logical_name_referencing",
+    )
+
     # Is Logical Name Referencing used.
     # Don't use property. For some reason Python 2.7 doesn't call it in Rasbperry PI.
-    def setUseLogicalNameReferencing(self, value):
+    @_canonical_api(
+        "setUseLogicalNameReferencing",
+        "set_use_logical_name_referencing",
+        "instance",
+        {},
+        "method",
+    )
+    def set_use_logical_name_referencing(self, value):
+        """Is Logical Name Referencing used. Don't use property. For some reason Python 2.7 doesn't call it in Rasbperry PI."""
         if self.__useLogicalNameReferencing != value:
             self.__useLogicalNameReferencing = value
-            self.proposedConformance = GXDLMSSettings.getInitialConformance(
+            self.proposed_conformance = GXDLMSSettings.get_initial_conformance(
                 self.__useLogicalNameReferencing
             )
+
+    setUseLogicalNameReferencing = _deprecated_method(
+        set_use_logical_name_referencing,
+        "setUseLogicalNameReferencing",
+        "set_use_logical_name_referencing",
+    )
 
     #
     # Invoke ID.
     #
-    def getInvokeID(self):
-        return self.invokeID
+    @_canonical_api("getInvokeID", "get_invoke_id", "instance", {}, "method")
+    def get_invoke_id(self):
+        """Return the current invoke id value."""
+        return self.invoke_id_legacy
+
+    getInvokeID = _deprecated_method(get_invoke_id, "getInvokeID", "get_invoke_id")
 
     #
     # @param value
     # update invoke ID.
     #
-    def updateInvokeId(self, value):
+    @_canonical_api("updateInvokeId", "update_invoke_id", "instance", {}, "method")
+    def update_invoke_id(self, value):
         # pylint: disable=bad-option-value,redefined-variable-type
+        """Execute the update invoke id operation using the supplied protocol state."""
         if (value & 0x80) != 0:
             self.priority = Priority.HIGH
         else:
             self.priority = Priority.NORMAL
         if (value & 0x40) != 0:
-            self.serviceClass = ServiceClass.CONFIRMED
+            self.service_class = ServiceClass.CONFIRMED
         else:
-            self.serviceClass = ServiceClass.UN_CONFIRMED
-        self.invokeID = int((value & 0xF))
+            self.service_class = ServiceClass.UN_CONFIRMED
+        self.invoke_id_legacy = int((value & 0xF))
+
+    updateInvokeId = _deprecated_method(
+        update_invoke_id, "updateInvokeId", "update_invoke_id"
+    )
 
     #
     # @param value
     # Invoke ID.
     #
-    def setInvokeID(self, value):
+    @_canonical_api("setInvokeID", "set_invoke_id", "instance", {}, "method")
+    def set_invoke_id(self, value):
+        """Update the configured invoke id value."""
         if value > 0xF:
             raise ValueError("Invalid InvokeID")
-        self.invokeID = int(value)
+        self.invoke_id_legacy = int(value)
+
+    setInvokeID = _deprecated_method(set_invoke_id, "setInvokeID", "set_invoke_id")
 
     #
     # Invoke ID.
     #
-    def getLongInvokeID(self):
-        return self.longInvokeID
+    @_canonical_api("getLongInvokeID", "get_long_invoke_id", "instance", {}, "method")
+    def get_long_invoke_id(self):
+        """Return the current long invoke id value."""
+        return self.long_invoke_id
+
+    getLongInvokeID = _deprecated_method(
+        get_long_invoke_id, "getLongInvokeID", "get_long_invoke_id"
+    )
 
     #
     # @param value
     # Invoke ID.
     #
-    def setLongInvokeID(self, value):
+    @_canonical_api("setLongInvokeID", "set_long_invoke_id", "instance", {}, "method")
+    def set_long_invoke_id(self, value):
+        """Update the configured long invoke id value."""
         if value > 0xFFFFFFFF:
             raise ValueError("Invalid InvokeID")
-        self.longInvokeID = value
+        self.long_invoke_id = value
+
+    setLongInvokeID = _deprecated_method(
+        set_long_invoke_id, "setLongInvokeID", "set_long_invoke_id"
+    )
 
     #
     # Source system title.
     #
-    def getSourceSystemTitle(self):
-        return self.sourceSystemTitle
+    @_canonical_api(
+        "getSourceSystemTitle", "get_source_system_title", "instance", {}, "method"
+    )
+    def get_source_system_title(self):
+        """Return the current source system title value."""
+        return self.source_system_title
+
+    getSourceSystemTitle = _deprecated_method(
+        get_source_system_title, "getSourceSystemTitle", "get_source_system_title"
+    )
 
     #
     # @param value
     # Source system title.
     #
-    def setSourceSystemTitle(self, value):
+    @_canonical_api(
+        "setSourceSystemTitle", "set_source_system_title", "instance", {}, "method"
+    )
+    def set_source_system_title(self, value):
+        """Update the configured source system title value."""
         if not value or len(value) != 8:
             raise ValueError("Invalid client system title.")
-        self.sourceSystemTitle = value
+        self.source_system_title = value
+
+    setSourceSystemTitle = _deprecated_method(
+        set_source_system_title, "setSourceSystemTitle", "set_source_system_title"
+    )
 
     #
     # Long data count.
     #
-    def getCount(self):
+    @_canonical_api("getCount", "get_count", "instance", {}, "method")
+    def get_count(self):
+        """Return the current count value."""
         return self.count
+
+    getCount = _deprecated_method(get_count, "getCount", "get_count")
 
     #
     # @param value
     # Data count.
     #
-    def setCount(self, value):
+    @_canonical_api("setCount", "set_count", "instance", {}, "method")
+    def set_count(self, value):
+        """Update the configured count value."""
         if value < 0:
             raise ValueError("Invalid count.")
         self.count = value
 
+    setCount = _deprecated_method(set_count, "setCount", "set_count")
+
     #
     # Long data index.
     #
-    def getIndex(self):
+    @_canonical_api("getIndex", "get_index", "instance", {}, "method")
+    def get_index(self):
+        """Return the current index value."""
         return self.index
+
+    getIndex = _deprecated_method(get_index, "getIndex", "get_index")
 
     #
     # @param value
     # Long data index
     #
-    def setIndex(self, value):
+    @_canonical_api("setIndex", "set_index", "instance", {}, "method")
+    def set_index(self, value):
+        """Update the configured index value."""
         if value < 0:
             raise ValueError("Invalid Index.")
         self.index = value
 
+    setIndex = _deprecated_method(set_index, "setIndex", "set_index")
+
     # Encrypt or decrypt the data using external Hardware Security Module.
-    def crypt(self, certificateType, Data, encrypt, keyType):
+    @_keyword_aliases(
+        {"certificateType": "certificate_type", "keyType": "key_type", "Data": "data"}
+    )
+    def crypt(self, certificate_type, data, encrypt, key_type):
+        """Encrypt or decrypt the data using external Hardware Security Module."""
         for it in self.__listeners:
             if isinstance(it, IGXCryptoNotifier):
                 args = GXCryptoKeyParameter()
-                args.keyType = keyType
+                _api_slot(args, "key_type", "keyType").value = key_type
                 args.encrypt = encrypt
-                args.systemTitle = self.cipher.systemTitle
-                args.recipientSystemTitle = self.sourceSystemTitle
-                args.certificateType = certificateType
-                args.invocationCounter = self.cipher.invocationCounter
-                args.securitySuite = self.cipher.securitySuite
-                args.securityPolicy = self.cipher.securityPolicy
+                _api_slot(args, "system_title", "systemTitle").value = _api_value(
+                    self.cipher, "system_title", "systemTitle"
+                )
+                _api_slot(
+                    args, "recipient_system_title", "recipientSystemTitle"
+                ).value = self.source_system_title
+                _api_slot(args, "certificate_type", "certificateType").value = (
+                    certificate_type
+                )
+                _api_slot(args, "invocation_counter", "invocationCounter").value = (
+                    _api_value(self.cipher, "invocation_counter", "invocationCounter")
+                )
+                _api_slot(args, "security_suite", "securitySuite").value = _api_value(
+                    self.cipher, "security_suite", "securitySuite"
+                )
+                _api_slot(args, "security_policy", "securityPolicy").value = _api_value(
+                    self.cipher, "security_policy", "securityPolicy"
+                )
                 if encrypt:
-                    args.plainText = Data
+                    _api_slot(args, "plain_text", "plainText").value = data
                 else:
-                    args.encrypted = Data
-                args.authenticationKey = self.cipher.authenticationKey
+                    args.encrypted = data
+                _api_slot(args, "authentication_key", "authenticationKey").value = (
+                    _api_value(self.cipher, "authentication_key", "authenticationKey")
+                )
                 if (
-                    len(self.cipher.dedicatedKey) == 16
+                    len(_api_value(self.cipher, "dedicated_key", "dedicatedKey")) == 16
                     and (self.connected & ConnectionState.DLMS) != 0
                 ):
-                    args.blockCipherKey = self.cipher.dedicatedKey
+                    _api_slot(args, "block_cipher_key", "blockCipherKey").value = (
+                        _api_value(self.cipher, "dedicated_key", "dedicatedKey")
+                    )
                 else:
-                    args.blockCipherKey = self.cipher.blockCipherKey
+                    _api_slot(args, "block_cipher_key", "blockCipherKey").value = (
+                        _api_value(self.cipher, "block_cipher_key", "blockCipherKey")
+                    )
                 it.crypto(it, args)
                 if encrypt:
                     return args.encrypted
-                return args.plainText
+                return _api_value(args, "plain_text", "plainText")
             return None
 
     # pylint: disable=import-outside-toplevel, too-many-nested-blocks
-    def getKey(self, certificateType, systemTitle, encrypt):
+    @_canonical_api(
+        "getKey",
+        "get_key",
+        "instance",
+        {"certificateType": "certificate_type", "systemTitle": "system_title"},
+        "method",
+    )
+    def get_key(self, certificate_type, system_title, encrypt):
+        """Return the current key value."""
         from .asn.enums.KeyUsage import KeyUsage
         from .objects.GXDLMSAssociationLogicalName import GXDLMSAssociationLogicalName
 
         for it in self.__listeners:
             if isinstance(it, IGXCryptoNotifier):
-                if certificateType == CertificateType.DIGITAL_SIGNATURE:
-                    if encrypt:
-                        if self.cipher.signingKeyPair and self.cipher.signingKeyPair[1]:
-                            return self.cipher.signingKeyPair[1]
-                    elif self.cipher.signingKeyPair and self.cipher.signingKeyPair[0]:
-                        return self.cipher.signingKeyPair[0]
-                elif certificateType == CertificateType.KEY_AGREEMENT:
+                if certificate_type == CertificateType.DIGITAL_SIGNATURE:
                     if encrypt:
                         if (
-                            self.cipher.keyAgreementKeyPair
-                            and self.cipher.keyAgreementKeyPair[1]
+                            _api_value(
+                                self.cipher, "signing_key_pair", "signingKeyPair"
+                            )
+                            and _api_value(
+                                self.cipher, "signing_key_pair", "signingKeyPair"
+                            )[1]
+                        ):
+                            return _api_value(
+                                self.cipher, "signing_key_pair", "signingKeyPair"
+                            )[1]
+                    elif (
+                        _api_value(self.cipher, "signing_key_pair", "signingKeyPair")
+                        and _api_value(
+                            self.cipher, "signing_key_pair", "signingKeyPair"
+                        )[0]
+                    ):
+                        return _api_value(
+                            self.cipher, "signing_key_pair", "signingKeyPair"
+                        )[0]
+                elif certificate_type == CertificateType.KEY_AGREEMENT:
+                    if encrypt:
+                        if (
+                            _api_value(
+                                self.cipher,
+                                "key_agreement_key_pair",
+                                "keyAgreementKeyPair",
+                            )
+                            and _api_value(
+                                self.cipher,
+                                "key_agreement_key_pair",
+                                "keyAgreementKeyPair",
+                            )[1]
                         ):
                             return self.cipher.KeyAgreementKeyPair[1]
                     elif (
-                        self.cipher.keyAgreementKeyPair
-                        and self.cipher.keyAgreementKeyPair[0]
+                        _api_value(
+                            self.cipher, "key_agreement_key_pair", "keyAgreementKeyPair"
+                        )
+                        and _api_value(
+                            self.cipher, "key_agreement_key_pair", "keyAgreementKeyPair"
+                        )[0]
                     ):
-                        return self.cipher.keyAgreementKeyPair[0]
+                        return _api_value(
+                            self.cipher, "key_agreement_key_pair", "keyAgreementKeyPair"
+                        )[0]
                 # Find keys from security setup object.
                 if (
                     isinstance(self.__assignedAssociation, GXDLMSAssociationLogicalName)
-                    and systemTitle
+                    and system_title
                 ):
-                    ss = self.__assignedAssociation.objectList.findByLN(
+                    ss = _api_value(
+                        _api_value(
+                            self.__assignedAssociation, "object_list", "objectList"
+                        ),
+                        "find_by_ln",
+                        "findByLN",
+                    )(
                         ObjectType.SECURITY_SETUP,
-                        self.__assignedAssociation.securitySetupReference,
+                        _api_value(
+                            self.__assignedAssociation,
+                            "security_setup_reference",
+                            "securitySetupReference",
+                        ),
                     )
                     if ss:
-                        if certificateType == CertificateType.DIGITAL_SIGNATURE:
+                        if certificate_type == CertificateType.DIGITAL_SIGNATURE:
                             cert = ss.ServerCertificates.FindBySystemTitle(
-                                systemTitle, KeyUsage.DIGITAL_SIGNATURE
+                                system_title, KeyUsage.DIGITAL_SIGNATURE
                             )
                             if cert and ss.signingKey:
                                 if encrypt:
                                     if ss.signingKey[1]:
                                         return ss.signingKey[1]
-                                elif cert.publicKey:
-                                    return cert.publicKey
-                        elif certificateType == CertificateType.KEY_AGREEMENT:
+                                elif _api_value(cert, "public_key", "publicKey"):
+                                    return _api_value(cert, "public_key", "publicKey")
+                        elif certificate_type == CertificateType.KEY_AGREEMENT:
                             cert = ss.ServerCertificates.FindBySystemTitle(
-                                systemTitle, KeyUsage.KEY_AGREEMENT
+                                system_title, KeyUsage.KEY_AGREEMENT
                             )
                             if cert and ss.keyAgreementKey:
                                 if encrypt:
                                     if ss.keyAgreementKey[1]:
                                         return ss.KeyAgreementKey[1]
-                                elif cert.publicKey:
-                                    return cert.publicKey
+                                elif _api_value(cert, "public_key", "publicKey"):
+                                    return _api_value(cert, "public_key", "publicKey")
 
                 args = GXCryptoKeyParameter()
                 args.encrypt = encrypt
-                args.securitySuite = self.cipher.securitySuite
-                args.certificateType = certificateType
-                args.systemTitle = systemTitle
-                if it.onKey:
-                    it.onKey(it, args)
+                _api_slot(args, "security_suite", "securitySuite").value = _api_value(
+                    self.cipher, "security_suite", "securitySuite"
+                )
+                _api_slot(args, "certificate_type", "certificateType").value = (
+                    certificate_type
+                )
+                _api_slot(args, "system_title", "systemTitle").value = system_title
+                if _api_value(it, "on_key", "onKey"):
+                    _api_value(it, "on_key", "onKey")(it, args)
                 if encrypt:
-                    return args.privateKey
-                return args.publicKey
+                    return _api_value(args, "private_key", "privateKey")
+                return _api_value(args, "public_key", "publicKey")
         return None
 
+    getKey = _deprecated_method(get_key, "getKey", "get_key")
+
     # pylint: disable=import-outside-toplevel, too-many-nested-blocks
-    def getKey2(self, args):
+    @_canonical_api("getKey2", "get_key2", "instance", {}, "method")
+    def get_key2(self, args):
+        """Return the current key2 value."""
         for it in self.__listeners:
             if isinstance(it, IGXCryptoNotifier):
-                if it.onKey:
-                    it.onKey(it, args)
+                if _api_value(it, "on_key", "onKey"):
+                    _api_value(it, "on_key", "onKey")(it, args)
+
+    getKey2 = _deprecated_method(get_key2, "getKey2", "get_key2")
+
+    allow_anonymous_access, allowAnonymousAccess = _migrated_attribute(
+        "allowAnonymousAccess", "allow_anonymous_access"
+    )
+    block_index, blockIndex = _migrated_attribute("blockIndex", "block_index")
+    block_number_ack, blockNumberAck = _migrated_attribute(
+        "blockNumberAck", "block_number_ack"
+    )
+    client_address, clientAddress = _migrated_attribute(
+        "clientAddress", "client_address"
+    )
+    command_type, commandType = _migrated_attribute("commandType", "command_type")
+    compression_options, compressionOptions = _migrated_attribute(
+        "compressionOptions", "compression_options"
+    )
+    cto_s_challenge, ctoSChallenge = _migrated_attribute(
+        "ctoSChallenge", "cto_s_challenge"
+    )
+    custom_challenges, customChallenges = _migrated_attribute(
+        "customChallenges", "custom_challenges"
+    )
+    date_time_skips, dateTimeSkips = _migrated_attribute(
+        "dateTimeSkips", "date_time_skips"
+    )
+    dlms_version, dlmsVersion = _migrated_attribute("dlmsVersion", "dlms_version")
+    gbt_window_size, gbtWindowSize = _migrated_attribute(
+        "gbtWindowSize", "gbt_window_size"
+    )
+    (
+        increase_invocation_counter_for_g_mac_authentication,
+        increaseInvocationCounterForGMacAuthentication,
+    ) = _migrated_attribute(
+        "increaseInvocationCounterForGMacAuthentication",
+        "increase_invocation_counter_for_g_mac_authentication",
+    )
+    interface_type, interfaceType = _migrated_attribute(
+        "interfaceType", "interface_type"
+    )
+    invoke_id_legacy, invokeID = _migrated_attribute("invokeID", "invoke_id_legacy")
+    invoke_id, invokeId = _migrated_attribute("invokeId", "invoke_id")
+    is_server, isServer = _migrated_attribute("isServer", "is_server")
+    long_invoke_id, longInvokeID = _migrated_attribute("longInvokeID", "long_invoke_id")
+    max_pdu_size, maxPduSize = _migrated_attribute("maxPduSize", "max_pdu_size")
+    max_server_pdu_size, maxServerPDUSize = _migrated_attribute(
+        "maxServerPDUSize", "max_server_pdu_size"
+    )
+    negotiated_conformance, negotiatedConformance = _migrated_attribute(
+        "negotiatedConformance", "negotiated_conformance"
+    )
+    pre_established_system_title, preEstablishedSystemTitle = _migrated_attribute(
+        "preEstablishedSystemTitle", "pre_established_system_title"
+    )
+    proposed_conformance, proposedConformance = _migrated_attribute(
+        "proposedConformance", "proposed_conformance"
+    )
+    protocol_version, protocolVersion = _migrated_attribute(
+        "protocolVersion", "protocol_version"
+    )
+    push_client_address, pushClientAddress = _migrated_attribute(
+        "pushClientAddress", "push_client_address"
+    )
+    quality_of_service, qualityOfService = _migrated_attribute(
+        "qualityOfService", "quality_of_service"
+    )
+    receiver_frame, receiverFrame = _migrated_attribute(
+        "receiverFrame", "receiver_frame"
+    )
+    sender_frame, senderFrame = _migrated_attribute("senderFrame", "sender_frame")
+    server_address, serverAddress = _migrated_attribute(
+        "serverAddress", "server_address"
+    )
+    server_address_size, serverAddressSize = _migrated_attribute(
+        "serverAddressSize", "server_address_size"
+    )
+    service_class, serviceClass = _migrated_attribute("serviceClass", "service_class")
+    source_system_title, sourceSystemTitle = _migrated_attribute(
+        "sourceSystemTitle", "source_system_title"
+    )
+    starting_packet_index, startingPacketIndex = _migrated_attribute(
+        "startingPacketIndex", "starting_packet_index"
+    )
+    sto_c_challenge, stoCChallenge = _migrated_attribute(
+        "stoCChallenge", "sto_c_challenge"
+    )
+    target_ephemeral_key, targetEphemeralKey = _migrated_attribute(
+        "targetEphemeralKey", "target_ephemeral_key"
+    )
+    use_custom_challenge, useCustomChallenge = _migrated_attribute(
+        "useCustomChallenge", "use_custom_challenge"
+    )
+    use_utc2_normal_time, useUtc2NormalTime = _migrated_attribute(
+        "useUtc2NormalTime", "use_utc2_normal_time"
+    )
+    user_id, userId = _migrated_attribute("userId", "user_id")
+
+    __api_member_aliases__ = {"invokeID": "invoke_id_legacy"}
+    """Keep the historically distinct invokeID and invokeId storage independent."""

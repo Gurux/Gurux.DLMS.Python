@@ -1,36 +1,34 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename:        $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version:         $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+
+"""Public protocol APIs for Command; obsolete spellings remain compatible."""
+
+from .._api_migration import _canonical_api, _deprecated_method
+
 from ..GXIntEnum import GXIntEnum
 
 
@@ -151,6 +149,9 @@ class Command(GXIntEnum):
     # Confirmed Service Error.
     #
     CONFIRMED_SERVICE_ERROR = 0x0E
+
+    # Confirms a data notification using its long invoke ID and optional timestamp.
+    DATA_NOTIFICATION_CONFIRM = 0x10
 
     #
     # Exception Response.
@@ -386,7 +387,9 @@ class Command(GXIntEnum):
     REPEAT_CALL_REQUEST = 0x1F
 
     @classmethod
-    def toString(cls, value):
+    @_canonical_api("toString", "to_string", "class", {}, "method")
+    def to_string(cls, value):
+        """Execute the to string operation using the supplied protocol state."""
         str_ = None
         if value == Command.NONE:
             str_ = "None"
@@ -432,6 +435,8 @@ class Command(GXIntEnum):
             str_ = "DisconnectResponse"
         elif value == Command.CONFIRMED_SERVICE_ERROR:
             str_ = "ConfirmedServiceError"
+        elif value == Command.DATA_NOTIFICATION_CONFIRM:
+            str_ = "DataNotificationConfirm"
         elif value == Command.EXCEPTION_RESPONSE:
             str_ = "ExceptionResponse"
         elif value == Command.GENERAL_BLOCK_TRANSFER:
@@ -510,6 +515,8 @@ class Command(GXIntEnum):
             raise ValueError(str(value))
         return str_
 
+    toString = _deprecated_method(to_string, "toString", "to_string")
+
     @classmethod
     def value_of(cls, value):
         if "None".lower() == value.lower():
@@ -558,6 +565,8 @@ class Command(GXIntEnum):
             ret = Command.RELEASE_RESPONSE
         elif "ConfirmedServiceError".lower() == value.lower():
             ret = Command.CONFIRMED_SERVICE_ERROR
+        elif value.lower() == "datanotificationconfirm":
+            ret = Command.DATA_NOTIFICATION_CONFIRM
         elif "ExceptionResponse".lower() == value.lower():
             ret = Command.EXCEPTION_RESPONSE
         elif "GeneralBlockTransfer".lower() == value.lower():

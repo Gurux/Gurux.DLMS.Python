@@ -1,51 +1,63 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSException; obsolete spellings remain compatible."""
+
+from ._api_migration import (
+    _canonical_api,
+    _deprecated_method,
+    _keyword_aliases,
+    _migrated_attribute,
+)
+
 from .enums import AssociationResult, ErrorCode, SourceDiagnostic
+
 
 class GXDLMSException(Exception):
     """
     DLMS specific exception class that has error description available from
     GetDescription method.
     """
-    def __init__(self, errCode, serviceErr=None):
-        if isinstance(errCode, AssociationResult):
-            Exception.__init__(self, "Connection is " + self.getResult(errCode) + "\r\n" + self.getDiagnostic(serviceErr))
-            self.result = errCode
-            self.diagnostic = serviceErr
+
+    @_keyword_aliases({"errCode": "err_code", "serviceErr": "service_err"})
+    def __init__(self, err_code, service_err=None):
+        """Initialize GXDLMSException with the supplied configuration."""
+        if isinstance(err_code, AssociationResult):
+            Exception.__init__(
+                self,
+                "Connection is "
+                + self.get_result(err_code)
+                + "\r\n"
+                + self.get_diagnostic(service_err),
+            )
+            self.result = err_code
+            self.diagnostic = service_err
         else:
-            Exception.__init__(self, self.getDescription(errCode))
-        self.errorCode = errCode
+            Exception.__init__(self, self.get_description(err_code))
+        self.error_code = err_code
 
     #
     # Get result as a string.
@@ -55,7 +67,9 @@ class GXDLMSException(Exception):
     # String description of AssociationResult.
     #
     @classmethod
-    def getResult(cls, result):
+    @_canonical_api("getResult", "get_result", "class", {}, "method")
+    def get_result(cls, result):
+        """Get result as a string. Enumeration value of AssociationResult. String description of AssociationResult."""
         if result == AssociationResult.PERMANENT_REJECTED:
             ret = "permanently rejected"
         elif result == AssociationResult.TRANSIENT_REJECTED:
@@ -63,6 +77,8 @@ class GXDLMSException(Exception):
         else:
             ret = "Invalid error code."
         return ret
+
+    getResult = _deprecated_method(get_result, "getResult", "get_result")
 
     #
     # Get diagnostic as a string.
@@ -72,7 +88,9 @@ class GXDLMSException(Exception):
     # String description of SourceDiagnostic.
     #
     @classmethod
-    def getDiagnostic(cls, value):
+    @_canonical_api("getDiagnostic", "get_diagnostic", "class", {}, "method")
+    def get_diagnostic(cls, value):
+        """Get diagnostic as a string. Enumeration value of SourceDiagnostic. String description of SourceDiagnostic."""
         if value == SourceDiagnostic.NO_REASON_GIVEN:
             ret = "No reason is given."
         elif value == SourceDiagnostic.NOT_SUPPORTED:
@@ -89,42 +107,56 @@ class GXDLMSException(Exception):
             ret = "Invalid error code."
         return ret
 
+    getDiagnostic = _deprecated_method(
+        get_diagnostic, "getDiagnostic", "get_diagnostic"
+    )
+
     @classmethod
-    def getDescription(cls, errCode):
-        if errCode == ErrorCode.REJECTED:
+    @_canonical_api(
+        "getDescription", "get_description", "class", {"errCode": "err_code"}, "method"
+    )
+    def get_description(cls, err_code):
+        """Return the current description value."""
+        if err_code == ErrorCode.REJECTED:
             str_ = "Rejected"
-        elif errCode == ErrorCode.OK:
+        elif err_code == ErrorCode.OK:
             str_ = ""
-        elif errCode == ErrorCode.HARDWARE_FAULT:
+        elif err_code == ErrorCode.HARDWARE_FAULT:
             str_ = "Access Error : Device reports a hardware fault."
-        elif errCode == ErrorCode.TEMPORARY_FAILURE:
+        elif err_code == ErrorCode.TEMPORARY_FAILURE:
             str_ = "Access Error : Device reports a temporary failure."
-        elif errCode == ErrorCode.READ_WRITE_DENIED:
+        elif err_code == ErrorCode.READ_WRITE_DENIED:
             str_ = "Access Error : Device reports Read-Write denied."
-        elif errCode == ErrorCode.UNDEFINED_OBJECT:
+        elif err_code == ErrorCode.UNDEFINED_OBJECT:
             str_ = "Access Error : Device reports a undefined object."
-        elif errCode == ErrorCode.INCONSISTENT_CLASS:
+        elif err_code == ErrorCode.INCONSISTENT_CLASS:
             str_ = "Access Error : " + "Device reports a inconsistent Class or object."
-        elif errCode == ErrorCode.UNAVAILABLE_OBJECT:
+        elif err_code == ErrorCode.UNAVAILABLE_OBJECT:
             str_ = "Access Error : Device reports a unavailable object."
-        elif errCode == ErrorCode.UNMATCHED_TYPE:
+        elif err_code == ErrorCode.UNMATCHED_TYPE:
             str_ = "Access Error : Device reports a unmatched type."
-        elif errCode == ErrorCode.ACCESS_VIOLATED:
+        elif err_code == ErrorCode.ACCESS_VIOLATED:
             str_ = "Access Error : Device reports scope of access violated."
-        elif errCode == ErrorCode.DATA_BLOCK_UNAVAILABLE:
+        elif err_code == ErrorCode.DATA_BLOCK_UNAVAILABLE:
             str_ = "Access Error : Data Block Unavailable."
-        elif errCode == ErrorCode.LONG_GET_OR_READ_ABORTED:
+        elif err_code == ErrorCode.LONG_GET_OR_READ_ABORTED:
             str_ = "Access Error : Long Get Or Read Aborted."
-        elif errCode == ErrorCode.NO_LONG_GET_OR_READ_IN_PROGRESS:
+        elif err_code == ErrorCode.NO_LONG_GET_OR_READ_IN_PROGRESS:
             str_ = "Access Error : No Long Get Or Read In Progress."
-        elif errCode == ErrorCode.LONG_SET_OR_WRITE_ABORTED:
+        elif err_code == ErrorCode.LONG_SET_OR_WRITE_ABORTED:
             str_ = "Access Error : Long Set Or Write Aborted."
-        elif errCode == ErrorCode.NO_LONG_SET_OR_WRITE_IN_PROGRESS:
+        elif err_code == ErrorCode.NO_LONG_SET_OR_WRITE_IN_PROGRESS:
             str_ = "Access Error : No Long Set Or Write In Progress."
-        elif errCode == ErrorCode.DATA_BLOCK_NUMBER_INVALID:
+        elif err_code == ErrorCode.DATA_BLOCK_NUMBER_INVALID:
             str_ = "Access Error : Data Block Number Invalid."
-        elif errCode == ErrorCode.OTHER_REASON:
+        elif err_code == ErrorCode.OTHER_REASON:
             str_ = "Access Error : Other Reason."
         else:
             str_ = "Access Error : Unknown error."
         return str_
+
+    getDescription = _deprecated_method(
+        get_description, "getDescription", "get_description"
+    )
+
+    error_code, errorCode = _migrated_attribute("errorCode", "error_code")

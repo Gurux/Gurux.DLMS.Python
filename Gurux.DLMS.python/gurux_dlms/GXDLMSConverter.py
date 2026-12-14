@@ -1,36 +1,35 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Convert COSEM class IDs, values, OBIS metadata and certificate identifiers."""
+
+from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+
+
+from .internal._GXLocalizer import _GXLocalizer
 
 from pkgutil import get_data
 
@@ -58,6 +57,8 @@ from .objects.enums.CertificateType import CertificateType
 ###Python 2 requires this
 # pylint: disable=bad-option-value,old-style-class
 class GXDLMSConverter:
+    """Convert protocol values and describe COSEM interface classes."""
+
     #
     # Constructor.
     #
@@ -79,12 +80,20 @@ class GXDLMSConverter:
     # Description filter.
     # Array of descriptions that match given OBIS code.
     #
-    def getDescription(self, logicalName, type_=ObjectType.NONE, description=None):
+    @_canonical_api(
+        "getDescription",
+        "get_description",
+        "instance",
+        {"logicalName": "logical_name"},
+        "method",
+    )
+    def get_description(self, logical_name, type_=ObjectType.NONE, description=None):
+        """Get OBIS code description. Logical name (OBIS code). Object type. Description filter. Array of descriptions that match given OBIS code."""
         if not self.codes:
             self.__readStandardObisInfo(self.standard, self.codes)
         list_ = []
-        all_ = not logicalName
-        for it in self.codes.find(logicalName, type_):
+        all_ = not logical_name
+        for it in self.codes.find(logical_name, type_):
             if description and not it.description.lower().contains(description.lower()):
                 continue
             if all_:
@@ -108,11 +117,16 @@ class GXDLMSConverter:
                 list_.append(it.description)
         return list_
 
+    getDescription = _deprecated_method(
+        get_description, "getDescription", "get_description"
+    )
+
     # pylint: disable=too-many-boolean-expressions
     @classmethod
     def __updateOBISCodeInfo(cls, codes, it, standard):
-        ln = it.logicalName
-        list_ = codes.find(ln, it.objectType)
+        """Apply matching OBIS descriptions and data-type information to an object."""
+        ln = _api_value(it, "logical_name", "logicalName")
+        list_ = codes.find(ln, _api_value(it, "object_type", "objectType"))
         code_ = list_[0]
         if code_:
             if not it.description:
@@ -120,97 +134,113 @@ class GXDLMSConverter:
             # Update data type from DLMS standard.
             if standard != Standard.DLMS:
                 d = list_[len(list_) - 1]
-                code_.dataType = d.dataType
-            if not code_.uiDataType:
-                if "10" in code_.dataType:
-                    code_.uiDataType = "10"
-                elif "25" in code_.dataType or "26" in code_.dataType:
-                    code_.uiDataType = "25"
-                elif "9" in code_.dataType:
+                _api_slot(code_, "data_type", "dataType").value = _api_value(
+                    d, "data_type", "dataType"
+                )
+            if not _api_value(code_, "ui_data_type", "uiDataType"):
+                if "10" in _api_value(code_, "data_type", "dataType"):
+                    _api_slot(code_, "ui_data_type", "uiDataType").value = "10"
+                elif "25" in _api_value(
+                    code_, "data_type", "dataType"
+                ) or "26" in _api_value(code_, "data_type", "dataType"):
+                    _api_slot(code_, "ui_data_type", "uiDataType").value = "25"
+                elif "9" in _api_value(code_, "data_type", "dataType"):
                     if (
-                        GXStandardObisCodeCollection.equalsMask2(
+                        GXStandardObisCodeCollection.equals_mask2(
                             "0.0-64.96.7.10-14.255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "0.0-64.0.1.5.0-99,255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "0.0-64.0.1.2.0-99,255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.1.2.0-99,255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.1.5.0-99,255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.9.0.255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.9.6.255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.9.7.255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.9.13.255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.9.14.255", ln
                         )
-                        or GXStandardObisCodeCollection.equalsMask2(
+                        or GXStandardObisCodeCollection.equals_mask2(
                             "1.0-64.0.9.15.255", ln
                         )
                     ):
-                        code_.uiDataType = "25"
+                        _api_slot(code_, "ui_data_type", "uiDataType").value = "25"
                     # Local time
-                    elif GXStandardObisCodeCollection.equalsMask2(
+                    elif GXStandardObisCodeCollection.equals_mask2(
                         "1.0-64.0.9.1.255", ln
                     ):
-                        code_.uiDataType = "27"
+                        _api_slot(code_, "ui_data_type", "uiDataType").value = "27"
                     # Local date
-                    elif GXStandardObisCodeCollection.equalsMask2(
+                    elif GXStandardObisCodeCollection.equals_mask2(
                         "1.0-64.0.9.2.255", ln
                     ):
-                        code_.uiDataType = "26"
+                        _api_slot(code_, "ui_data_type", "uiDataType").value = "26"
                     # Active firmware identifier
-                    elif GXStandardObisCodeCollection.equalsMask2("1.0.0.2.0.255", ln):
-                        code_.uiDataType = "10"
+                    elif GXStandardObisCodeCollection.equals_mask2("1.0.0.2.0.255", ln):
+                        _api_slot(code_, "ui_data_type", "uiDataType").value = "10"
                 # Unix time
-                elif (
-                    it.objectType == ObjectType.DATA
-                    and GXStandardObisCodeCollection.equalsMask2(
-                        "0.0.1.1.0.255", it.logicalName
-                    )
+                elif _api_value(
+                    it, "object_type", "objectType"
+                ) == ObjectType.DATA and GXStandardObisCodeCollection.equals_mask2(
+                    "0.0.1.1.0.255", _api_value(it, "logical_name", "logicalName")
                 ):
-                    code_.uiDataType = "25"
+                    _api_slot(code_, "ui_data_type", "uiDataType").value = "25"
 
             if (
-                not code_.dataType == "*"
-                and not code_.dataType == ""
-                and "," not in code_.dataType
+                not _api_value(code_, "data_type", "dataType") == "*"
+                and not _api_value(code_, "data_type", "dataType") == ""
+                and "," not in _api_value(code_, "data_type", "dataType")
             ):
-                tp = int(code_.dataType)
-                if it.objectType in (
+                tp = int(_api_value(code_, "data_type", "dataType"))
+                if _api_value(it, "object_type", "objectType") in (
                     ObjectType.DATA,
                     ObjectType.REGISTER,
                     ObjectType.REGISTER_ACTIVATION,
                     ObjectType.EXTENDED_REGISTER,
                 ):
-                    it.setDataType(2, tp)
-            if code_.uiDataType:
-                tp = int(code_.uiDataType)
-                if it.objectType in (
+                    _api_value(it, "set_data_type", "setDataType")(2, tp)
+            if _api_value(code_, "ui_data_type", "uiDataType"):
+                tp = int(_api_value(code_, "ui_data_type", "uiDataType"))
+                if _api_value(it, "object_type", "objectType") in (
                     ObjectType.DATA,
                     ObjectType.REGISTER,
                     ObjectType.REGISTER_ACTIVATION,
                     ObjectType.EXTENDED_REGISTER,
                 ):
-                    it.setUIDataType(2, tp)
+                    _api_value(it, "set_ui_data_type", "setUIDataType")(2, tp)
         else:
-            print("Unknown OBIS Code: " + it.logicalName + " Type: " + it.objectType)
+            print(
+                "Unknown OBIS Code: "
+                + _api_value(it, "logical_name", "logicalName")
+                + " Type: "
+                + _api_value(it, "object_type", "objectType")
+            )
 
-    def updateOBISCodeInformation(self, objects):
+    @_canonical_api(
+        "updateOBISCodeInformation",
+        "update_obis_code_information",
+        "instance",
+        {},
+        "method",
+    )
+    def update_obis_code_information(self, objects):
+        """Execute the update obiscode information operation using the supplied protocol state."""
         if not self.codes:
             self.__readStandardObisInfo(self.standard, self.codes)
         if isinstance(objects, list):
@@ -219,12 +249,19 @@ class GXDLMSConverter:
         else:
             self.__updateOBISCodeInfo(self.codes, objects, self.standard)
 
+    updateOBISCodeInformation = _deprecated_method(
+        update_obis_code_information,
+        "updateOBISCodeInformation",
+        "update_obis_code_information",
+    )
+
     @classmethod
     def __load(cls, name):
         return get_data(__package__, name).decode("utf-8")
 
     @classmethod
     def __getObjects(cls, standard):
+        """Load the OBIS definitions belonging to the selected standard."""
         codes = []
         str_ = ""
         if standard == Standard.ITALY:
@@ -244,24 +281,31 @@ class GXDLMSConverter:
                 items = it.split(";")
                 if len(items) > 1:
                     ot = int(items[0])
-                    ln = _GXCommon.toLogicalName(_GXCommon.logicalNameToBytes(items[1]))
+                    ln = _GXCommon.to_logical_name(
+                        _GXCommon.logical_name_to_bytes(items[1])
+                    )
                     version = int(items[2])
                     desc = items[3]
                     code_ = GXObisCode(ln, ot, 0, desc)
                     code_.version = version
                     if len(items) > 4:
-                        code_.uiDataType = items[4]
+                        _api_slot(code_, "ui_data_type", "uiDataType").value = items[4]
                     codes.append(code_)
         return codes
 
     @classmethod
     def __readStandardObisInfo(cls, standard, codes):
+        """Populate the OBIS collection using packaged standard definitions."""
         if standard != Standard.DLMS:
             for it in GXDLMSConverter.__getObjects(standard):
-                tmp = GXStandardObisCode(it.logicalName.split("."))
-                tmp.interfaces = str(it.objectType)
+                tmp = GXStandardObisCode(
+                    _api_value(it, "logical_name", "logicalName").split(".")
+                )
+                tmp.interfaces = str(_api_value(it, "object_type", "objectType"))
                 tmp.description = it.description
-                tmp.uiDataType = it.uiDataType
+                _api_slot(tmp, "ui_data_type", "uiDataType").value = _api_value(
+                    it, "ui_data_type", "uiDataType"
+                )
                 codes.append(tmp)
 
         str_ = cls.__load("OBISCodes.txt")
@@ -291,17 +335,19 @@ class GXDLMSConverter:
                     pass
 
     @classmethod
-    def changeType(cls, value, type_):
-        if _GXCommon.getDLMSDataType(value) == type_:
+    @_canonical_api("changeType", "change_type", "class", {}, "method")
+    def change_type(cls, value, type_):
+        """Execute the change type operation using the supplied protocol state."""
+        if _GXCommon.get_dlms_data_type(value) == type_:
             return value
         if type_ == DataType.ARRAY:
-            raise ValueError("Can't change array types.")
+            raise ValueError(_GXLocalizer.gettext("Can't change array types."))
         if type_ == DataType.BCD:
             ret = int(value)
         elif type_ == DataType.BOOLEAN:
             ret = bool(int(value))
         elif type_ == DataType.COMPACT_ARRAY:
-            raise ValueError("Can't change compact array types.")
+            raise ValueError(_GXLocalizer.gettext("Can't change compact array types."))
         elif type_ == DataType.DATE:
             ret = GXDate(value)
         elif type_ == DataType.DATETIME:
@@ -324,9 +370,11 @@ class GXDLMSConverter:
             ret = None
         elif type_ == DataType.OCTET_STRING:
             if isinstance(value, str):
-                ret = GXByteBuffer.hexToBytes(str(value))
+                ret = GXByteBuffer.hex_to_bytes(str(value))
             else:
-                raise ValueError("Can't change octect string type.")
+                raise ValueError(
+                    _GXLocalizer.gettext("Can't change octect string type.")
+                )
         elif type_ == DataType.STRING:
             ret = str(value)
         elif type_ == DataType.BITSTRING:
@@ -334,7 +382,7 @@ class GXDLMSConverter:
         elif type_ == DataType.STRING_UTF8:
             ret = str(value)
         elif type_ == DataType.STRUCTURE:
-            raise ValueError("Can't change structure types.")
+            raise ValueError(_GXLocalizer.gettext("Can't change structure types."))
         elif type_ == DataType.TIME:
             ret = GXTime(value)
         elif type_ == DataType.UINT16:
@@ -346,11 +394,22 @@ class GXDLMSConverter:
         elif type_ == DataType.UINT8:
             ret = GXUInt8(value)
         else:
-            raise ValueError("Invalid data type.")
+            raise ValueError(_GXLocalizer.gettext("Invalid data type."))
         return ret
 
+    changeType = _deprecated_method(change_type, "changeType", "change_type")
+
     @classmethod
-    def objectTypeToString(cls, ot):
+    @_canonical_api(
+        "objectTypeToString", "object_type_to_string", "class", {}, "method"
+    )
+    def object_type_to_string(cls, ot):
+        """Return the XML type name for a numeric COSEM class identifier."""
+        from .objects._cosem_registry import object_type_to_string
+
+        name = object_type_to_string(ot)
+        if name is not None:
+            return name
         if ot == ObjectType.ACTION_SCHEDULE:
             ret = "ActionSchedule"
         elif ot == ObjectType.ACTIVITY_CALENDAR:
@@ -428,7 +487,7 @@ class GXDLMSConverter:
         elif ot == ObjectType.SCRIPT_TABLE:
             ret = "ScriptTable"
         elif ot == ObjectType.SMTP_SETUP:
-            ret = "SMTPSetup"
+            ret = "SmtpSetup"
         elif ot == ObjectType.SPECIAL_DAYS_TABLE:
             ret = "SpecialDaysTable"
         elif ot == ObjectType.STATUS_MAPPING:
@@ -520,7 +579,14 @@ class GXDLMSConverter:
         return ret
 
     @classmethod
-    def valueOfObjectType(cls, value):
+    @_canonical_api("valueOfObjectType", "value_of_object_type", "class", {}, "method")
+    def value_of_object_type(cls, value):
+        """Resolve an XML type name to its COSEM class identifier."""
+        from .objects._cosem_registry import value_of_object_type
+
+        object_type = value_of_object_type(value)
+        if object_type is not None:
+            return ObjectType(object_type)
         if value == "ActionSchedule":
             ot = ObjectType.ACTION_SCHEDULE
         elif value == "ActivityCalendar":
@@ -694,7 +760,9 @@ class GXDLMSConverter:
         return ot
 
     @classmethod
-    def dataTypeToString(cls, ot):
+    @_canonical_api("dataTypeToString", "data_type_to_string", "class", {}, "method")
+    def data_type_to_string(cls, ot):
+        """Execute the data type to string operation using the supplied protocol state."""
         match ot:
             case DataType.ARRAY:
                 return "Array"
@@ -745,17 +813,39 @@ class GXDLMSConverter:
             case DataType.UINT8:
                 return "UInt8"
             case _:
-                raise ValueError("Unknown DataType")
+                raise ValueError(_GXLocalizer.gettext("Unknown DataType"))
+
+    dataTypeToString = _deprecated_method(
+        data_type_to_string, "dataTypeToString", "data_type_to_string"
+    )
 
     # pylint: disable=import-outside-toplevel
     @classmethod
-    def systemTitleToString(cls, standard, st, addComments):
+    @_canonical_api(
+        "systemTitleToString",
+        "system_title_to_string",
+        "class",
+        {"addComments": "add_comments"},
+        "method",
+    )
+    def system_title_to_string(cls, standard, st, add_comments):
         """Convert system title to string."""
-        return _GXCommon.systemTitleToString(standard, st, addComments)
+        return _GXCommon.system_title_to_string(standard, st, add_comments)
+
+    systemTitleToString = _deprecated_method(
+        system_title_to_string, "systemTitleToString", "system_title_to_string"
+    )
 
     # pylint: disable=import-outside-toplevel
     @classmethod
-    def keyUsageToCertificateType(cls, value):
+    @_canonical_api(
+        "keyUsageToCertificateType",
+        "key_usage_to_certificate_type",
+        "class",
+        {},
+        "method",
+    )
+    def key_usage_to_certificate_type(cls, value):
         """Convert key usage to certificate type."""
         from .asn.enums.KeyUsage import KeyUsage
 
@@ -765,11 +855,25 @@ class GXDLMSConverter:
             return CertificateType.KEY_AGREEMENT
         if value == KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT:
             return CertificateType.TLS
-        raise ValueError("Unknown KeyUsage value")
+        raise ValueError(_GXLocalizer.gettext("Unknown KeyUsage value"))
+
+    keyUsageToCertificateType = _deprecated_method(
+        key_usage_to_certificate_type,
+        "keyUsageToCertificateType",
+        "key_usage_to_certificate_type",
+    )
 
     # pylint: disable=import-outside-toplevel
     @classmethod
-    def CertificateTypeToKeyUsage(cls, value):
+    @_canonical_api(
+        "CertificateTypeToKeyUsage",
+        "certificate_type_to_key_usage",
+        "class",
+        {},
+        "method",
+    )
+    def certificate_type_to_key_usage(cls, value):
+        """Execute the certificate type to key usage operation using the supplied protocol state."""
         from .asn.enums.KeyUsage import KeyUsage
 
         if value == CertificateType.DIGITAL_SIGNATURE:
@@ -778,4 +882,38 @@ class GXDLMSConverter:
             return KeyUsage.KEY_AGREEMENT
         if value == CertificateType.TLS:
             return KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT
-        raise ValueError("Unknown CertificateType value")
+        raise ValueError(_GXLocalizer.gettext("Unknown CertificateType value"))
+
+    CertificateTypeToKeyUsage = _deprecated_method(
+        certificate_type_to_key_usage,
+        "CertificateTypeToKeyUsage",
+        "certificate_type_to_key_usage",
+    )
+
+    @classmethod
+    def objectTypeToString(cls, ot):
+        """Deprecated: use object_type_to_string with the same class ID."""
+        import warnings
+
+        warnings.warn(
+            "Use object_type_to_string instead.", DeprecationWarning, stacklevel=2
+        )
+        return cls.object_type_to_string(ot)
+
+    objectTypeToString.__func__.__deprecated__ = (
+        "objectTypeToString is obsolete; use object_type_to_string instead."
+    )
+
+    @classmethod
+    def valueOfObjectType(cls, value):
+        """Deprecated: use value_of_object_type with the same XML name."""
+        import warnings
+
+        warnings.warn(
+            "Use value_of_object_type instead.", DeprecationWarning, stacklevel=2
+        )
+        return cls.value_of_object_type(value)
+
+    valueOfObjectType.__func__.__deprecated__ = (
+        "valueOfObjectType is obsolete; use value_of_object_type instead."
+    )

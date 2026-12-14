@@ -1,36 +1,32 @@
-#
 # --------------------------------------------------------------------------
-#  Gurux Ltd
+# Gurux Ltd
 #
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
-# Filename:        $HeadURL$
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-# Version:         $Revision$,
-#                  $Date$
-#                  $Author$
+# This software is available under either of the following licenses:
 #
-# Copyright (c) Gurux Ltd
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-# ---------------------------------------------------------------------------
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-#  DESCRIPTION
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-# This file is a part of Gurux Device Framework.
+# Commercial licensing: https://www.gurux.fi/
 #
-# Gurux Device Framework is Open Source software; you can redistribute it
-# and/or modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation; version 2 of the License.
-# Gurux Device Framework is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-# See the GNU General Public License for more details.
-#
-# More information of Gurux products: https:#www.gurux.org
-#
-# This code is licensed under the GNU General Public License v2.
-# Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXCompressionArgs; obsolete spellings remain compatible."""
+
+from .._api_migration import _canonical_api, _deprecated_property, _keyword_aliases
 
 
 class GXCompressionArgs:
@@ -38,13 +34,12 @@ class GXCompressionArgs:
     V.44 compression event arguments.
     """
 
-    def __init__(self, operation, options, inputData):
-        """
-        Constructor.
-        """
+    @_keyword_aliases({"inputData": "input_data"})
+    def __init__(self, operation, options, input_data):
+        """Initialize GXCompressionArgs with the supplied configuration."""
         self.__operation = operation
         self.__options = options
-        self.__inputData = inputData
+        self.__inputData = input_data
         self.__outputData = None
 
     @property
@@ -62,20 +57,24 @@ class GXCompressionArgs:
         return self.__options
 
     @property
-    def inputData(self):
-        """
-        Gets the input data that is being compressed or decompressed.
-        """
+    @_canonical_api("inputData", "input_data", "instance", {}, "fget")
+    def input_data(self):
+        """Gets the input data that is being compressed or decompressed."""
         return self.__inputData
 
+    inputData = _deprecated_property(input_data, "inputData", "input_data")
+
     @property
-    def outputData(self):
-        """
-        Gets the output data produced by the compression or decompression
-        operation.
-        """
+    @_canonical_api("outputData", "output_data", "instance", {}, "fget")
+    def output_data(self):
+        """Gets the output data produced by the compression or decompression
+        operation."""
         return self.__outputData
 
-    @outputData.setter
-    def outputData(self, value):
+    @output_data.setter
+    @_canonical_api("outputData", "output_data", "instance", {}, "fset")
+    def output_data(self, value):
+        """Execute the output data operation using the supplied protocol state."""
         self.__outputData = value
+
+    outputData = _deprecated_property(output_data, "outputData", "output_data")

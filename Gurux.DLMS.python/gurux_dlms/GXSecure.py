@@ -1,36 +1,34 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXSecure; obsolete spellings remain compatible."""
+
+from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+
+
 import random
 import hashlib
 from .enums import Authentication, Security
@@ -59,8 +57,11 @@ class GXSecure:
     #      * Secret.
     #      * @return Chiphered text.
     # pylint: disable=too-many-arguments, too-many-locals
+    """Protocol state and operations for GXSecure."""
+
     @classmethod
     def secure(cls, settings, cipher, ic, data, secret):
+        """Build the authentication value using the configured DLMS security settings."""
         if isinstance(secret, str):
             secret = secret.encode()
         d = []
@@ -80,7 +81,7 @@ class GXSecure:
             d[0 : len(data)] = data[0:]
             pos = 0
             while pos < len(d) / 16:
-                GXDLMSChipperingStream.aes1Encrypt(d, pos * 16, s)
+                GXDLMSChipperingStream.aes1_encrypt(d, pos * 16, s)
                 pos += 1
             return d
         #  Get server Challenge.
@@ -112,39 +113,64 @@ class GXSecure:
         elif settings.authentication == Authentication.HIGH_GMAC:
             #  SC is always Security.Authentication.
             p = AesGcmParameter(
-                0, secret, cipher.blockCipherKey, cipher.authenticationKey
+                0,
+                secret,
+                _api_value(cipher, "block_cipher_key", "blockCipherKey"),
+                _api_value(cipher, "authentication_key", "authenticationKey"),
             )
             p.security = Security.AUTHENTICATION
-            p.securitySuite = cipher.securitySuite
-            p.invocationCounter = ic
+            _api_slot(p, "security_suite", "securitySuite").value = _api_value(
+                cipher, "security_suite", "securitySuite"
+            )
+            _api_slot(p, "invocation_counter", "invocationCounter").value = ic
             p.type_ = CountType.TAG
             challenge.clear()
-            challenge.setUInt8(Security.AUTHENTICATION | cipher.securitySuite)
-            challenge.setUInt32(p.invocationCounter)
-            challenge.set(GXDLMSChippering.encryptAesGcm(p, d))
+            _api_value(challenge, "set_uint8", "setUInt8")(
+                Security.AUTHENTICATION
+                | _api_value(cipher, "security_suite", "securitySuite")
+            )
+            _api_value(challenge, "set_uint32", "setUInt32")(
+                _api_value(p, "invocation_counter", "invocationCounter")
+            )
+            challenge.set(GXDLMSChippering.encrypt_aes_gcm(p, d))
             d = challenge.array()
         elif settings.authentication == Authentication.HIGH_ECDSA:
-            key = settings.cipher.signingKeyPair
+            key = _api_value(settings.cipher, "signing_key_pair", "signingKeyPair")
             if key:
                 key = key[1]
 
-            pub = settings.cipher.signingKeyPair
+            pub = _api_value(settings.cipher, "signing_key_pair", "signingKeyPair")
             if pub:
                 pub = pub[0]
             if not key:
-                key = settings.getKey(
-                    CertificateType.DIGITAL_SIGNATURE, settings.cipher.systemTitle, True
+                key = _api_value(settings, "get_key", "getKey")(
+                    CertificateType.DIGITAL_SIGNATURE,
+                    _api_value(settings.cipher, "system_title", "systemTitle"),
+                    True,
                 )
-                settings.cipher.signingKeyPair = (pub, key)
+                _api_slot(
+                    settings.cipher, "signing_key_pair", "signingKeyPair"
+                ).value = (pub, key)
             if not pub:
-                pub = settings.getKey(
-                    CertificateType.DIGITAL_SIGNATURE, settings.sourceSystemTitle, False
+                pub = _api_value(settings, "get_key", "getKey")(
+                    CertificateType.DIGITAL_SIGNATURE,
+                    _api_value(settings, "source_system_title", "sourceSystemTitle"),
+                    False,
                 )
-                settings.cipher.signingKeyPair = (pub, key)
+                _api_slot(
+                    settings.cipher, "signing_key_pair", "signingKeyPair"
+                ).value = (pub, key)
             if not key:
                 raise ValueError("Signing key is not set.")
-            print("Private signed key: " + key.toHex())
-            print("Public signed key: " + key.getPublicKey().toHex())
+            print("Private signed key: " + _api_value(key, "to_hex", "toHex")())
+            print(
+                "Public signed key: "
+                + _api_value(
+                    _api_value(key, "get_public_key", "getPublicKey")(),
+                    "to_hex",
+                    "toHex",
+                )()
+            )
             sig = GXEcdsa(key)
             d = sig.sign(secret)
         return d
@@ -157,10 +183,12 @@ class GXSecure:
     #      * @return Generated challenge.
     #
     @classmethod
-    def generateChallenge(cls):
+    @_canonical_api("generateChallenge", "generate_challenge", "class", {}, "method")
+    def generate_challenge(cls):
         #  Random challenge is 8 to 64 bytes.
         #  Texas Instruments accepts only 16 byte long challenge.
         #  For this reason challenge size is 16 bytes at the moment.
+        """* Generates challenge. * * @param authentication * Used authentication. * @return Generated challenge."""
         len_ = 16
         result = [None] * len_
         pos = 0
@@ -168,3 +196,7 @@ class GXSecure:
             result[pos] = random.randint(0, 255)
             pos += 1
         return result
+
+    generateChallenge = _deprecated_method(
+        generate_challenge, "generateChallenge", "generate_challenge"
+    )

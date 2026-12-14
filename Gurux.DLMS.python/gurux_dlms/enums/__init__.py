@@ -41,6 +41,7 @@ from .Authentication import Authentication
 from .BerType import BerType
 from .ClockStatus import ClockStatus
 from .Command import Command
+from .Compression import Compression
 from .Conformance import Conformance
 from .DataType import DataType
 from .DateTimeSkips import DateTimeSkips

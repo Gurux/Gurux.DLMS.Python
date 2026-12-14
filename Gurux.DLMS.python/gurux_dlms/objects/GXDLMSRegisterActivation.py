@@ -1,36 +1,40 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSRegisterActivation; obsolete spellings remain compatible."""
+
+from .._api_migration import (
+    _api_slot,
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
+
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -39,6 +43,7 @@ from ..GXByteBuffer import GXByteBuffer
 from ..enums import ObjectType, DataType
 from .GXDLMSObjectDefinition import GXDLMSObjectDefinition
 from ..internal._GXLocalizer import _GXLocalizer
+
 
 # pylint: disable=too-many-instance-attributes
 class GXDLMSRegisterActivation(GXDLMSObject, IGXDLMSBase):
@@ -56,87 +61,158 @@ class GXDLMSRegisterActivation(GXDLMSObject, IGXDLMSBase):
     #            Short Name of the object.
     #
     def __init__(self, ln=None, sn=0):
-        #pylint: disable=super-with-arguments
-        super(GXDLMSRegisterActivation, self).__init__(ObjectType.REGISTER_ACTIVATION, ln, sn)
-        self.registerAssignment = []
-        self.maskList = []
-        self.activeMask = bytearray()
+        # pylint: disable=super-with-arguments
+        """Initialize independent protocol state using the supplied configuration."""
+        super(GXDLMSRegisterActivation, self).__init__(
+            ObjectType.REGISTER_ACTIVATION, ln, sn
+        )
+        self.register_assignment = []
+        self.mask_list = []
+        self.active_mask = bytearray()
 
-    def addRegister(self, client, target):
+    @_canonical_api("addRegister", "add_register", "instance", {}, "method")
+    def add_register(self, client, target):
         """Add new register."""
         bb = GXByteBuffer()
-        bb.setUInt8(DataType.STRUCTURE)
-        bb.setUInt8(2)
-        _GXCommon.setData(None, bb, DataType.UINT16, target.objectType)
-        _GXCommon.setData(None, bb, DataType.OCTET_STRING, _GXCommon.logicalNameToBytes(target.logicalName))
+        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(bb, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(
+            None, bb, DataType.UINT16, _api_value(target, "object_type", "objectType")
+        )
+        _GXCommon.set_data(
+            None,
+            bb,
+            DataType.OCTET_STRING,
+            _GXCommon.logical_name_to_bytes(
+                _api_value(target, "logical_name", "logicalName")
+            ),
+        )
         return client.method(self, 1, bb.array(), DataType.ARRAY)
 
-    def addMask(self, client, name, indexes):
+    addRegister = _deprecated_method(add_register, "addRegister", "add_register")
+
+    @_canonical_api("addMask", "add_mask", "instance", {}, "method")
+    def add_mask(self, client, name, indexes):
         """Add new register activation mask."""
         bb = GXByteBuffer()
-        bb.setUInt8(DataType.STRUCTURE)
-        bb.setUInt8(2)
-        _GXCommon.setData(None, bb, DataType.OCTET_STRING, name)
-        bb.setUInt8(DataType.ARRAY)
-        bb.setUInt8(len(indexes))
+        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        _api_value(bb, "set_uint8", "setUInt8")(2)
+        _GXCommon.set_data(None, bb, DataType.OCTET_STRING, name)
+        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        _api_value(bb, "set_uint8", "setUInt8")(len(indexes))
         for it in indexes:
-            _GXCommon.setData(None, bb, DataType.UINT8, it)
+            _GXCommon.set_data(None, bb, DataType.UINT8, it)
         return client.method(self, 2, bb.array(), DataType.ARRAY)
 
-    def removeMask(self, client, name):
+    addMask = _deprecated_method(add_mask, "addMask", "add_mask")
+
+    @_canonical_api("removeMask", "remove_mask", "instance", {}, "method")
+    def remove_mask(self, client, name):
         """Remove register activation mask."""
         return client.method(self, 3, name, DataType.OCTET_STRING)
 
-    def getValues(self):
-        return [self.logicalName,
-                self.registerAssignment,
-                self.maskList,
-                self.activeMask]
+    removeMask = _deprecated_method(remove_mask, "removeMask", "remove_mask")
+
+    @_canonical_api("getValues", "get_values", "instance", {}, "method")
+    def get_values(self):
+        """Return native COSEM attribute values in protocol index order."""
+        return [
+            self.logical_name,
+            self.register_assignment,
+            self.mask_list,
+            self.active_mask,
+        ]
+
+    getValues = _deprecated_method(get_values, "getValues", "get_values")
 
     #
     # Returns collection of attributes to read.  If attribute is static
     #      and
     # already read or device is returned HW error it is not returned.
     #
-    def getAttributeIndexToRead(self, all_):
+    @_canonical_api(
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+        "instance",
+        {},
+        "method",
+    )
+    def get_attribute_index_to_read(self, all_):
+        """Select readable attributes using the access flags and prior read state."""
         attributes = []
         #  LN is static and read only once.
-        if all_ or not self.logicalName:
+        if all_ or not self.logical_name:
             attributes.append(1)
-        if all_ or not self.isRead(2):
+        if all_ or not self.is_read(2):
             attributes.append(2)
         #  MaskList
-        if all_ or not self.isRead(3):
+        if all_ or not self.is_read(3):
             attributes.append(3)
         #  ActiveMask
-        if all_ or not self.isRead(4):
+        if all_ or not self.is_read(4):
             attributes.append(4)
         return attributes
+
+    getAttributeIndexToRead = _deprecated_method(
+        get_attribute_index_to_read,
+        "getAttributeIndexToRead",
+        "get_attribute_index_to_read",
+    )
 
     #
     # Returns amount of attributes.
     #
-    def getAttributeCount(self):
+    @_canonical_api(
+        "getAttributeCount", "get_attribute_count", "instance", {}, "method"
+    )
+    def get_attribute_count(self):
+        """Return the number of attributes supported by this object version."""
         return 4
+
+    getAttributeCount = _deprecated_method(
+        get_attribute_count, "getAttributeCount", "get_attribute_count"
+    )
 
     #
     # Returns amount of methods.
     #
-    def getMethodCount(self):
+    @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
+    def get_method_count(self):
+        """Return the number of methods supported by this object version."""
         return 3
 
-    def getNames(self):
-        return (_GXLocalizer.gettext("Logical name"),\
-            _GXLocalizer.gettext("Register assignment"),\
-            _GXLocalizer.gettext("Mask list"),\
-            _GXLocalizer.gettext("Active mask"))
+    getMethodCount = _deprecated_method(
+        get_method_count, "getMethodCount", "get_method_count"
+    )
 
-    def getMethodNames(self):
-        return (_GXLocalizer.gettext("Add register"),\
-            _GXLocalizer.gettext("Add mask"),\
-            _GXLocalizer.gettext("Delete mask"))
+    @_canonical_api("getNames", "get_names", "instance", {}, "method")
+    def get_names(self):
+        """Return display labels in COSEM attribute-index order."""
+        return (
+            _GXLocalizer.gettext("Logical name"),
+            _GXLocalizer.gettext("Register assignment"),
+            _GXLocalizer.gettext("Mask list"),
+            _GXLocalizer.gettext("Active mask"),
+        )
 
-    def getDataType(self, index):
+    getNames = _deprecated_method(get_names, "getNames", "get_names")
+
+    @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
+    def get_method_names(self):
+        """Return display labels in COSEM method-index order."""
+        return (
+            _GXLocalizer.gettext("Add register"),
+            _GXLocalizer.gettext("Add mask"),
+            _GXLocalizer.gettext("Delete mask"),
+        )
+
+    getMethodNames = _deprecated_method(
+        get_method_names, "getMethodNames", "get_method_names"
+    )
+
+    @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
+    def get_data_type(self, index):
+        """Return the DLMS wire type of the requested attribute or value."""
         if index == 1:
             ret = DataType.OCTET_STRING
         elif index == 2:
@@ -149,105 +225,180 @@ class GXDLMSRegisterActivation(GXDLMSObject, IGXDLMSBase):
             raise ValueError("getDataType failed. Invalid attribute index.")
         return ret
 
+    getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
+
     #
     # Returns value of given attribute.
     #
-    def getValue(self, settings, e):
+    @_canonical_api("getValue", "get_value", "instance", {}, "method")
+    def get_value(self, settings, e):
+        """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            return _GXCommon.logicalNameToBytes(self.logicalName)
+            return _GXCommon.logical_name_to_bytes(self.logical_name)
         if e.index == 2:
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
-            if not self.registerAssignment:
-                data.setUInt8(0)
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            if not self.register_assignment:
+                _api_value(data, "set_uint8", "setUInt8")(0)
             else:
-                data.setUInt8(len(self.registerAssignment))
-                for it in self.registerAssignment:
-                    data.setUInt8(DataType.STRUCTURE)
-                    data.setUInt8(2)
-                    _GXCommon.setData(settings, data, DataType.UINT16, it.objectType)
-                    _GXCommon.setData(settings, data, DataType.OCTET_STRING, _GXCommon.logicalNameToBytes(it.logicalName))
+                _api_value(data, "set_uint8", "setUInt8")(len(self.register_assignment))
+                for it in self.register_assignment:
+                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                    _api_value(data, "set_uint8", "setUInt8")(2)
+                    _GXCommon.set_data(
+                        settings,
+                        data,
+                        DataType.UINT16,
+                        _api_value(it, "object_type", "objectType"),
+                    )
+                    _GXCommon.set_data(
+                        settings,
+                        data,
+                        DataType.OCTET_STRING,
+                        _GXCommon.logical_name_to_bytes(
+                            _api_value(it, "logical_name", "logicalName")
+                        ),
+                    )
             return data
         if e.index == 3:
             data = GXByteBuffer()
-            data.setUInt8(DataType.ARRAY)
-            data.setUInt8(len(self.maskList))
-            for k, v in self.maskList:
-                data.setUInt8(DataType.STRUCTURE)
-                data.setUInt8(2)
-                _GXCommon.setData(settings, data, DataType.OCTET_STRING, k)
-                data.setUInt8(DataType.ARRAY)
-                data.setUInt8(len(v))
+            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            _api_value(data, "set_uint8", "setUInt8")(len(self.mask_list))
+            for k, v in self.mask_list:
+                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                _api_value(data, "set_uint8", "setUInt8")(2)
+                _GXCommon.set_data(settings, data, DataType.OCTET_STRING, k)
+                _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+                _api_value(data, "set_uint8", "setUInt8")(len(v))
                 for b in v:
-                    _GXCommon.setData(settings, data, DataType.UINT8, b)
+                    _GXCommon.set_data(settings, data, DataType.UINT8, b)
             return data
         if e.index == 4:
-            return self.activeMask
+            return self.active_mask
         e.error = ErrorCode.READ_WRITE_DENIED
         return None
+
+    getValue = _deprecated_method(get_value, "getValue", "get_value")
 
     #
     # Set value of given attribute.
     #
-    def setValue(self, settings, e):
+    @_canonical_api("setValue", "set_value", "instance", {}, "method")
+    def set_value(self, settings, e):
+        """Assign a decoded COSEM attribute and report invalid access in the event."""
         if e.index == 1:
-            self.logicalName = _GXCommon.toLogicalName(e.value)
+            self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
-            self.registerAssignment = []
+            self.register_assignment = []
             if e.value:
                 for it in e.value:
                     item = GXDLMSObjectDefinition()
-                    item.objectType = ObjectType(it[0])
-                    item.logicalName = _GXCommon.toLogicalName(it[1])
-                    self.registerAssignment.append(item)
+                    _api_slot(item, "object_type", "objectType").value = ObjectType(
+                        it[0]
+                    )
+                    _api_slot(item, "logical_name", "logicalName").value = (
+                        _GXCommon.to_logical_name(it[1])
+                    )
+                    self.register_assignment.append(item)
         elif e.index == 3:
-            self.maskList = []
+            self.mask_list = []
             if e.value:
                 for it in e.value:
-                    self.maskList.append((it[0], it[1]))
+                    self.mask_list.append((it[0], it[1]))
         elif e.index == 4:
             if not e.value:
-                self.activeMask = None
+                self.active_mask = None
             else:
-                self.activeMask = e.value
+                self.active_mask = e.value
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
+    setValue = _deprecated_method(set_value, "setValue", "set_value")
+
     def load(self, reader):
-        self.registerAssignment = []
-        if reader.isStartElement("RegisterAssignment", True):
-            while reader.isStartElement("Item", True):
+        """Restore COSEM attributes from the supplied Gurux XML reader."""
+        self.register_assignment = []
+        if _api_value(reader, "is_start_element", "isStartElement")(
+            "RegisterAssignment", True
+        ):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
                 it = GXDLMSObjectDefinition()
-                it.objectType = ObjectType(reader.readElementContentAsInt("ObjectType"))
-                it.logicalName = reader.readElementContentAsString("LN")
-                self.registerAssignment.append(it)
-        self.maskList = []
-        if reader.isStartElement("MaskList", True):
-            while reader.isStartElement("Item", True):
-                mask = GXByteBuffer.hexToBytes(reader.readElementContentAsString("Mask"))
-                str_ = reader.readElementContentAsString("Index")
-                i = GXByteBuffer.hexToBytes(str_.replace(";", " "))
-                self.maskList.append((mask, i))
-            reader.readEndElement("MaskList")
-        self.activeMask = GXByteBuffer.hexToBytes(reader.readElementContentAsString("ActiveMask"))
+                _api_slot(it, "object_type", "objectType").value = ObjectType(
+                    _api_value(
+                        reader, "read_element_content_as_int", "readElementContentAsInt"
+                    )("ObjectType")
+                )
+                _api_slot(it, "logical_name", "logicalName").value = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("LN")
+                self.register_assignment.append(it)
+        self.mask_list = []
+        if _api_value(reader, "is_start_element", "isStartElement")("MaskList", True):
+            while _api_value(reader, "is_start_element", "isStartElement")(
+                "Item", True
+            ):
+                mask = GXByteBuffer.hex_to_bytes(
+                    _api_value(
+                        reader,
+                        "read_element_content_as_string",
+                        "readElementContentAsString",
+                    )("Mask")
+                )
+                str_ = _api_value(
+                    reader,
+                    "read_element_content_as_string",
+                    "readElementContentAsString",
+                )("Index")
+                i = GXByteBuffer.hex_to_bytes(str_.replace(";", " "))
+                self.mask_list.append((mask, i))
+            _api_value(reader, "read_end_element", "readEndElement")("MaskList")
+        self.active_mask = GXByteBuffer.hex_to_bytes(
+            _api_value(
+                reader, "read_element_content_as_string", "readElementContentAsString"
+            )("ActiveMask")
+        )
 
     def save(self, writer):
-        if self.registerAssignment:
-            writer.writeStartElement("RegisterAssignment")
-            for it in self.registerAssignment:
-                writer.writeStartElement("Item")
-                writer.writeElementString("ObjectType", int(it.objectType))
-                writer.writeElementString("LN", it.logicalName)
-                writer.writeEndElement()
-            writer.writeEndElement()
+        """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        if self.register_assignment:
+            _api_value(writer, "write_start_element", "writeStartElement")(
+                "RegisterAssignment"
+            )
+            for it in self.register_assignment:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "ObjectType", int(_api_value(it, "object_type", "objectType"))
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "LN", _api_value(it, "logical_name", "logicalName")
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+            _api_value(writer, "write_end_element", "writeEndElement")()
 
-        if self.maskList:
-            writer.writeStartElement("MaskList")
-            for k, v in self.maskList:
-                writer.writeStartElement("Item")
-                writer.writeElementString("Mask", GXByteBuffer.hex(k))
-                writer.writeElementString("Index", GXByteBuffer.hex(v).replace(" ", ";"))
-                writer.writeEndElement()
-            writer.writeEndElement()
-        if self.activeMask:
-            writer.writeElementString("ActiveMask", GXByteBuffer.hex(self.activeMask))
+        if self.mask_list:
+            _api_value(writer, "write_start_element", "writeStartElement")("MaskList")
+            for k, v in self.mask_list:
+                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Mask", GXByteBuffer.hex(k)
+                )
+                _api_value(writer, "write_element_string", "writeElementString")(
+                    "Index", GXByteBuffer.hex(v).replace(" ", ";")
+                )
+                _api_value(writer, "write_end_element", "writeEndElement")()
+            _api_value(writer, "write_end_element", "writeEndElement")()
+        if self.active_mask:
+            _api_value(writer, "write_element_string", "writeElementString")(
+                "ActiveMask", GXByteBuffer.hex(self.active_mask)
+            )
+
+    active_mask, activeMask = _migrated_attribute("activeMask", "active_mask")
+    logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
+    mask_list, maskList = _migrated_attribute("maskList", "mask_list")
+    register_assignment, registerAssignment = _migrated_attribute(
+        "registerAssignment", "register_assignment"
+    )

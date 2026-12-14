@@ -1,5 +1,49 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
+#
+# Copyright (c) Gurux Ltd.
+#
+# This file is part of Gurux Device Framework.
+#
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
+#
+# This software is available under either of the following licenses:
+#
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
+#
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
+#
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
+#
+# Commercial licensing: https://www.gurux.fi/
+#
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+
+"""Public protocol APIs for TranslatorStandardTags; obsolete spellings remain compatible."""
+
+from ._api_migration import _canonical_api, _deprecated_method
+
 from .ActionRequestType import ActionRequestType
-from .enums import Command, DataType, Initiate, LoadDataSet, Task, Access, Definition, ApplicationReference, HardwareResource, VdeStateError, StateError, ExceptionServiceError
+from .enums import (
+    Command,
+    DataType,
+    Initiate,
+    LoadDataSet,
+    Task,
+    Access,
+    Definition,
+    ApplicationReference,
+    HardwareResource,
+    VdeStateError,
+    StateError,
+    ExceptionServiceError,
+)
 from .TranslatorGeneralTags import TranslatorGeneralTags
 from .TranslatorTags import TranslatorTags
 from .SingleReadResponse import SingleReadResponse
@@ -15,9 +59,12 @@ from .enums.Service import Service
 from .ReleaseResponseReason import ReleaseResponseReason
 from .ReleaseRequestReason import ReleaseRequestReason
 
-#pylint: disable=bad-option-value,old-style-class,too-many-public-methods,unused-private-member
+
+# pylint: disable=bad-option-value,old-style-class,too-many-public-methods,unused-private-member
 class TranslatorStandardTags:
     # Constructor.
+    """Protocol state and operations for TranslatorStandardTags."""
+
     def __init__(self):
         pass
 
@@ -28,37 +75,63 @@ class TranslatorStandardTags:
     # @param list
     #
     @classmethod
-    def getGeneralTags(cls, list_):
+    @_canonical_api("getGeneralTags", "get_general_tags", "class", {}, "method")
+    def get_general_tags(cls, list_):
+        """Return the current general tags value."""
         list_[Command.SNRM] = "Snrm"
         list_[Command.UNACCEPTABLE_FRAME] = "UnacceptableFrame"
         list_[Command.DISCONNECT_MODE] = "DisconnectMode"
         list_[Command.UA] = "Ua"
         list_[Command.AARQ] = "aarq"
         list_[Command.AARE] = "aare"
-        list_[TranslatorGeneralTags.APPLICATION_CONTEXT_NAME] = "application-context-name"
+        list_[TranslatorGeneralTags.APPLICATION_CONTEXT_NAME] = (
+            "application-context-name"
+        )
         list_[Command.INITIATE_RESPONSE] = "initiateResponse"
         list_[Command.INITIATE_REQUEST] = "initiateRequest"
-        list_[TranslatorGeneralTags.NEGOTIATED_QUALITY_OF_SERVICE] = "negotiated-quality-of-service"
-        list_[TranslatorGeneralTags.PROPOSED_QUALITY_OF_SERVICE] = "proposed-quality-of-service"
-        list_[TranslatorGeneralTags.PROPOSED_DLMS_VERSION_NUMBER] = "proposed-dlms-version-number"
-        list_[TranslatorGeneralTags.PROPOSED_MAX_PDU_SIZE] = "client-max-receive-pdu-size"
+        list_[TranslatorGeneralTags.NEGOTIATED_QUALITY_OF_SERVICE] = (
+            "negotiated-quality-of-service"
+        )
+        list_[TranslatorGeneralTags.PROPOSED_QUALITY_OF_SERVICE] = (
+            "proposed-quality-of-service"
+        )
+        list_[TranslatorGeneralTags.PROPOSED_DLMS_VERSION_NUMBER] = (
+            "proposed-dlms-version-number"
+        )
+        list_[TranslatorGeneralTags.PROPOSED_MAX_PDU_SIZE] = (
+            "client-max-receive-pdu-size"
+        )
         list_[TranslatorGeneralTags.PROPOSED_CONFORMANCE] = "proposed-conformance"
         list_[TranslatorGeneralTags.VAA_NAME] = "vaa-name"
         list_[TranslatorGeneralTags.NEGOTIATED_CONFORMANCE] = "negotiated-conformance"
-        list_[TranslatorGeneralTags.NEGOTIATED_DLMS_VERSION_NUMBER] = "negotiated-dlms-version-number"
-        list_[TranslatorGeneralTags.NEGOTIATED_MAX_PDU_SIZE] = "server-max-receive-pdu-size"
+        list_[TranslatorGeneralTags.NEGOTIATED_DLMS_VERSION_NUMBER] = (
+            "negotiated-dlms-version-number"
+        )
+        list_[TranslatorGeneralTags.NEGOTIATED_MAX_PDU_SIZE] = (
+            "server-max-receive-pdu-size"
+        )
         list_[TranslatorGeneralTags.CONFORMANCE_BIT] = "ConformanceBit"
-        list_[TranslatorGeneralTags.SENDER_ACSE_REQUIREMENTS] = "sender-acse-requirements"
-        list_[TranslatorGeneralTags.RESPONDER_ACSE_REQUIREMENT] = "responder-acse-requirements"
+        list_[TranslatorGeneralTags.SENDER_ACSE_REQUIREMENTS] = (
+            "sender-acse-requirements"
+        )
+        list_[TranslatorGeneralTags.RESPONDER_ACSE_REQUIREMENT] = (
+            "responder-acse-requirements"
+        )
         list_[TranslatorGeneralTags.RESPONDING_MECHANISM_NAME] = "mechanism-name"
         list_[TranslatorGeneralTags.CALLING_MECHANISM_NAME] = "mechanism-name"
-        list_[TranslatorGeneralTags.CALLING_AUTHENTICATION] = "calling-authentication-value"
-        list_[TranslatorGeneralTags.RESPONDING_AUTHENTICATION] = "responding-authentication-value"
+        list_[TranslatorGeneralTags.CALLING_AUTHENTICATION] = (
+            "calling-authentication-value"
+        )
+        list_[TranslatorGeneralTags.RESPONDING_AUTHENTICATION] = (
+            "responding-authentication-value"
+        )
         list_[Command.RELEASE_REQUEST] = "rlrq"
         list_[Command.RELEASE_RESPONSE] = "rlre"
         list_[Command.DISCONNECT_REQUEST] = "Disc"
         list_[TranslatorGeneralTags.ASSOCIATION_RESULT] = "result"
-        list_[TranslatorGeneralTags.RESULT_SOURCE_DIAGNOSTIC] = "result-source-diagnostic"
+        list_[TranslatorGeneralTags.RESULT_SOURCE_DIAGNOSTIC] = (
+            "result-source-diagnostic"
+        )
         list_[TranslatorGeneralTags.ACSE_SERVICE_USER] = "acse-service-user"
         list_[TranslatorGeneralTags.CALLING_AP_TITLE] = "CallingAPTitle"
         list_[TranslatorGeneralTags.RESPONDING_AP_TITLE] = "RespondingAPTitle"
@@ -69,12 +142,20 @@ class TranslatorStandardTags:
         list_[Command.CONFIRMED_SERVICE_ERROR] = "confirmedServiceError"
         list_[Command.INFORMATION_REPORT] = "informationReportRequest"
         list_[Command.EVENT_NOTIFICATION] = "event-notification-request"
-        list_[TranslatorGeneralTags.CALLING_AE_INVOCATION_ID] = "calling-AE-invocation-id"
+        list_[TranslatorGeneralTags.CALLING_AE_INVOCATION_ID] = (
+            "calling-AE-invocation-id"
+        )
         list_[TranslatorGeneralTags.CALLED_AE_INVOCATION_ID] = "called-AE-invocation-id"
-        list_[TranslatorGeneralTags.RESPONDING_AE_INVOCATION_ID] = "responding-AE-invocation-id"
+        list_[TranslatorGeneralTags.RESPONDING_AE_INVOCATION_ID] = (
+            "responding-AE-invocation-id"
+        )
         list_[TranslatorGeneralTags.CALLING_AE_QUALIFIER] = "calling-Ae-qualifier"
         list_[Command.EXCEPTION_RESPONSE] = "exception-response"
         list_[TranslatorTags.STATE_ERROR] = "state-error"
+
+    getGeneralTags = _deprecated_method(
+        get_general_tags, "getGeneralTags", "get_general_tags"
+    )
 
     #
     # Get SN tags.
@@ -83,20 +164,36 @@ class TranslatorStandardTags:
     # @param list
     #
     @classmethod
-    def getSnTags(cls, list_):
+    @_canonical_api("getSnTags", "get_sn_tags", "class", {}, "method")
+    def get_sn_tags(cls, list_):
+        """Return the current sn tags value."""
         list_[Command.READ_REQUEST] = "readRequest"
         list_[Command.WRITE_REQUEST] = "writeRequest"
         list_[Command.WRITE_RESPONSE] = "writeResponse"
         list_[Command.WRITE_REQUEST << 8 | SingleReadResponse.DATA] = "Data"
-        list_[Command.READ_REQUEST << 8 | VariableAccessSpecification.VARIABLE_NAME] = "variable-name"
-        list_[Command.READ_REQUEST << 8 | VariableAccessSpecification.PARAMETERISED_ACCESS] = "parameterized-access"
-        list_[Command.READ_REQUEST << 8 | VariableAccessSpecification.BLOCK_NUMBER_ACCESS] = "BlockNumberAccess"
-        list_[Command.WRITE_REQUEST << 8 | VariableAccessSpecification.VARIABLE_NAME] = "variable-name"
+        list_[Command.READ_REQUEST << 8 | VariableAccessSpecification.VARIABLE_NAME] = (
+            "variable-name"
+        )
+        list_[
+            Command.READ_REQUEST << 8 | VariableAccessSpecification.PARAMETERISED_ACCESS
+        ] = "parameterized-access"
+        list_[
+            Command.READ_REQUEST << 8 | VariableAccessSpecification.BLOCK_NUMBER_ACCESS
+        ] = "BlockNumberAccess"
+        list_[
+            Command.WRITE_REQUEST << 8 | VariableAccessSpecification.VARIABLE_NAME
+        ] = "variable-name"
         list_[Command.READ_RESPONSE] = "readResponse"
-        list_[Command.READ_RESPONSE << 8 | SingleReadResponse.DATA_BLOCK_RESULT] = "DataBlockResult"
+        list_[Command.READ_RESPONSE << 8 | SingleReadResponse.DATA_BLOCK_RESULT] = (
+            "DataBlockResult"
+        )
         list_[Command.READ_RESPONSE << 8 | SingleReadResponse.DATA] = "data"
         list_[Command.WRITE_RESPONSE << 8 | SingleReadResponse.DATA] = "data"
-        list_[Command.READ_RESPONSE << 8 | SingleReadResponse.DATA_ACCESS_ERROR] = "data-access-error"
+        list_[Command.READ_RESPONSE << 8 | SingleReadResponse.DATA_ACCESS_ERROR] = (
+            "data-access-error"
+        )
+
+    getSnTags = _deprecated_method(get_sn_tags, "getSnTags", "get_sn_tags")
 
     #
     # Get LN tags.
@@ -105,57 +202,121 @@ class TranslatorStandardTags:
     # @param list
     #
     @classmethod
-    def getLnTags(cls, list_):
+    @_canonical_api("getLnTags", "get_ln_tags", "class", {}, "method")
+    def get_ln_tags(cls, list_):
+        """Return the current ln tags value."""
         list_[Command.GET_REQUEST] = "get-request"
         list_[Command.GET_REQUEST << 8 | GetCommandType.NORMAL] = "get-request-normal"
-        list_[Command.GET_REQUEST << 8 | GetCommandType.NEXT_DATA_BLOCK] = "get-request-next"
-        list_[Command.GET_REQUEST << 8 | GetCommandType.WITH_LIST] = "get-request-with-list"
+        list_[Command.GET_REQUEST << 8 | GetCommandType.NEXT_DATA_BLOCK] = (
+            "get-request-next"
+        )
+        list_[Command.GET_REQUEST << 8 | GetCommandType.WITH_LIST] = (
+            "get-request-with-list"
+        )
         list_[Command.SET_REQUEST] = "set-request"
         list_[Command.SET_REQUEST << 8 | SetRequestType.NORMAL] = "set-request-normal"
-        list_[Command.SET_REQUEST << 8 | SetRequestType.FIRST_DATA_BLOCK] = "set-request-first-data-block"
-        list_[Command.SET_REQUEST << 8 | SetRequestType.WITH_DATA_BLOCK] = "set-request-with-datablock"
-        list_[Command.SET_REQUEST << 8 | SetRequestType.WITH_LIST] = "set-request-with-list"
+        list_[Command.SET_REQUEST << 8 | SetRequestType.FIRST_DATA_BLOCK] = (
+            "set-request-first-data-block"
+        )
+        list_[Command.SET_REQUEST << 8 | SetRequestType.WITH_DATA_BLOCK] = (
+            "set-request-with-datablock"
+        )
+        list_[Command.SET_REQUEST << 8 | SetRequestType.WITH_LIST] = (
+            "set-request-with-list"
+        )
         list_[Command.METHOD_REQUEST] = "action-request"
-        list_[Command.METHOD_REQUEST << 8 | ActionRequestType.NORMAL] = "action-request-normal"
-        list_[Command.METHOD_REQUEST << 8 | ActionRequestType.NEXT_BLOCK] = "ActionRequestForNextDataBlock"
-        list_[Command.METHOD_REQUEST << 8 | ActionRequestType.WITH_LIST] = "action-request-with-list"
+        list_[Command.METHOD_REQUEST << 8 | ActionRequestType.NORMAL] = (
+            "action-request-normal"
+        )
+        list_[Command.METHOD_REQUEST << 8 | ActionRequestType.NEXT_BLOCK] = (
+            "ActionRequestForNextDataBlock"
+        )
+        list_[Command.METHOD_REQUEST << 8 | ActionRequestType.WITH_LIST] = (
+            "action-request-with-list"
+        )
         list_[Command.METHOD_RESPONSE] = "action-response"
-        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.NORMAL] = "action-response-normal"
-        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.WITH_BLOCK] = "action-response-with-pblock"
-        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.WITH_LIST] = "action-response-with-list"
-        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.NEXT_BLOCK] = "action-response-next-pblock"
+        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.NORMAL] = (
+            "action-response-normal"
+        )
+        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.WITH_BLOCK] = (
+            "action-response-with-pblock"
+        )
+        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.WITH_LIST] = (
+            "action-response-with-list"
+        )
+        list_[Command.METHOD_RESPONSE << 8 | ActionResponseType.NEXT_BLOCK] = (
+            "action-response-next-pblock"
+        )
         list_[TranslatorTags.SINGLE_RESPONSE] = "single-response"
         list_[int(Command.DATA_NOTIFICATION)] = "data-notification"
         list_[Command.GET_RESPONSE] = "get-response"
         list_[Command.GET_RESPONSE << 8 | GetCommandType.NORMAL] = "get-response-normal"
-        list_[Command.GET_RESPONSE << 8 | GetCommandType.NEXT_DATA_BLOCK] = "get-response-with-data-block"
-        list_[Command.GET_RESPONSE << 8 | GetCommandType.WITH_LIST] = "get-response-with-list"
+        list_[Command.GET_RESPONSE << 8 | GetCommandType.NEXT_DATA_BLOCK] = (
+            "get-response-with-data-block"
+        )
+        list_[Command.GET_RESPONSE << 8 | GetCommandType.WITH_LIST] = (
+            "get-response-with-list"
+        )
         list_[Command.SET_RESPONSE] = "set-response"
-        list_[Command.SET_RESPONSE << 8 | SetResponseType.NORMAL] = "set-response-normal"
-        list_[Command.SET_RESPONSE << 8 | SetResponseType.DATA_BLOCK] = "set-response-data-block"
-        list_[Command.SET_RESPONSE << 8 | SetResponseType.LAST_DATA_BLOCK] = "set-response-with-last-data-block"
-        list_[Command.SET_RESPONSE << 8 | SetResponseType.WITH_LIST] = "set-response-with-list"
+        list_[Command.SET_RESPONSE << 8 | SetResponseType.NORMAL] = (
+            "set-response-normal"
+        )
+        list_[Command.SET_RESPONSE << 8 | SetResponseType.DATA_BLOCK] = (
+            "set-response-data-block"
+        )
+        list_[Command.SET_RESPONSE << 8 | SetResponseType.LAST_DATA_BLOCK] = (
+            "set-response-with-last-data-block"
+        )
+        list_[Command.SET_RESPONSE << 8 | SetResponseType.WITH_LIST] = (
+            "set-response-with-list"
+        )
         list_[Command.ACCESS_REQUEST] = "access-request"
-        list_[(Command.ACCESS_REQUEST) << 8 | AccessServiceCommandType.GET] = "access-request-get"
-        list_[(Command.ACCESS_REQUEST) << 8 | AccessServiceCommandType.SET] = "access-request-set"
-        list_[(Command.ACCESS_REQUEST) << 8 | AccessServiceCommandType.ACTION] = "access-request-action"
+        list_[(Command.ACCESS_REQUEST) << 8 | AccessServiceCommandType.GET] = (
+            "access-request-get"
+        )
+        list_[(Command.ACCESS_REQUEST) << 8 | AccessServiceCommandType.SET] = (
+            "access-request-set"
+        )
+        list_[(Command.ACCESS_REQUEST) << 8 | AccessServiceCommandType.ACTION] = (
+            "access-request-action"
+        )
         list_[Command.ACCESS_RESPONSE] = "access-response"
-        list_[(Command.ACCESS_RESPONSE) << 8 | AccessServiceCommandType.GET] = "access-response-get"
-        list_[(Command.ACCESS_RESPONSE) << 8 | AccessServiceCommandType.SET] = "access-response-set"
-        list_[(Command.ACCESS_RESPONSE) << 8 | AccessServiceCommandType.ACTION] = "access-response-action"
+        list_[(Command.ACCESS_RESPONSE) << 8 | AccessServiceCommandType.GET] = (
+            "access-response-get"
+        )
+        list_[(Command.ACCESS_RESPONSE) << 8 | AccessServiceCommandType.SET] = (
+            "access-response-set"
+        )
+        list_[(Command.ACCESS_RESPONSE) << 8 | AccessServiceCommandType.ACTION] = (
+            "access-response-action"
+        )
         list_[TranslatorTags.ACCESS_REQUEST_BODY] = "access-request-body"
-        list_[TranslatorTags.LIST_OF_ACCESS_REQUEST_SPECIFICATION] = "access-request-specification"
-        list_[TranslatorTags.ACCESS_REQUEST_SPECIFICATION] = "Access-Request-Specification"
-        list_[TranslatorTags.ACCESS_REQUEST_LIST_OF_DATA] = "access-request-list-of-data"
+        list_[TranslatorTags.LIST_OF_ACCESS_REQUEST_SPECIFICATION] = (
+            "access-request-specification"
+        )
+        list_[TranslatorTags.ACCESS_REQUEST_SPECIFICATION] = (
+            "Access-Request-Specification"
+        )
+        list_[TranslatorTags.ACCESS_REQUEST_LIST_OF_DATA] = (
+            "access-request-list-of-data"
+        )
         list_[TranslatorTags.ACCESS_RESPONSE_BODY] = "access-response-body"
-        list_[TranslatorTags.LIST_OF_ACCESS_RESPONSE_SPECIFICATION] = "access-response-specification"
-        list_[TranslatorTags.ACCESS_RESPONSE_SPECIFICATION] = "Access-Response-Specification"
-        list_[TranslatorTags.ACCESS_RESPONSE_LIST_OF_DATA] = "access-response-list-of-data"
+        list_[TranslatorTags.LIST_OF_ACCESS_RESPONSE_SPECIFICATION] = (
+            "access-response-specification"
+        )
+        list_[TranslatorTags.ACCESS_RESPONSE_SPECIFICATION] = (
+            "Access-Response-Specification"
+        )
+        list_[TranslatorTags.ACCESS_RESPONSE_LIST_OF_DATA] = (
+            "access-response-list-of-data"
+        )
         list_[TranslatorTags.SERVICE] = "service"
         list_[TranslatorTags.SERVICE_ERROR] = "service-error"
         list_[Command.GENERAL_BLOCK_TRANSFER] = "general-block-transfer"
         list_[Command.GATEWAY_REQUEST] = "gateway-request"
         list_[Command.GATEWAY_RESPONSE] = "gateway-response"
+
+    getLnTags = _deprecated_method(get_ln_tags, "getLnTags", "get_ln_tags")
 
     #
     # Get glo tags.
@@ -164,7 +325,9 @@ class TranslatorStandardTags:
     # @param list
     #
     @classmethod
-    def getGloTags(cls, list_):
+    @_canonical_api("getGloTags", "get_glo_tags", "class", {}, "method")
+    def get_glo_tags(cls, list_):
+        """Return the current glo tags value."""
         list_[Command.GLO_INITIATE_REQUEST] = "glo-initiate-request"
         list_[Command.GLO_INITIATE_RESPONSE] = "glo-initiate-response"
         list_[Command.GLO_GET_REQUEST] = "glo-get-request"
@@ -181,6 +344,8 @@ class TranslatorStandardTags:
         list_[Command.GENERAL_CIPHERING] = "general-ciphering"
         list_[Command.GLO_CONFIRMED_SERVICE_ERROR] = "glo-confirmed-service-error"
 
+    getGloTags = _deprecated_method(get_glo_tags, "getGloTags", "get_glo_tags")
+
     #
     # Get ded tags.
     #
@@ -188,7 +353,9 @@ class TranslatorStandardTags:
     # @param list
     #
     @classmethod
-    def getDedTags(cls, list_):
+    @_canonical_api("getDedTags", "get_ded_tags", "class", {}, "method")
+    def get_ded_tags(cls, list_):
+        """Return the current ded tags value."""
         list_[Command.DED_GET_REQUEST] = "ded-get-request"
         list_[Command.DED_GET_RESPONSE] = "ded-get-response"
         list_[Command.DED_SET_REQUEST] = "ded-set-request"
@@ -198,6 +365,8 @@ class TranslatorStandardTags:
         list_[Command.GENERAL_DED_CIPHERING] = "general-ded-ciphering"
         list_[Command.DED_CONFIRMED_SERVICE_ERROR] = "ded-confirmed-service-error"
 
+    getDedTags = _deprecated_method(get_ded_tags, "getDedTags", "get_ded_tags")
+
     #
     # Get translator tags.
     #
@@ -205,7 +374,9 @@ class TranslatorStandardTags:
     # @param list
     #
     @classmethod
-    def getTranslatorTags(cls, list_):
+    @_canonical_api("getTranslatorTags", "get_translator_tags", "class", {}, "method")
+    def get_translator_tags(cls, list_):
+        """Return the current translator tags value."""
         list_[TranslatorTags.WRAPPER] = "Wrapper"
         list_[TranslatorTags.HDLC] = "Hdlc"
         list_[TranslatorTags.PDU_DLMS] = "xDLMS-APDU"
@@ -213,7 +384,9 @@ class TranslatorStandardTags:
         list_[TranslatorTags.TARGET_ADDRESS] = "TargetAddress"
         list_[TranslatorTags.SOURCE_ADDRESS] = "SourceAddress"
         list_[TranslatorTags.FRAME_TYPE] = "FrameType"
-        list_[TranslatorTags.LIST_OF_VARIABLE_ACCESS_SPECIFICATION] = "variable-access-specification"
+        list_[TranslatorTags.LIST_OF_VARIABLE_ACCESS_SPECIFICATION] = (
+            "variable-access-specification"
+        )
         list_[TranslatorTags.LIST_OF_DATA] = "list-of-data"
         list_[TranslatorTags.SUCCESS] = "Success"
         list_[TranslatorTags.DATA_ACCESS_ERROR] = "data-access-result"
@@ -221,7 +394,9 @@ class TranslatorStandardTags:
         list_[TranslatorTags.CLASS_ID] = "class-id"
         list_[TranslatorTags.INSTANCE_ID] = "instance-id"
         list_[TranslatorTags.ATTRIBUTE_ID] = "attribute-id"
-        list_[TranslatorTags.METHOD_INVOCATION_PARAMETERS] = "method-invocation-parameters"
+        list_[TranslatorTags.METHOD_INVOCATION_PARAMETERS] = (
+            "method-invocation-parameters"
+        )
         list_[TranslatorTags.SELECTOR] = "selector"
         list_[TranslatorTags.PARAMETER] = "parameter"
         list_[TranslatorTags.LAST_BLOCK] = "last-block"
@@ -236,7 +411,9 @@ class TranslatorStandardTags:
         list_[TranslatorTags.ACCESS_SELECTOR] = "access-selector"
         list_[TranslatorTags.ACCESS_PARAMETERS] = "access-parameters"
         list_[TranslatorTags.ATTRIBUTE_DESCRIPTOR_LIST] = "attribute-descriptor-list"
-        list_[TranslatorTags.ATTRIBUTE_DESCRIPTOR_WITH_SELECTION] = "Cosem-Attribute-Descriptor-With-Selection"
+        list_[TranslatorTags.ATTRIBUTE_DESCRIPTOR_WITH_SELECTION] = (
+            "Cosem-Attribute-Descriptor-With-Selection"
+        )
         list_[TranslatorTags.READ_DATA_BLOCK_ACCESS] = "ReadDataBlockAccess"
         list_[TranslatorTags.WRITE_DATA_BLOCK_ACCESS] = "WriteDataBlockAccess"
         list_[TranslatorTags.DATA] = "data"
@@ -246,7 +423,9 @@ class TranslatorStandardTags:
         list_[TranslatorTags.CURRENT_TIME] = "current-time"
         list_[TranslatorTags.TIME] = "time"
         list_[TranslatorTags.REASON] = "reason"
-        list_[TranslatorTags.VARIABLE_ACCESS_SPECIFICATION] = "Variable-Access-Specification"
+        list_[TranslatorTags.VARIABLE_ACCESS_SPECIFICATION] = (
+            "Variable-Access-Specification"
+        )
         list_[TranslatorTags.CHOICE] = "CHOICE"
         list_[TranslatorTags.NOTIFICATION_BODY] = "notification-body"
         list_[TranslatorTags.DATA_VALUE] = "data-value"
@@ -284,11 +463,26 @@ class TranslatorStandardTags:
         list_[TranslatorTags.CALLING_AP_INVOCATION_ID] = "calling-ap-invocation-id"
         list_[TranslatorTags.CALLED_AE_QUALIFIER] = "called-ae-qualifier"
 
+    getTranslatorTags = _deprecated_method(
+        get_translator_tags, "getTranslatorTags", "get_translator_tags"
+    )
+
     @classmethod
-    def getDataTypeTags(cls, list_):
+    @_canonical_api("getDataTypeTags", "get_data_type_tags", "class", {}, "method")
+    def get_data_type_tags(cls, list_):
+        """Return the current data type tags value."""
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.NONE] = "null-data"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.ARRAY] = "array"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.BCD] = "bcd"
+        for data_type, name in (
+            (DataType.DELTA_INT8, "integer-delta"),
+            (DataType.DELTA_INT16, "long-integer-delta"),
+            (DataType.DELTA_INT32, "double-long-integer-delta"),
+            (DataType.DELTA_UINT8, "unsigned-delta"),
+            (DataType.DELTA_UINT16, "long-unsigned-delta"),
+            (DataType.DELTA_UINT32, "double-long-unsigned-delta"),
+        ):
+            list_[_GXCommon.DATA_TYPE_OFFSET + data_type] = name
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.BITSTRING] = "bit-string"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.BOOLEAN] = "boolean"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.COMPACT_ARRAY] = "compact-array"
@@ -296,7 +490,7 @@ class TranslatorStandardTags:
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.DATETIME] = "date-time"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.ENUM] = "enum"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.FLOAT32] = "float32"
-        list_[_GXCommon.DATA_TYPE_OFFSET + DataType.FLOAT64] = "float64,"
+        list_[_GXCommon.DATA_TYPE_OFFSET + DataType.FLOAT64] = "float64"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.INT16] = "long"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.INT32] = "double-long"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.INT64] = "long64"
@@ -311,8 +505,14 @@ class TranslatorStandardTags:
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.UINT64] = "long64-unsigned"
         list_[_GXCommon.DATA_TYPE_OFFSET + DataType.UINT8] = "unsigned"
 
+    getDataTypeTags = _deprecated_method(
+        get_data_type_tags, "getDataTypeTags", "get_data_type_tags"
+    )
+
     @classmethod
-    def errorCodeToString(cls, value):
+    @_canonical_api("errorCodeToString", "error_code_to_string", "class", {}, "method")
+    def error_code_to_string(cls, value):
+        """Execute the error code to string operation using the supplied protocol state."""
         value = ErrorCode(value)
         str_ = None
         if value == ErrorCode.ACCESS_VIOLATED:
@@ -351,8 +551,14 @@ class TranslatorStandardTags:
             raise ValueError("Error code: " + str(value))
         return str_
 
+    errorCodeToString = _deprecated_method(
+        error_code_to_string, "errorCodeToString", "error_code_to_string"
+    )
+
     @classmethod
-    def value_ofErrorCode(cls, value):
+    @_canonical_api("value_ofErrorCode", "value_of_error_code", "class", {}, "method")
+    def value_of_error_code(cls, value):
+        """Execute the value of error code operation using the supplied protocol state."""
         v = None
         if "scope-of-access-violated".lower() == value.lower():
             v = ErrorCode.ACCESS_VIOLATED
@@ -390,6 +596,10 @@ class TranslatorStandardTags:
             raise ValueError("Error code: " + value)
         return v
 
+    value_ofErrorCode = _deprecated_method(
+        value_of_error_code, "value_ofErrorCode", "value_of_error_code"
+    )
+
     @classmethod
     def __getServiceErrors(cls):
         list_ = dict()
@@ -405,15 +615,20 @@ class TranslatorStandardTags:
         return list_
 
     @classmethod
-
     def __getApplicationReference(cls):
         list_ = dict()
-        list_[ApplicationReference.APPLICATION_CONTEXT_UNSUPPORTED] = "application-context-unsupported"
-        list_[ApplicationReference.APPLICATION_REFERENCE_INVALID] = "application-reference-invalid"
+        list_[ApplicationReference.APPLICATION_CONTEXT_UNSUPPORTED] = (
+            "application-context-unsupported"
+        )
+        list_[ApplicationReference.APPLICATION_REFERENCE_INVALID] = (
+            "application-reference-invalid"
+        )
         list_[ApplicationReference.APPLICATION_UNREACHABLE] = "application-unreachable"
         list_[ApplicationReference.DECIPHERING_ERROR] = "deciphering-error"
         list_[ApplicationReference.OTHER] = "other"
-        list_[ApplicationReference.PROVIDER_COMMUNICATION_ERROR] = "provider-communication-error"
+        list_[ApplicationReference.PROVIDER_COMMUNICATION_ERROR] = (
+            "provider-communication-error"
+        )
         list_[ApplicationReference.TIME_ELAPSED] = "time-elapsed"
         return list_
 
@@ -423,8 +638,12 @@ class TranslatorStandardTags:
         list_[HardwareResource.MASS_STORAGE_UNAVAILABLE] = "mass-storage-unavailable"
         list_[HardwareResource.MEMORY_UNAVAILABLE] = "memory-unavailable"
         list_[HardwareResource.OTHER] = "other"
-        list_[HardwareResource.OTHER_RESOURCE_UNAVAILABLE] = "other-resource-unavailable"
-        list_[HardwareResource.PROCESSOR_RESOURCE_UNAVAILABLE] = "processor-resource-unavailable"
+        list_[HardwareResource.OTHER_RESOURCE_UNAVAILABLE] = (
+            "other-resource-unavailable"
+        )
+        list_[HardwareResource.PROCESSOR_RESOURCE_UNAVAILABLE] = (
+            "processor-resource-unavailable"
+        )
         return list_
 
     @classmethod
@@ -448,7 +667,9 @@ class TranslatorStandardTags:
     @classmethod
     def __getDefinition(cls):
         list_ = dict()
-        list_[Definition.OBJECT_ATTRIBUTE_INCONSISTENT] = "object-attribute-inconsistent"
+        list_[Definition.OBJECT_ATTRIBUTE_INCONSISTENT] = (
+            "object-attribute-inconsistent"
+        )
         list_[Definition.OBJECT_CLASS_INCONSISTENT] = "object-class-inconsistent"
         list_[Definition.OBJECT_UNDEFINED] = "object-undefined"
         list_[Definition.OTHER] = "other"
@@ -498,7 +719,11 @@ class TranslatorStandardTags:
         return list_
 
     @classmethod
-    def getServiceErrorValue(cls, error, value):
+    @_canonical_api(
+        "getServiceErrorValue", "get_service_error_value", "class", {}, "method"
+    )
+    def get_service_error_value(cls, error, value):
+        """Return the current service error value value."""
         ret = ""
         if error == ServiceError.APPLICATION_REFERENCE:
             ret = cls.__getApplicationReference().get(ApplicationReference(value))
@@ -522,14 +747,26 @@ class TranslatorStandardTags:
             ret = str(value)
         return ret
 
+    getServiceErrorValue = _deprecated_method(
+        get_service_error_value, "getServiceErrorValue", "get_service_error_value"
+    )
+
     #
     # @param error
     #            Service error enumeration value.
     # Service error standard XML tag.
     #
     @classmethod
-    def serviceErrorToString(cls, error):
+    @_canonical_api(
+        "serviceErrorToString", "service_error_to_string", "class", {}, "method"
+    )
+    def service_error_to_string(cls, error):
+        """Service error enumeration value. Service error standard XML tag."""
         return cls.__getServiceErrors().get(error)
+
+    serviceErrorToString = _deprecated_method(
+        service_error_to_string, "serviceErrorToString", "service_error_to_string"
+    )
 
     #
     # @param value
@@ -537,7 +774,9 @@ class TranslatorStandardTags:
     # Service error enumeration value.
     #
     @classmethod
-    def getServiceError(cls, value):
+    @_canonical_api("getServiceError", "get_service_error", "class", {}, "method")
+    def get_service_error(cls, value):
+        """Service error standard XML tag. Service error enumeration value."""
         error = None
         for k, v in cls.__getServiceErrors():
             if value.compareTo(v) == 0:
@@ -546,6 +785,10 @@ class TranslatorStandardTags:
         if error is None:
             raise ValueError()
         return error
+
+    getServiceError = _deprecated_method(
+        get_service_error, "getServiceError", "get_service_error"
+    )
 
     @classmethod
     def __getApplicationReferenceByValue(cls, value):
@@ -647,32 +890,42 @@ class TranslatorStandardTags:
         return ret
 
     @classmethod
-    def getError(cls, serviceError, value):
+    @_canonical_api(
+        "getError", "get_error", "class", {"serviceError": "service_error"}, "method"
+    )
+    def get_error(cls, service_error, value):
+        """Return the current error value."""
         ret = 0
-        if serviceError == ServiceError.APPLICATION_REFERENCE:
+        if service_error == ServiceError.APPLICATION_REFERENCE:
             ret = cls.__getApplicationReferenceByValue(value)
-        elif serviceError == ServiceError.HARDWARE_RESOURCE:
+        elif service_error == ServiceError.HARDWARE_RESOURCE:
             ret = cls.__getHardwareResourceByValue(value)
-        elif serviceError == ServiceError.VDE_STATE_ERROR:
+        elif service_error == ServiceError.VDE_STATE_ERROR:
             ret = cls.__getVdeStateErrorByValue(value)
-        elif serviceError == ServiceError.SERVICE:
+        elif service_error == ServiceError.SERVICE:
             ret = cls.__getServiceByValue(value)
-        elif serviceError == ServiceError.DEFINITION:
+        elif service_error == ServiceError.DEFINITION:
             ret = cls.__getDefinitionByValue(value)
-        elif serviceError == ServiceError.ACCESS:
+        elif service_error == ServiceError.ACCESS:
             ret = cls.__getAccessByValue(value)
-        elif serviceError == ServiceError.INITIATE:
+        elif service_error == ServiceError.INITIATE:
             ret = cls.__getInitiateByValue(value)
-        elif serviceError == ServiceError.LOAD_DATASET:
+        elif service_error == ServiceError.LOAD_DATASET:
             ret = cls.__getLoadDataSetByValue(value)
-        elif serviceError == ServiceError.TASK:
+        elif service_error == ServiceError.TASK:
             ret = cls.__getTaskByValue(value)
-        elif serviceError == ServiceError.OTHER_ERROR:
+        elif service_error == ServiceError.OTHER_ERROR:
             ret = int(value)
         return int(ret)
 
+    getError = _deprecated_method(get_error, "getError", "get_error")
+
     @classmethod
-    def conformancetoString(cls, value):
+    @_canonical_api(
+        "conformancetoString", "conformanceto_string", "class", {}, "method"
+    )
+    def conformanceto_string(cls, value):
+        """Execute the conformanceto string operation using the supplied protocol state."""
         str_ = None
         if value == Conformance.ACCESS:
             str_ = "access"
@@ -726,8 +979,16 @@ class TranslatorStandardTags:
             raise ValueError(str(value))
         return str_
 
+    conformancetoString = _deprecated_method(
+        conformanceto_string, "conformancetoString", "conformanceto_string"
+    )
+
     @classmethod
-    def value_ofConformance(cls, value):
+    @_canonical_api(
+        "value_ofConformance", "value_of_conformance", "class", {}, "method"
+    )
+    def value_of_conformance(cls, value):
+        """Execute the value of conformance operation using the supplied protocol state."""
         ret = None
         if "access".lower() == value.lower():
             ret = Conformance.ACCESS
@@ -781,8 +1042,20 @@ class TranslatorStandardTags:
             raise ValueError(value)
         return ret
 
+    value_ofConformance = _deprecated_method(
+        value_of_conformance, "value_ofConformance", "value_of_conformance"
+    )
+
     @classmethod
-    def releaseResponseReasonToString(cls, value):
+    @_canonical_api(
+        "releaseResponseReasonToString",
+        "release_response_reason_to_string",
+        "class",
+        {},
+        "method",
+    )
+    def release_response_reason_to_string(cls, value):
+        """Execute the release response reason to string operation using the supplied protocol state."""
         str_ = None
         if value == ReleaseResponseReason.NORMAL:
             str_ = "normal"
@@ -794,8 +1067,22 @@ class TranslatorStandardTags:
             raise ValueError(str(value))
         return str_
 
+    releaseResponseReasonToString = _deprecated_method(
+        release_response_reason_to_string,
+        "releaseResponseReasonToString",
+        "release_response_reason_to_string",
+    )
+
     @classmethod
-    def value_ofReleaseResponseReason(cls, value):
+    @_canonical_api(
+        "value_ofReleaseResponseReason",
+        "value_of_release_response_reason",
+        "class",
+        {},
+        "method",
+    )
+    def value_of_release_response_reason(cls, value):
+        """Execute the value of release response reason operation using the supplied protocol state."""
         ret = None
         if "normal".lower() == value.lower():
             ret = ReleaseResponseReason.NORMAL
@@ -807,8 +1094,22 @@ class TranslatorStandardTags:
             raise ValueError(value)
         return ret
 
+    value_ofReleaseResponseReason = _deprecated_method(
+        value_of_release_response_reason,
+        "value_ofReleaseResponseReason",
+        "value_of_release_response_reason",
+    )
+
     @classmethod
-    def releaseRequestReasonToString(cls, value):
+    @_canonical_api(
+        "releaseRequestReasonToString",
+        "release_request_reason_to_string",
+        "class",
+        {},
+        "method",
+    )
+    def release_request_reason_to_string(cls, value):
+        """Execute the release request reason to string operation using the supplied protocol state."""
         str_ = None
         if value == ReleaseRequestReason.NORMAL:
             str_ = "normal"
@@ -820,8 +1121,22 @@ class TranslatorStandardTags:
             raise ValueError(str(value))
         return str_
 
+    releaseRequestReasonToString = _deprecated_method(
+        release_request_reason_to_string,
+        "releaseRequestReasonToString",
+        "release_request_reason_to_string",
+    )
+
     @classmethod
-    def value_ofReleaseRequestReason(cls, value):
+    @_canonical_api(
+        "value_ofReleaseRequestReason",
+        "value_of_release_request_reason",
+        "class",
+        {},
+        "method",
+    )
+    def value_of_release_request_reason(cls, value):
+        """Execute the value of release request reason operation using the supplied protocol state."""
         ret = None
         if "normal".lower() == value.lower():
             ret = ReleaseRequestReason.NORMAL
@@ -833,8 +1148,18 @@ class TranslatorStandardTags:
             raise ValueError(value)
         return ret
 
+    value_ofReleaseRequestReason = _deprecated_method(
+        value_of_release_request_reason,
+        "value_ofReleaseRequestReason",
+        "value_of_release_request_reason",
+    )
+
     @classmethod
-    def stateErrorToString(cls, value):
+    @_canonical_api(
+        "stateErrorToString", "state_error_to_string", "class", {}, "method"
+    )
+    def state_error_to_string(cls, value):
+        """Execute the state error to string operation using the supplied protocol state."""
         if value == StateError.SERVICE_NOT_ALLOWED:
             ret = "service-not-allowed"
         elif value == StateError.SERVICE_UNKNOWN:
@@ -843,8 +1168,20 @@ class TranslatorStandardTags:
             raise ValueError(value)
         return ret
 
+    stateErrorToString = _deprecated_method(
+        state_error_to_string, "stateErrorToString", "state_error_to_string"
+    )
+
     @classmethod
-    def exceptionServiceErrorToString(cls, value):
+    @_canonical_api(
+        "exceptionServiceErrorToString",
+        "exception_service_error_to_string",
+        "class",
+        {},
+        "method",
+    )
+    def exception_service_error_to_string(cls, value):
+        """Execute the exception service error to string operation using the supplied protocol state."""
         if value == ExceptionServiceError.OPERATION_NOT_POSSIBLE:
             ret = "operation-not-possible"
         elif value == ExceptionServiceError.SERVICE_NOT_SUPPORTED:
@@ -855,8 +1192,16 @@ class TranslatorStandardTags:
             raise ValueError(value)
         return ret
 
+    exceptionServiceErrorToString = _deprecated_method(
+        exception_service_error_to_string,
+        "exceptionServiceErrorToString",
+        "exception_service_error_to_string",
+    )
+
     @classmethod
-    def valueofStateError(cls, value):
+    @_canonical_api("valueofStateError", "valueof_state_error", "class", {}, "method")
+    def valueof_state_error(cls, value):
+        """Execute the valueof state error operation using the supplied protocol state."""
         if "service-not-allowed".lower() == value.lower():
             ret = StateError.SERVICE_NOT_ALLOWED
         elif "service-unknown".lower() == value.lower():
@@ -865,8 +1210,20 @@ class TranslatorStandardTags:
             raise ValueError(value)
         return ret
 
+    valueofStateError = _deprecated_method(
+        valueof_state_error, "valueofStateError", "valueof_state_error"
+    )
+
     @classmethod
-    def valueOfExceptionServiceError(cls, value):
+    @_canonical_api(
+        "valueOfExceptionServiceError",
+        "value_of_exception_service_error",
+        "class",
+        {},
+        "method",
+    )
+    def value_of_exception_service_error(cls, value):
+        """Execute the value of exception service error operation using the supplied protocol state."""
         if "operation-not-possible".lower() == value.lower():
             ret = ExceptionServiceError.OPERATION_NOT_POSSIBLE
         elif "service-not-supported".lower() == value.lower():
@@ -876,3 +1233,9 @@ class TranslatorStandardTags:
         else:
             raise ValueError(value)
         return ret
+
+    valueOfExceptionServiceError = _deprecated_method(
+        value_of_exception_service_error,
+        "valueOfExceptionServiceError",
+        "value_of_exception_service_error",
+    )

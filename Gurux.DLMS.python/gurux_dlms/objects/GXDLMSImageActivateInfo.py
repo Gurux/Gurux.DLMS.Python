@@ -1,40 +1,36 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDLMSImageActivateInfo; obsolete spellings remain compatible."""
+
 from ..GXByteBuffer import GXByteBuffer
 
+
 ###Python 2 requires this
-#pylint: disable=bad-option-value,old-style-class,too-few-public-methods
+# pylint: disable=bad-option-value,old-style-class,too-few-public-methods
 class GXDLMSImageActivateInfo:
     def __init__(self, size=0, identification=None, signature=None):
         """
@@ -49,13 +45,14 @@ class GXDLMSImageActivateInfo:
         self.signature = signature
 
     def __str__(self):
+        """Return the existing textual representation of this protocol value."""
         sb = ""
-        if GXByteBuffer.isAsciiString(self.identification):
+        if GXByteBuffer.is_ascii_string(self.identification):
             sb += str(self.identification)
         else:
             sb += GXByteBuffer.hex(self.identification, True)
         sb += " "
-        if GXByteBuffer.isAsciiString(self.signature):
+        if GXByteBuffer.is_ascii_string(self.signature):
             sb += str(self.signature)
         else:
             sb += GXByteBuffer.hex(self.signature, True)

@@ -1,36 +1,38 @@
+# --------------------------------------------------------------------------
+# Gurux Ltd
 #
-#  --------------------------------------------------------------------------
-#   Gurux Ltd
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-#  Filename: $HeadURL$
+# This software is available under either of the following licenses:
 #
-#  Version: $Revision$,
-#                   $Date$
-#                   $Author$
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-#  Copyright (c) Gurux Ltd
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-# ---------------------------------------------------------------------------
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-#   DESCRIPTION
+# Commercial licensing: https://www.gurux.fi/
 #
-#  This file is a part of Gurux Device Framework.
-#
-#  Gurux Device Framework is Open Source software; you can redistribute it
-#  and/or modify it under the terms of the GNU General Public License
-#  as published by the Free Software Foundation; version 2 of the License.
-#  Gurux Device Framework is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-#  See the GNU General Public License for more details.
-#
-#  More information of Gurux products: http://www.gurux.org
-#
-#  This code is licensed under the GNU General Public License v2.
-#  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXDateTime; obsolete spellings remain compatible."""
+
+from ._api_migration import (
+    _api_value,
+    _canonical_api,
+    _deprecated_method,
+    _migrated_attribute,
+)
+
 import datetime
 import calendar
 import time
@@ -41,6 +43,8 @@ from .GXTimeZone import GXTimeZone
 ###Python 2 requires this
 # pylint: disable=bad-option-value,old-style-class
 class GXDateTime:
+    """Protocol state and operations for GXDateTime."""
+
     def __init__(self, value=None, pattern=None):
         """
         Constructor.
@@ -51,7 +55,7 @@ class GXDateTime:
         self.extra = DateTimeExtraInfo.NONE
         self.skip = DateTimeSkips.NONE
         self.status = ClockStatus.OK
-        self.dayOfWeek = 0xFF
+        self.day_of_week = 0xFF
         if isinstance(value, datetime.datetime):
             if value.tzinfo is None:
                 if time.localtime().tm_isdst:
@@ -72,7 +76,7 @@ class GXDateTime:
             else:
                 self.value = value
         elif isinstance(value, str):
-            self.value = self.fromString(value, pattern)
+            self.value = self.from_string(value, pattern)
         elif isinstance(value, GXDateTime):
             self.value = value.value
             self.skip = value.skip
@@ -175,7 +179,9 @@ class GXDateTime:
     # @param value
     #            Date time value as a string.
     # pylint: disable=too-many-nested-blocks
-    def fromString(self, value, pattern=None):
+    @_canonical_api("fromString", "from_string", "instance", {}, "method")
+    def from_string(self, value, pattern=None):
+        """Date time value as a string."""
         if self.skip is None:
             self.skip = DateTimeSkips.NONE
         if self.status is None:
@@ -284,16 +290,32 @@ class GXDateTime:
             return datetime.datetime.strptime(v.strip(), pattern.strip())
         return None
 
+    fromString = _deprecated_method(from_string, "fromString", "from_string")
+
     # pylint: disable=no-self-use
     def _remove(self, format_):
         # Do nothing.
         return format_
 
-    def toFormatString(self, pattern=None):
+    @_canonical_api("toFormatString", "to_format_string", "instance", {}, "method")
+    def to_format_string(self, pattern=None):
+        """Execute the to format string operation using the supplied protocol state."""
         return self.__toFormatString(True, pattern)
 
-    def toFormatMeterString(self, pattern=None):
+    toFormatString = _deprecated_method(
+        to_format_string, "toFormatString", "to_format_string"
+    )
+
+    @_canonical_api(
+        "toFormatMeterString", "to_format_meter_string", "instance", {}, "method"
+    )
+    def to_format_meter_string(self, pattern=None):
+        """Execute the to format meter string operation using the supplied protocol state."""
         return self.__toFormatString(False, pattern)
+
+    toFormatMeterString = _deprecated_method(
+        to_format_meter_string, "toFormatMeterString", "to_format_meter_string"
+    )
 
     @classmethod
     def __toLocal(cls, value):
@@ -406,12 +428,22 @@ class GXDateTime:
         # Returns date-time of the meter using local time zone.
         return self.__toString(True)
 
-    def toString(self, pattern=None):
+    @_canonical_api("toString", "to_string", "instance", {}, "method")
+    def to_string(self, pattern=None):
+        """Execute the to string operation using the supplied protocol state."""
         return self.__toString(True, pattern)
 
-    def toMeterString(self, pattern=None):
+    toString = _deprecated_method(to_string, "toString", "to_string")
+
+    @_canonical_api("toMeterString", "to_meter_string", "instance", {}, "method")
+    def to_meter_string(self, pattern=None):
         # Returns date-time of the meter using meter time zone.
+        """Execute the to meter string operation using the supplied protocol state."""
         return self.__toString(False, pattern)
+
+    toMeterString = _deprecated_method(
+        to_meter_string, "toMeterString", "to_meter_string"
+    )
 
     def __toString(self, useLocalTime, pattern=None):
         if not self.value:
@@ -485,7 +517,9 @@ class GXDateTime:
     # Difference in milliseconds.
     #
     @classmethod
-    def getDifference(cls, start, to):
+    @_canonical_api("getDifference", "get_difference", "class", {}, "method")
+    def get_difference(cls, start, to):
+        """Get difference between given time and run time in ms. Start date time. Compared time. Difference in milliseconds."""
         diff = 0
         cal = to.value
         #  Compare seconds.
@@ -520,14 +554,14 @@ class GXDateTime:
                 if not to.skip & DateTimeSkips.DAY != DateTimeSkips.NONE:
                     if to.extra & DateTimeExtraInfo.LAST_DAY:
                         diff += (
-                            (cls.daysInMonth(start.year, start.month) - start.day)
+                            (cls.days_in_month(start.year, start.month) - start.day)
                             * 24
                             * 60
                             * 60000
                         )
                     elif to.extra & DateTimeExtraInfo.LAST_DAY2:
                         diff += (
-                            (cls.daysInMonth(start.year, start.month) - 1 - start.day)
+                            (cls.days_in_month(start.year, start.month) - 1 - start.day)
                             * 24
                             * 60
                             * 60000
@@ -536,7 +570,11 @@ class GXDateTime:
                         diff += (cal.day - start.day) * 24 * 60 * 60000
                 else:
                     diff += (
-                        (cls.daysInMonth(start.year, start.month) - start.day + cal.day)
+                        (
+                            cls.days_in_month(start.year, start.month)
+                            - start.day
+                            + cal.day
+                        )
                         * 24
                         * 60
                         * 60000
@@ -548,33 +586,37 @@ class GXDateTime:
             if start.month < cal.month:
                 m = start.month
                 while m != cal.month:
-                    diff += cls.daysInMonth(start.year, m) * 24 * 60 * 60000
+                    diff += cls.days_in_month(start.year, m) * 24 * 60 * 60000
                     m += 1
             else:
                 m = cal.month
                 while m != start.month:
-                    diff -= cls.daysInMonth(start.year, m) * 24 * 60 * 60000
+                    diff -= cls.days_in_month(start.year, m) * 24 * 60 * 60000
                     m += 1
         elif diff < 0:
-            diff = cls.daysInMonth(start.year, start.month) * 24 * 60 * 60000 + diff
+            diff = cls.days_in_month(start.year, start.month) * 24 * 60 * 60000 + diff
         #  Compare years.
         if to.skip & DateTimeSkips.YEAR == DateTimeSkips.NONE:
             if start.year < cal.year:
                 y = start.year
                 while y != cal.year:
                     for m in range(1, 13):
-                        diff += cls.daysInMonth(y, m) * 24 * 60 * 60000
+                        diff += cls.days_in_month(y, m) * 24 * 60 * 60000
                     y += 1
             else:
                 y = cal.year
                 while y != start.year:
                     for m in range(1, 13):
-                        diff -= cls.daysInMonth(y, m) * 24 * 60 * 60000
+                        diff -= cls.days_in_month(y, m) * 24 * 60 * 60000
                     y += 1
         elif diff < 0:
             for m in range(1, 13):
-                diff += cls.daysInMonth(start.year, m) * 24 * 60 * 60000
+                diff += cls.days_in_month(start.year, m) * 24 * 60 * 60000
         return diff
+
+    getDifference = _deprecated_method(
+        get_difference, "getDifference", "get_difference"
+    )
 
     #
     # Get the number of days in that month.
@@ -586,8 +628,12 @@ class GXDateTime:
     # Number of days in month.
     #
     @classmethod
-    def daysInMonth(cls, year, month):
+    @_canonical_api("daysInMonth", "days_in_month", "class", {}, "method")
+    def days_in_month(cls, year, month):
+        """Get the number of days in that month. year Year. month Month. Number of days in month."""
         return calendar.monthrange(year, month)[1]
+
+    daysInMonth = _deprecated_method(days_in_month, "daysInMonth", "days_in_month")
 
     #
     # Get date time from Epoch time.
@@ -597,8 +643,14 @@ class GXDateTime:
     # Date and time.
     #
     @classmethod
-    def fromUnixTime(cls, unixTime):
-        return GXDateTime(datetime.datetime(unixTime * 1000))
+    @_canonical_api(
+        "fromUnixTime", "from_unix_time", "class", {"unixTime": "unix_time"}, "method"
+    )
+    def from_unix_time(cls, unix_time):
+        """Get date time from Epoch time. Unix time. Date and time."""
+        return GXDateTime(datetime.datetime(unix_time * 1000))
+
+    fromUnixTime = _deprecated_method(from_unix_time, "fromUnixTime", "from_unix_time")
 
     #
     # Convert date time to Epoch time.
@@ -608,12 +660,16 @@ class GXDateTime:
     # Returns unix time.
     #
     @classmethod
-    def toUnixTime(cls, value):
+    @_canonical_api("toUnixTime", "to_unix_time", "class", {}, "method")
+    def to_unix_time(cls, value):
+        """Convert date time to Epoch time. Date and time. Returns unix time."""
         if isinstance(value, (datetime.datetime)):
             return value.utctimetuple()
         if isinstance(value, (GXDateTime)):
             return value.value.utctimetuple()
         return int(value.value / 1000)
+
+    toUnixTime = _deprecated_method(to_unix_time, "toUnixTime", "to_unix_time")
 
     #
     # Get date time from high resolution clock time.
@@ -622,8 +678,20 @@ class GXDateTime:
     # Returns Date and time.
     #
     @classmethod
-    def fromHighResolutionTime(cls, unixTime):
-        return GXDateTime(datetime.datetime(unixTime))
+    @_canonical_api(
+        "fromHighResolutionTime",
+        "from_high_resolution_time",
+        "class",
+        {"unixTime": "unix_time"},
+        "method",
+    )
+    def from_high_resolution_time(cls, unix_time):
+        """Get date time from high resolution clock time. highResolution:  High resolution clock time is milliseconds since 1970-01-01 00:00:00. Returns Date and time."""
+        return GXDateTime(datetime.datetime(unix_time))
+
+    fromHighResolutionTime = _deprecated_method(
+        from_high_resolution_time, "fromHighResolutionTime", "from_high_resolution_time"
+    )
 
     #
     # Convert date time to high resolution time.
@@ -633,12 +701,20 @@ class GXDateTime:
     # Returns high resolution time.
     #
     @classmethod
-    def toHighResolutionTime(cls, value):
+    @_canonical_api(
+        "toHighResolutionTime", "to_high_resolution_time", "class", {}, "method"
+    )
+    def to_high_resolution_time(cls, value):
+        """Convert date time to high resolution time. Date and time. Returns high resolution time."""
         if isinstance(value, datetime.datetime):
             return value.utctimetuple() * 1000.0
         if isinstance(value, GXDateTime):
             return value.value.utctimetuple() * 1000.0
         return int(value.value)
+
+    toHighResolutionTime = _deprecated_method(
+        to_high_resolution_time, "toHighResolutionTime", "to_high_resolution_time"
+    )
 
     #
     # Get date time as hex string.
@@ -649,8 +725,16 @@ class GXDateTime:
     #           Date-Time values are shown using meter's time zone and it's not localized to use PC time.</param>
     # Returns date time as a hex string.
     #
-    def toHex(self, addSpace, useMeterTimeZone):
+    @_canonical_api(
+        "toHex",
+        "to_hex",
+        "instance",
+        {"addSpace": "add_space", "useMeterTimeZone": "use_meter_time_zone"},
+        "method",
+    )
+    def to_hex(self, add_space, use_meter_time_zone):
         # pylint: disable=import-outside-toplevel
+        """Get date time as hex string. Add space between bytes. Date-Time values are shown using meter's time zone and it's not localized to use PC time.</param> Returns date time as a hex string."""
         from .GXByteBuffer import GXByteBuffer
         from .enums import DataType
         from .internal._GXCommon import _GXCommon
@@ -658,7 +742,11 @@ class GXDateTime:
 
         buff = GXByteBuffer()
         settings = GXDLMSSettings(False, None)
-        settings.UseUtc2NormalTime = useMeterTimeZone
-        _GXCommon.setData(settings, buff, DataType.OCTET_STRING, self)
+        settings.UseUtc2NormalTime = use_meter_time_zone
+        _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, self)
         # Dont add data type or length.
-        return buff.toHex(addSpace, 2)
+        return _api_value(buff, "to_hex", "toHex")(add_space, 2)
+
+    toHex = _deprecated_method(to_hex, "toHex", "to_hex")
+
+    day_of_week, dayOfWeek = _migrated_attribute("dayOfWeek", "day_of_week")

@@ -1,0 +1,12 @@
+include LICENSE
+include LICENSES/LicenseRef-Gurux-Commercial
+include docs/cosem-objects.md
+include tests/cosem_reference.json
+include tests/test_cosem_objects.py
+include docs/cosem-api-migration.csv
+include docs/api-migration.md
+include docs/api-migration.csv
+include tests/api_migration_reference.json
+include tests/api_legacy_pickles.json
+include tests/test_api_migration.py
+include tests/api_legacy_vectors.json

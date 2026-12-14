@@ -1,36 +1,33 @@
-#
 # --------------------------------------------------------------------------
-#  Gurux Ltd
+# Gurux Ltd
 #
+# Copyright (c) Gurux Ltd.
 #
+# This file is part of Gurux Device Framework.
 #
-# Filename:        $HeadURL$
+# Commit: $Format:%H$
+# Date:   $Format:%cI$
 #
-# Version:         $Revision$,
-#                  $Date$
-#                  $Author$
+# This software is available under either of the following licenses:
 #
-# Copyright (c) Gurux Ltd
+# 1. GNU General Public License, version 2 only (GPL-2.0-only).
+#    See the LICENSE file included with this distribution.
 #
-# ---------------------------------------------------------------------------
+# 2. A commercial license granted by Gurux Ltd under a separate written
+#    agreement. Use under this option requires a valid commercial license
+#    and is governed by the terms of that agreement.
 #
-#  DESCRIPTION
+# If you have not obtained a commercial license from Gurux Ltd,
+# use of this software is governed by GPL-2.0-only.
 #
-# This file is a part of Gurux Device Framework.
+# Commercial licensing: https://www.gurux.fi/
 #
-# Gurux Device Framework is Open Source software; you can redistribute it
-# and/or modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation; version 2 of the License.
-# Gurux Device Framework is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-# See the GNU General Public License for more details.
-#
-# More information of Gurux products: https:#www.gurux.org
-#
-# This code is licensed under the GNU General Public License v2.
-# Full text may be retrieved at http:#www.gnu.org/licenses/gpl-2.0.txt
-# ---------------------------------------------------------------------------
+# SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+# --------------------------------------------------------------------------
+"""Public protocol APIs for GXx509CertificateCollection; obsolete spellings remain compatible."""
+
+from .._api_migration import _api_value, _canonical_api, _deprecated_method
+
 from os import listdir
 from os.path import isfile, join
 from .enums.KeyUsage import KeyUsage
@@ -54,78 +51,109 @@ class GXx509CertificateCollection(list):
                 Certificate found or null, if the certificate is not found.
         """
         for it in self:
-            if it.publicKey == key:
+            if _api_value(it, "public_key", "publicKey") == key:
                 return it
         return None
 
-    def findBySerial(self, serialNumber, issuer):
-        """
-        Find public key certificate by serial number.
+    @_canonical_api(
+        "findBySerial",
+        "find_by_serial",
+        "instance",
+        {"serialNumber": "serial_number"},
+        "method",
+    )
+    def find_by_serial(self, serial_number, issuer):
+        """Find public key certificate by serial number.
 
-            Parameters:
-                serialNumber: X509 certificate serial number to search for.
-                issuer: X509 certificate issuer.
+        Parameters:
+            serial_number: X509 certificate serial number to search for.
+            issuer: X509 certificate issuer.
 
-            Returns:
-                Certificate found or null, if the certificate is not found.
-        """
-        for it in self:
-            if it.serialNumber == serialNumber and it.issuer == issuer:
-                return it
-        return None
-
-    def findBySystemTitle(self, systemTitle, usage):
-        """
-        Find public key certificate by system title.
-
-            Parameters:
-                systemTitle: System title.
-                usage: Key usage.
-
-            Returns:
-                Certificate found or null, if the certificate is not found.
-        """
-        if not systemTitle:
-            commonName = None
-        else:
-            commonName = GXAsn1Converter.systemTitleToSubject(systemTitle)
-        return self.findByCommonName(commonName, usage)
-
-    def getCertificates(self, usage):
-        """
-        Find certificates by key usage.
-
-            Parameters:
-                usage: Key usage.
-
-            Returns:
-                Found certificates.
-        """
-        certificates = []
-        for it in self:
-            if it.keyUsage == usage:
-                certificates.append(it)
-        return certificates
-
-    def findByCommonName(self, commonName, usage):
-        """
-        Find public key certificate by common name (CN).
-
-            Parameters:
-                commonName: Common name.
-                usage: Key usage.
-
-            Returns:
-                Certificate found or null, if the certificate is not found.
-        """
+        Returns:
+            Certificate found or null, if the certificate is not found."""
         for it in self:
             if (
-                usage == KeyUsage.NONE
-                or (it.keyUsage and usage) != 0
-                and it.subject.contains(commonName)
+                _api_value(it, "serial_number", "serialNumber") == serial_number
+                and it.issuer == issuer
             ):
                 return it
         return None
+
+    findBySerial = _deprecated_method(find_by_serial, "findBySerial", "find_by_serial")
+
+    @_canonical_api(
+        "findBySystemTitle",
+        "find_by_system_title",
+        "instance",
+        {"systemTitle": "system_title"},
+        "method",
+    )
+    def find_by_system_title(self, system_title, usage):
+        """Find public key certificate by system title.
+
+        Parameters:
+            system_title: System title.
+            usage: Key usage.
+
+        Returns:
+            Certificate found or null, if the certificate is not found."""
+        if not system_title:
+            commonName = None
+        else:
+            commonName = GXAsn1Converter.system_title_to_subject(system_title)
+        return self.find_by_common_name(commonName, usage)
+
+    findBySystemTitle = _deprecated_method(
+        find_by_system_title, "findBySystemTitle", "find_by_system_title"
+    )
+
+    @_canonical_api("getCertificates", "get_certificates", "instance", {}, "method")
+    def get_certificates(self, usage):
+        """Find certificates by key usage.
+
+        Parameters:
+            usage: Key usage.
+
+        Returns:
+            Found certificates."""
+        certificates = []
+        for it in self:
+            if _api_value(it, "key_usage", "keyUsage") == usage:
+                certificates.append(it)
+        return certificates
+
+    getCertificates = _deprecated_method(
+        get_certificates, "getCertificates", "get_certificates"
+    )
+
+    @_canonical_api(
+        "findByCommonName",
+        "find_by_common_name",
+        "instance",
+        {"commonName": "common_name"},
+        "method",
+    )
+    def find_by_common_name(self, common_name, usage):
+        """Find public key certificate by common name (CN).
+
+        Parameters:
+            common_name: Common name.
+            usage: Key usage.
+
+        Returns:
+            Certificate found or null, if the certificate is not found."""
+        for it in self:
+            if (
+                usage == KeyUsage.NONE
+                or (_api_value(it, "key_usage", "keyUsage") and usage) != 0
+                and it.subject.contains(common_name)
+            ):
+                return it
+        return None
+
+    findByCommonName = _deprecated_method(
+        find_by_common_name, "findByCommonName", "find_by_common_name"
+    )
 
     def import_(self, folder):
         """
