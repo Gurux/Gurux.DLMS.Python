@@ -1,0 +1,52 @@
+name: Publish gurux-dlms to PyPI
+
+on:
+  push:
+    branches: [master]
+    paths: [Gurux.DLMS.python/setup.py]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-gurux-dlms
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify distributions
+        working-directory: Gurux.DLMS.python
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+          python -m pip install dist/*.whl
+          python -I -c "from gurux_dlms import GXDLMSClient"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: Gurux.DLMS.python/dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
