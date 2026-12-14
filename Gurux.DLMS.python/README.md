@@ -147,3 +147,28 @@ def readDLMSPacket2(self, data, reply):
     if reply.error != 0:
         raise GXDLMSException(reply.error)
 ```
+## Protocol handlers
+
+Use `client.settings` or `server.settings` to register each role independently.
+
+| Interface | Register | Remove |
+| --- | --- | --- |
+| `IGXCompressionNotifier` | `register_compression_handler(codec)` | `unregister_compression_handler(codec)` |
+| `GXICipher` | `register_cipher(cipher)` | `unregister_cipher(cipher)` |
+| `IGXCryptoNotifier` | `register_crypto_handler(events)` | `unregister_crypto_handler(events)` |
+
+The equivalent generic calls are `settings.register_handler(interface, handler)`
+and `settings.unregister_handler(interface, handler)`. Pass the interface class
+as the first argument. Registration returns `False` if the role is occupied.
+Removal returns `True` only for the same explicitly registered instance.
+A client or server implementing an interface itself retains that role.
+Secure clients and servers already register a default cipher.
+
+## Authentication challenges
+
+Use `client.client_to_server_challenge` and `server.server_to_client_challenge`.
+Both properties are also available on `GXDLMSSettings`, along with the matching
+`get_client_to_server_challenge()`, `set_client_to_server_challenge(value)`,
+`get_server_to_client_challenge()` and `set_server_to_client_challenge(value)`
+methods. The abbreviated names `cto_s_challenge` and `sto_c_challenge`, their
+accessors and the corresponding camelCase names emit `DeprecationWarning`.

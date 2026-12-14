@@ -726,25 +726,31 @@ class GXDLMSServer(object):
         "generate_push_setup_messages",
     )
 
-    @_canonical_api("getStoCChallenge", "get_sto_c_challenge", "instance", {}, "method")
-    def get_sto_c_challenge(self):
-        """Return the current sto cchallenge value."""
-        return _api_value(self.settings, "sto_c_challenge", "stoCChallenge")
+    @_canonical_api("getStoCChallenge", "get_server_to_client_challenge", "instance", {}, "method")
+    def get_server_to_client_challenge(self):
+        """Return the current server-to-client challenge value."""
+        return _api_value(self.settings, "server_to_client_challenge", "stoCChallenge")
 
     getStoCChallenge = _deprecated_method(
-        get_sto_c_challenge, "getStoCChallenge", "get_sto_c_challenge"
+        get_server_to_client_challenge, "getStoCChallenge", "get_server_to_client_challenge"
+    )
+    get_sto_c_challenge = _deprecated_method(
+        get_server_to_client_challenge, "get_sto_c_challenge", "get_server_to_client_challenge"
     )
 
-    @_canonical_api("setStoCChallenge", "set_sto_c_challenge", "instance", {}, "method")
-    def set_sto_c_challenge(self, value):
-        """Update the configured sto cchallenge value."""
+    @_canonical_api("setStoCChallenge", "set_server_to_client_challenge", "instance", {}, "method")
+    def set_server_to_client_challenge(self, value):
+        """Update the configured server-to-client challenge value."""
         _api_slot(self.settings, "use_custom_challenge", "useCustomChallenge").value = (
             value is not None
         )
-        _api_slot(self.settings, "sto_c_challenge", "stoCChallenge").value = value
+        _api_slot(self.settings, "server_to_client_challenge", "stoCChallenge").value = value
 
     setStoCChallenge = _deprecated_method(
-        set_sto_c_challenge, "setStoCChallenge", "set_sto_c_challenge"
+        set_server_to_client_challenge, "setStoCChallenge", "set_server_to_client_challenge"
+    )
+    set_sto_c_challenge = _deprecated_method(
+        set_server_to_client_challenge, "set_sto_c_challenge", "set_server_to_client_challenge"
     )
 
     #
@@ -753,10 +759,13 @@ class GXDLMSServer(object):
     # custom challenge settings StoCChallenge to null.
     # @param value Server to Client challenge.
     #
-    sto_c_challenge = property(get_sto_c_challenge, set_sto_c_challenge)
+    server_to_client_challenge = property(get_server_to_client_challenge, set_server_to_client_challenge)
 
     stoCChallenge = _deprecated_property(
-        sto_c_challenge, "stoCChallenge", "sto_c_challenge"
+        server_to_client_challenge, "stoCChallenge", "server_to_client_challenge"
+    )
+    sto_c_challenge = _deprecated_property(
+        server_to_client_challenge, "sto_c_challenge", "server_to_client_challenge"
     )
 
     #
@@ -981,7 +990,7 @@ class GXDLMSServer(object):
         """Execute the handle aarq request operation using the supplied protocol state."""
         result = AssociationResult.ACCEPTED
         error = None
-        _api_value(self.settings, "set_cto_s_challenge", "setCtoSChallenge")(None)
+        _api_value(self.settings, "set_client_to_server_challenge", "setCtoSChallenge")(None)
         if self.settings.cipher:
             _api_value(self.settings.cipher, "set_dedicated_key", "setDedicatedKey")(
                 None
@@ -1161,7 +1170,7 @@ class GXDLMSServer(object):
         ):
             self.reply_data.set(_GXCommon.LLC_REPLY_BYTES)
         if self.settings.authentication > Authentication.LOW:
-            _api_value(self.settings, "set_sto_c_challenge", "setStoCChallenge")(
+            _api_value(self.settings, "set_server_to_client_challenge", "setStoCChallenge")(
                 GXSecure.generate_challenge()
             )
         _GXAPDU.generate_aare(
@@ -1336,8 +1345,8 @@ class GXDLMSServer(object):
             _api_slot(self.settings, "server_address", "serverAddress").value = 0
             _api_slot(self.settings, "client_address", "clientAddress").value = 0
         _api_slot(self.settings, "protocol_version", "protocolVersion").value = None
-        _api_slot(self.settings, "cto_s_challenge", "ctoSChallenge").value = None
-        _api_slot(self.settings, "sto_c_challenge", "stoCChallenge").value = None
+        _api_slot(self.settings, "client_to_server_challenge", "ctoSChallenge").value = None
+        _api_slot(self.settings, "server_to_client_challenge", "stoCChallenge").value = None
         self.received_data.clear()
         self.transaction = None
         self.settings.count = 0

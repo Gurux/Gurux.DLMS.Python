@@ -108,7 +108,7 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
                     settings,
                     settings.cipher,
                     ic,
-                    _api_value(settings, "get_sto_c_challenge", "getStoCChallenge")(),
+                    _api_value(settings, "get_server_to_client_challenge", "getStoCChallenge")(),
                     readSecret,
                 )
                 clientChallenge = int(e.parameters)
@@ -128,7 +128,7 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
                     settings,
                     settings.cipher,
                     ic,
-                    _api_value(settings, "get_cto_s_challenge", "getCtoSChallenge")(),
+                    _api_value(settings, "get_client_to_server_challenge", "getCtoSChallenge")(),
                     readSecret,
                 )
         else:

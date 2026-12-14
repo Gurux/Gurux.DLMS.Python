@@ -214,7 +214,7 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 settings,
                 settings.cipher,
                 ic,
-                _api_value(settings, "sto_c_challenge", "stoCChallenge"),
+                _api_value(settings, "server_to_client_challenge", "stoCChallenge"),
                 readSecret,
             )
             clientChallenge = e.parameters
@@ -237,7 +237,7 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                     settings,
                     settings.cipher,
                     ic,
-                    _api_value(settings, "get_cto_s_challenge", "getCtoSChallenge")(),
+                    _api_value(settings, "get_client_to_server_challenge", "getCtoSChallenge")(),
                     readSecret,
                 )
                 self.association_status = AssociationStatus.ASSOCIATED

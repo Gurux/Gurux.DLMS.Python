@@ -69,7 +69,7 @@ class GXDLMSSecureNotify(GXDLMSNotify):
         super(GXDLMSSecureNotify, self).__init__(
             use_logical_name_referencing, client_address, server_address, interface_type
         )
-        self.settings.cipher = GXCiphering("ABCDEFGH".encode())
+        self.settings.register_cipher(GXCiphering("ABCDEFGH".encode()))
 
     def __getCiphering(self):
         return self.settings.cipher

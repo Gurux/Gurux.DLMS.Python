@@ -463,25 +463,31 @@ class GXDLMSClient(object):
         "use_logical_name_referencing",
     )
 
-    @_canonical_api("getCtoSChallenge", "get_cto_s_challenge", "instance", {}, "method")
-    def get_cto_s_challenge(self):
-        """Return the current cto schallenge value."""
-        return _api_value(self.settings, "cto_s_challenge", "ctoSChallenge")
+    @_canonical_api("getCtoSChallenge", "get_client_to_server_challenge", "instance", {}, "method")
+    def get_client_to_server_challenge(self):
+        """Return the current client-to-server challenge value."""
+        return _api_value(self.settings, "client_to_server_challenge", "ctoSChallenge")
 
     getCtoSChallenge = _deprecated_method(
-        get_cto_s_challenge, "getCtoSChallenge", "get_cto_s_challenge"
+        get_client_to_server_challenge, "getCtoSChallenge", "get_client_to_server_challenge"
+    )
+    get_cto_s_challenge = _deprecated_method(
+        get_client_to_server_challenge, "get_cto_s_challenge", "get_client_to_server_challenge"
     )
 
-    @_canonical_api("setCtoSChallenge", "set_cto_s_challenge", "instance", {}, "method")
-    def set_cto_s_challenge(self, value):
-        """Update the configured cto schallenge value."""
+    @_canonical_api("setCtoSChallenge", "set_client_to_server_challenge", "instance", {}, "method")
+    def set_client_to_server_challenge(self, value):
+        """Update the configured client-to-server challenge value."""
         _api_slot(self.settings, "use_custom_challenge", "useCustomChallenge").value = (
             value is not None
         )
-        _api_slot(self.settings, "cto_s_challenge", "ctoSChallenge").value = value
+        _api_slot(self.settings, "client_to_server_challenge", "ctoSChallenge").value = value
 
     setCtoSChallenge = _deprecated_method(
-        set_cto_s_challenge, "setCtoSChallenge", "set_cto_s_challenge"
+        set_client_to_server_challenge, "setCtoSChallenge", "set_client_to_server_challenge"
+    )
+    set_cto_s_challenge = _deprecated_method(
+        set_client_to_server_challenge, "set_cto_s_challenge", "set_client_to_server_challenge"
     )
 
     #
@@ -493,10 +499,13 @@ class GXDLMSClient(object):
     #
     # Client to Server custom challenge.
     #
-    cto_s_challenge = property(get_cto_s_challenge, set_cto_s_challenge)
+    client_to_server_challenge = property(get_client_to_server_challenge, set_client_to_server_challenge)
 
     ctoSChallenge = _deprecated_property(
-        cto_s_challenge, "ctoSChallenge", "cto_s_challenge"
+        client_to_server_challenge, "ctoSChallenge", "client_to_server_challenge"
+    )
+    cto_s_challenge = _deprecated_property(
+        client_to_server_challenge, "cto_s_challenge", "client_to_server_challenge"
     )
 
     @_canonical_api(
@@ -1057,13 +1066,13 @@ class GXDLMSClient(object):
         """Generate AARQ request.  Because all_ meters can't read all_ data in one packet, the packet must be split first, by using SplitDataToPackets method. AARQ request as byte array."""
         self.initialize_pdu_size = self.max_receive_pdu_size
         self.initialize_challenge = _api_value(
-            self.settings, "get_sto_c_challenge", "getStoCChallenge"
+            self.settings, "get_server_to_client_challenge", "getStoCChallenge"
         )()
         self.settings.connected = self.settings.connected & ~ConnectionState.DLMS
         buff = GXByteBuffer(20)
         _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
         GXDLMS.check_init(self.settings)
-        _api_value(self.settings, "set_sto_c_challenge", "setStoCChallenge")(None)
+        _api_value(self.settings, "set_server_to_client_challenge", "setStoCChallenge")(None)
         if self.auto_increase_invoke_id:
             _api_value(self.settings, "set_invoke_id", "setInvokeID")(0)
         else:
@@ -1073,11 +1082,11 @@ class GXDLMSClient(object):
             if not _api_value(
                 self.settings, "use_custom_challenge", "useCustomChallenge"
             ):
-                _api_slot(self.settings, "cto_s_challenge", "ctoSChallenge").value = (
+                _api_slot(self.settings, "client_to_server_challenge", "ctoSChallenge").value = (
                     GXSecure.generate_challenge()
                 )
         else:
-            _api_value(self.settings, "set_cto_s_challenge", "setCtoSChallenge")(None)
+            _api_value(self.settings, "set_client_to_server_challenge", "setCtoSChallenge")(None)
         _GXAPDU.generate_aarq(self.settings, self.settings.cipher, None, buff)
         reply = None
         if _api_value(
@@ -1179,7 +1188,7 @@ class GXDLMSClient(object):
         ):
             challenge = self.encrypt_landis_gyr_high_level_authentication(
                 self.settings.password,
-                _api_value(self.settings, "sto_c_challenge", "stoCChallenge"),
+                _api_value(self.settings, "server_to_client_challenge", "stoCChallenge"),
             )
             if self.use_logical_name_referencing:
                 return self.__method(
@@ -1206,8 +1215,8 @@ class GXDLMSClient(object):
             tmp.set(
                 _api_value(self.settings, "source_system_title", "sourceSystemTitle")
             )
-            tmp.set(_api_value(self.settings, "sto_c_challenge", "stoCChallenge"))
-            tmp.set(_api_value(self.settings, "cto_s_challenge", "ctoSChallenge"))
+            tmp.set(_api_value(self.settings, "server_to_client_challenge", "stoCChallenge"))
+            tmp.set(_api_value(self.settings, "client_to_server_challenge", "ctoSChallenge"))
             pw = tmp.array()
         elif self.settings.authentication == Authentication.HIGH_ECDSA:
             tmp = GXByteBuffer()
@@ -1215,8 +1224,8 @@ class GXDLMSClient(object):
             tmp.set(
                 _api_value(self.settings, "source_system_title", "sourceSystemTitle")
             )
-            tmp.set(_api_value(self.settings, "sto_c_challenge", "stoCChallenge"))
-            tmp.set(_api_value(self.settings, "cto_s_challenge", "ctoSChallenge"))
+            tmp.set(_api_value(self.settings, "server_to_client_challenge", "stoCChallenge"))
+            tmp.set(_api_value(self.settings, "client_to_server_challenge", "ctoSChallenge"))
             pw = tmp.array()
         else:
             pw = self.settings.password
@@ -1224,7 +1233,7 @@ class GXDLMSClient(object):
             self.settings,
             self.settings.cipher,
             _api_value(self.settings.cipher, "invocation_counter", "invocationCounter"),
-            _api_value(self.settings, "get_sto_c_challenge", "getStoCChallenge")(),
+            _api_value(self.settings, "get_server_to_client_challenge", "getStoCChallenge")(),
             pw,
         )
         _api_slot(
@@ -1294,10 +1303,10 @@ class GXDLMSClient(object):
                         _api_value(self.settings.cipher, "system_title", "systemTitle")
                     )
                     tmp2.set(
-                        _api_value(self.settings, "cto_s_challenge", "ctoSChallenge")
+                        _api_value(self.settings, "client_to_server_challenge", "ctoSChallenge")
                     )
                     tmp2.set(
-                        _api_value(self.settings, "sto_c_challenge", "stoCChallenge")
+                        _api_value(self.settings, "server_to_client_challenge", "stoCChallenge")
                     )
                     sig = GXEcdsa(
                         _api_value(
@@ -1330,12 +1339,12 @@ class GXDLMSClient(object):
                         )
                         tmp2.set(
                             _api_value(
-                                self.settings, "cto_s_challenge", "ctoSChallenge"
+                                self.settings, "client_to_server_challenge", "ctoSChallenge"
                             )
                         )
                         tmp2.set(
                             _api_value(
-                                self.settings, "sto_c_challenge", "stoCChallenge"
+                                self.settings, "server_to_client_challenge", "stoCChallenge"
                             )
                         )
                         secret = tmp2.array()
@@ -1346,7 +1355,7 @@ class GXDLMSClient(object):
                         self.settings.cipher,
                         ic,
                         _api_value(
-                            self.settings, "get_cto_s_challenge", "getCtoSChallenge"
+                            self.settings, "get_client_to_server_challenge", "getCtoSChallenge"
                         )(),
                         secret,
                     )
@@ -1382,7 +1391,7 @@ class GXDLMSClient(object):
         buff = GXByteBuffer()
         # Restore default values.
         self.max_receive_pdu_size = self.initialize_pdu_size
-        _api_value(self.settings, "set_cto_s_challenge", "setCtoSChallenge")(
+        _api_value(self.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
             self.initialize_challenge
         )
         if self.use_protected_release:

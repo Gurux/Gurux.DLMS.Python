@@ -49,8 +49,7 @@ class GXDLMSSecureServer(GXDLMSServer):
         # type: Interface type."""
         # pylint:disable=super-with-arguments
         super(GXDLMSSecureServer, self).__init__(association, interface_type)
-        self.settings.cipher = GXCiphering("ABCDEFGH".encode())
-        self.settings.ciphering = self.settings.cipher
+        self.settings.register_cipher(GXCiphering("ABCDEFGH".encode()))
         self.kek = None
 
     @property

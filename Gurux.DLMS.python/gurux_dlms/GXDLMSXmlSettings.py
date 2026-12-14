@@ -66,7 +66,7 @@ class GXDLMSXmlSettings:
         _api_slot(self.settings, "interface_type", "interfaceType").value = (
             InterfaceType.PDU
         )
-        self.settings.cipher = GXCiphering("ABCDEFGH".encode())
+        self.settings.register_cipher(GXCiphering("ABCDEFGH".encode()))
         self.tags = list_
         self.result = AssociationResult.ACCEPTED
         self.diagnostic = SourceDiagnostic.NONE

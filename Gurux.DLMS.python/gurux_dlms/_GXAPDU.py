@@ -130,7 +130,7 @@ class _GXAPDU:
                     callingAuthenticationValue = settings.password
             else:
                 callingAuthenticationValue = _api_value(
-                    settings, "cto_s_challenge", "ctoSChallenge"
+                    settings, "client_to_server_challenge", "ctoSChallenge"
                 )
             #  0xAC
             _api_value(data, "set_uint8", "setUInt8")(
@@ -1346,7 +1346,7 @@ class _GXAPDU:
                 len_ = _api_value(buff, "get_uint8", "getUInt8")()
                 tmp = bytearray(len_)
                 buff.get(tmp)
-                _api_value(settings, "set_sto_c_challenge", "setStoCChallenge")(tmp)
+                _api_value(settings, "set_server_to_client_challenge", "setStoCChallenge")(tmp)
                 _GXAPDU.append_server_system_title_to_xml(settings, xml, tag)
             elif (
                 tag
@@ -1642,7 +1642,7 @@ class _GXAPDU:
                     None,
                     GXByteBuffer.hex(
                         _api_value(
-                            settings, "get_sto_c_challenge", "getStoCChallenge"
+                            settings, "get_server_to_client_challenge", "getStoCChallenge"
                         )(),
                         False,
                     ),
@@ -1653,7 +1653,7 @@ class _GXAPDU:
                 xml.append(
                     GXByteBuffer.hex(
                         _api_value(
-                            settings, "get_sto_c_challenge", "getStoCChallenge"
+                            settings, "get_server_to_client_challenge", "getStoCChallenge"
                         )(),
                         False,
                     )
@@ -1729,7 +1729,7 @@ class _GXAPDU:
         if settings.authentication == Authentication.LOW:
             settings.password = tmp
         else:
-            _api_slot(settings, "cto_s_challenge", "ctoSChallenge").value = tmp
+            _api_slot(settings, "client_to_server_challenge", "ctoSChallenge").value = tmp
         if xml:
             if (
                 _api_value(xml, "output_type", "outputType")
@@ -1756,7 +1756,7 @@ class _GXAPDU:
                 else:
                     xml.append(
                         GXByteBuffer.hex(
-                            _api_value(settings, "cto_s_challenge", "ctoSChallenge"),
+                            _api_value(settings, "client_to_server_challenge", "ctoSChallenge"),
                             False,
                         )
                     )
@@ -1956,14 +1956,14 @@ class _GXAPDU:
             #  Add tag.
             _api_value(data, "set_uint8", "setUInt8")(0xAA)
             _api_value(data, "set_uint8", "setUInt8")(
-                (2 + len(_api_value(settings, "sto_c_challenge", "stoCChallenge")))
+                (2 + len(_api_value(settings, "server_to_client_challenge", "stoCChallenge")))
             )
             #  Len
             _api_value(data, "set_uint8", "setUInt8")(BerType.CONTEXT)
             _api_value(data, "set_uint8", "setUInt8")(
-                len(_api_value(settings, "sto_c_challenge", "stoCChallenge"))
+                len(_api_value(settings, "server_to_client_challenge", "stoCChallenge"))
             )
-            data.set(_api_value(settings, "sto_c_challenge", "stoCChallenge"))
+            data.set(_api_value(settings, "server_to_client_challenge", "stoCChallenge"))
         if (
             result == AssociationResult.ACCEPTED
             or not cipher

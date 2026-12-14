@@ -2432,14 +2432,14 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             if s.settings.authentication == Authentication.LOW:
                 s.settings.password = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             else:
-                _api_value(s.settings, "set_cto_s_challenge", "setCtoSChallenge")(
+                _api_value(s.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
                     GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                 )
         elif tag == TranslatorGeneralTags.DEDICATED_KEY:
             tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             _api_value(s.settings.cipher, "set_dedicated_key", "setDedicatedKey")(tmp)
         elif tag == TranslatorGeneralTags.CALLING_AP_TITLE:
-            _api_value(s.settings, "set_cto_s_challenge", "setCtoSChallenge")(
+            _api_value(s.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
                 GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             )
         elif tag == int(TranslatorGeneralTags.CALLING_AE_INVOCATION_ID):
@@ -2455,7 +2455,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))
             )
         elif tag == 0xA4:
-            _api_value(s.settings, "set_sto_c_challenge", "setStoCChallenge")(
+            _api_value(s.settings, "set_server_to_client_challenge", "setStoCChallenge")(
                 GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             )
         elif tag in (0xBE03, 0xBE05):
@@ -2502,17 +2502,17 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings.password = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             else:
                 if s.command == Command.AARQ:
-                    _api_value(s.settings, "set_cto_s_challenge", "setCtoSChallenge")(
+                    _api_value(s.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
                         GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                     )
                 else:
-                    _api_value(s.settings, "set_sto_c_challenge", "setStoCChallenge")(
+                    _api_value(s.settings, "set_server_to_client_challenge", "setStoCChallenge")(
                         GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                     )
         elif tag == TranslatorGeneralTags.RESPONDER_ACSE_REQUIREMENT:
             pass
         elif tag == TranslatorGeneralTags.RESPONDING_AUTHENTICATION:
-            _api_value(s.settings, "set_sto_c_challenge", "setStoCChallenge")(
+            _api_value(s.settings, "set_server_to_client_challenge", "setStoCChallenge")(
                 GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             )
         elif tag == TranslatorTags.RESULT:
@@ -2993,7 +2993,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 # ResponderACSERequirement
                 pass
             elif tag == 0x80:
-                _api_slot(s.settings, "sto_c_challenge", "stoCChallenge").value = (
+                _api_slot(s.settings, "server_to_client_challenge", "stoCChallenge").value = (
                     GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                 )
             elif tag == TranslatorTags.ATTRIBUTE_DESCRIPTOR:

@@ -94,7 +94,7 @@ class GXDLMSSecureClient(GXDLMSClient):
             interface_type,
         )
         # Ciphering settings.
-        self.settings.cipher = GXCiphering("ABCDEFGH".encode())
+        self.settings.register_cipher(GXCiphering("ABCDEFGH".encode()))
 
     #
     # Encrypt data using Key Encrypting Key.
