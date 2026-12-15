@@ -30,7 +30,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="gurux_dlms",
-    version="1.0.206",
+    version="1.0.207",
     author="Gurux Ltd",
     author_email="gurux@gurux.fi",
     description="Gurux DLMS library for Python.",
