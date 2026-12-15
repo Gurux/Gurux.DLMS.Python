@@ -130,13 +130,7 @@ class GXDLMSObjectCollection(list):
 
     def __str__(self):
         """Build the collection's legacy display representation."""
-        str_ = "["
-        for it in self:
-            if str_:
-                str_ += ", "
-            str_ += it
-        str_ += "]"
-        return str_
+        return "[" + ", ".join(str(item) for item in self) + "]"
 
     # pylint: disable=import-outside-toplevel, broad-exception-caught
     @classmethod

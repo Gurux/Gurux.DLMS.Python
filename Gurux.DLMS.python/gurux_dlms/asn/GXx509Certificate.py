@@ -33,6 +33,7 @@ from .._api_migration import (
     _deprecated_property,
 )
 
+import base64
 import os
 
 from .enums.CertificateVersion import CertificateVersion
@@ -97,7 +98,7 @@ class GXx509Certificate:
     Authority certification serial number.
     """
 
-    __basicConstraints = None
+    __basicConstraints = False
     """
     Indicates if the Subject may act as a CA.
     """
@@ -334,6 +335,7 @@ class GXx509Certificate:
         """Execute the basic constraints operation using the supplied protocol state."""
         self.__basicConstraints = value
 
+    basic_constraints = basic_constraints_legacy
     basicConstraints = _deprecated_property(
         basic_constraints_legacy, "basicConstraints", "basic_constraints_legacy"
     )
@@ -454,6 +456,7 @@ class GXx509Certificate:
     @signature.setter
     def signature(self, value):
         self.__signature = value
+        self.__rawData = None
 
     @property
     def subject(self):
@@ -634,32 +637,18 @@ class GXx509Certificate:
 
         Returns:
             x509 certificate"""
-        data = data.replace("\r\n", "\n")
-        START = "CERTIFICATE-----\n"
-        END = "-----END"
-        data = data.replace("\r\n", "\n")
-        start = data.find(START)
-        if start == -1:
-            raise ValueError("Invalid PEM file.")
-        desc = None
-        if start != 11:
-            desc = data[:start]
-            DESCRIPTION = "#Description"
-            # Check if there is a description metadata.
-            descStart = desc.rfind(DESCRIPTION)
-            if descStart != -1:
-                descEnd = desc.find("\n", descStart, start)
-                desc = desc[descStart + len(DESCRIPTION), descEnd - len(DESCRIPTION)]
-                desc = desc.strip()
-            else:
-                desc = None
+        from ssl import PEM_cert_to_DER_cert
 
-        data = data[start + len(START) :]
-        end = data.find(END)
-        if end == -1:
+        data = data.replace("\r\n", "\n").replace("\r", "\n")
+        prefix, begin, rest = data.partition("-----BEGIN CERTIFICATE-----")
+        body, end, _ = rest.partition("-----END CERTIFICATE-----")
+        if not begin or not end:
             raise ValueError("Invalid PEM file.")
-        cert = cls.from_der(data[0:end])
-        cert.description = desc
+        raw = PEM_cert_to_DER_cert(begin + body + end)
+        cert = cls(bytearray(raw))
+        for line in prefix.splitlines():
+            if line.startswith("#Description"):
+                cert.description = line[len("#Description") :].strip()
         return cert
 
     fromPem = _deprecated_method(from_pem, "fromPem", "from_pem")
@@ -674,11 +663,8 @@ class GXx509Certificate:
 
         Returns:
             x509 certificate"""
-        der = der.replace("\r\n", "")
-        der = der.replace("\n", "")
-        cert = GXx509Certificate()
-        cert.__init(_GXCommon.from_base64(der))
-        return cert
+        raw = base64.b64decode("".join(der.split()), validate=True)
+        return cls(bytearray(raw))
 
     fromDer = _deprecated_method(from_der, "fromDer", "from_der")
 
@@ -746,7 +732,7 @@ class GXx509Certificate:
         if len(req_info) > 7:
             for s in req_info[7][0]:
                 oid = s[0]
-                value = s[1]
+                value = s[2] if len(s) == 3 and isinstance(s[1], bool) else s[1]
                 cert_type = X509CertificateTypeConverter.from_string(str(oid))
 
                 if cert_type == X509CertificateType.SUBJECT_KEY_IDENTIFIER:
@@ -797,10 +783,9 @@ class GXx509Certificate:
 
                 elif cert_type == X509CertificateType.BASIC_CONSTRAINTS:
                     basicConstraintsExists = True
-                    if isinstance(value, GXAsn1Sequence) and len(value) > 0:
-                        self.basic_constraints = bool(value[0])
-                    else:
-                        self.basic_constraints = bool(value)
+                    if not isinstance(value, GXAsn1Sequence):
+                        raise ValueError("Invalid BasicConstraints.")
+                    self.basic_constraints = bool(value and value[0] is True)
 
         if not basicConstraintsExists:
             cnFound = False
@@ -855,6 +840,8 @@ class GXx509Certificate:
         """Return the current data list value."""
         from .GXAsn1Converter import GXAsn1Converter
 
+        if not self.__serialNumber or self.__serialNumber < 0:
+            raise ValueError("Invalid certificate serial number.")
         if not self.issuer:
             raise ValueError("Issuer is empty.")
         if not self.subject:
@@ -948,7 +935,8 @@ class GXx509Certificate:
         seq = GXAsn1Sequence()
 
         if self.__basicConstraints:
-            s1.append(self.__basicConstraints)
+            s1.append(True)  # critical
+            seq.append(True)  # cA
         elif self.__keyUsage == KeyUsage.NONE:
             raise Exception("Key usage not present.")
 
@@ -967,7 +955,7 @@ class GXx509Certificate:
         min_bit = min([bit for bit in KeyUsage if (bit & keyUsage)])
         ignore = min_bit.bit_length() - 1 if min_bit else 0
 
-        bs = GXBitString([ignore % 8, keyUsage])
+        bs = GXBitString(bytes((keyUsage,)), ignore % 8)
         s1.append(GXAsn1Converter.to_byte_array(bs))
         s.append(s1)
 
@@ -1016,7 +1004,9 @@ class GXx509Certificate:
         return GXArray(
             (
                 p,
-                GXAsn1Integer(self.__serialNumber),
+                GXAsn1Integer(self.__serialNumber.to_bytes(
+                    self.__serialNumber.bit_length() // 8 + 1, "big"
+                )),
                 p2,
                 GXAsn1Converter.encode_subject(self.__issuer),
                 valid,
@@ -1056,6 +1046,20 @@ class GXx509Certificate:
         return GXAsn1Converter.to_byte_array(self.get_data_list())
 
     getData = _deprecated_method(get_data, "getData", "get_data")
+
+    def sign(self, key):
+        """Sign this certificate with its issuer's P-256 or P-384 private key."""
+        from .GXAsn1Converter import GXAsn1Converter
+
+        self.signature_algorithm = (
+            HashAlgorithm.SHA256WITH_ECDSA if key.scheme == Ecc.P256
+            else HashAlgorithm.SHA384WITH_ECDSA
+        )
+        self.public_key_algorithm = self.signature_algorithm
+        self.signature_parameters = None
+        self.signature = GXAsn1Converter._encode_ecdsa_signature(
+            GXEcdsa(key).sign(self.get_data())
+        )
 
     def __str__(self):
         """Return the existing textual representation of this protocol value."""
@@ -1144,14 +1148,10 @@ class GXx509Certificate:
         * @return Public key as in PEM string."""
         if not self.public_key:
             raise ValueError("Public or private key is not set.")
-        sb = ""
-        if self.description:
-            sb = "#Description"
-            sb += self.description + "\r"
-        sb += "-----BEGIN CERTIFICATE-----\r"
-        sb += self.to_der()
-        sb += "\r-----END CERTIFICATE-----\r"
-        return sb
+        from ssl import DER_cert_to_PEM_cert
+
+        prefix = "#Description" + self.description + "\n" if self.description else ""
+        return prefix + DER_cert_to_PEM_cert(bytes(self.encoded))
 
     toPem = _deprecated_method(to_pem, "toPem", "to_pem")
 
@@ -1160,7 +1160,7 @@ class GXx509Certificate:
         """x509 certificate in DER format.
         *
         * @return Public key as in PEM string."""
-        return _GXCommon.to_base64(self.encoded)
+        return base64.b64encode(self.encoded).decode("ascii")
 
     toDer = _deprecated_method(to_der, "toDer", "to_der")
 
@@ -1192,26 +1192,11 @@ class GXx509Certificate:
         tmp2.position = 1
         _GXCommon.get_object_count(tmp2)
         e = GXEcdsa(certifier)
-        tmp3 = GXAsn1Converter.from_byte_array(self.signature)
-        bb = GXByteBuffer()
-        if self.signature_algorithm == HashAlgorithm.SHA256WITH_ECDSA:
-            size = 32
-        else:
-            size = 48
-        # Some implementations might add extra byte. It must removed.
-        if len(tmp3[0]).value == size:
-            start = 0
-        else:
-            start = 1
-        bb.set(tmp3[0].value, start, size)
-        if len(tmp3[1]).value == size:
-            start = 0
-        else:
-            start = 1
-        bb.set(tmp3[1].value, start, size)
+        size = 32 if self.signature_algorithm == HashAlgorithm.SHA256WITH_ECDSA else 48
+        signature = GXAsn1Converter._decode_ecdsa_signature(self.signature, size)
         return e.verify(
-            bb.array(),
-            _api_value(tmp2, "sub_array", "subArray")(tmp2.position, tmp2.available),
+            signature,
+            _api_value(tmp2, "sub_array", "subArray")(tmp2.position, tmp2.available()),
         )
 
     isCertified = _deprecated_method(is_certified, "isCertified", "is_certified")

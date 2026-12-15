@@ -63,6 +63,7 @@ from .TranslatorStandardTags import TranslatorStandardTags
 from .SingleReadResponse import SingleReadResponse
 from .ConnectionState import ConnectionState
 from .GXCiphering import GXCiphering
+from . import _general_signing
 from .enums.DataType import DataType
 from .VariableAccessSpecification import VariableAccessSpecification
 from .AesGcmParameter import AesGcmParameter
@@ -104,7 +105,13 @@ class GXDLMS:
 
     useHdlc = _deprecated_method(use_hdlc, "useHdlc", "use_hdlc")
 
-    __CIPHERING_HEADER_SIZE = 7 + 12 + 3
+    @staticmethod
+    def _protection_size(cipher):
+        overhead = 22 if cipher.security else 0
+        if _general_signing.enabled(cipher):
+            # Command, header, content length, signature length and signature.
+            overhead += 26 + (64 if cipher.security_suite == 1 else 96)
+        return overhead
     _data_TYPE_OFFSET = 0xFF0000
 
     @classmethod
@@ -401,7 +408,7 @@ class GXDLMS:
                 p, "attribute_descriptor", "attributeDescriptor"
             ).available()
         if ciphering:
-            len_ += GXDLMS.__CIPHERING_HEADER_SIZE
+            len_ += GXDLMS._protection_size(p.settings.cipher)
         if not _api_value(p, "multiple_blocks", "multipleBlocks"):
             #  Add command type and invoke and priority.
             _api_slot(p, "multiple_blocks", "multipleBlocks").value = 2 + len(
@@ -439,7 +446,7 @@ class GXDLMS:
             p.command != Command.AARQ
             and p.command != Command.AARE
             and p.settings.cipher
-            and p.settings.cipher.security != Security.NONE
+            and (p.settings.cipher.security != Security.NONE or _general_signing.enabled(p.settings.cipher))
         )
         len_ = 0
         if p.command == Command.AARQ:
@@ -654,13 +661,13 @@ class GXDLMS:
                     len_ = 0
                 totalLength = len_ + len(reply)
                 if ciphering:
-                    totalLength += GXDLMS.__CIPHERING_HEADER_SIZE
+                    totalLength += GXDLMS._protection_size(p.settings.cipher)
                 if totalLength > _api_value(p.settings, "max_pdu_size", "maxPduSize"):
                     len_ = _api_value(p.settings, "max_pdu_size", "maxPduSize") - len(
                         reply
                     )
                     if ciphering:
-                        len_ -= GXDLMS.__CIPHERING_HEADER_SIZE
+                        len_ -= GXDLMS._protection_size(p.settings.cipher)
                     len_ -= _GXCommon.get_object_count_size_in_bytes(len_)
                 _GXCommon.set_object_count(len_, reply)
                 reply.set(p.data, p.data.position, len_)
@@ -964,6 +971,15 @@ class GXDLMS:
             else:
                 cmd = Command.GENERAL_GLO_CIPHERING
                 key = _api_value(cipher, "block_cipher_key", "blockCipherKey")
+        broadcast = getattr(p.settings, "broadcast", False)
+        if broadcast and cipher.security:
+            if cipher.dedicated_key:
+                raise ValueError("Broadcast cannot use a dedicated key")
+            key = cipher.broadcast_block_cipher_key
+            if len(key or b"") != (32 if cipher.security_suite == 2 else 16):
+                raise ValueError("A broadcast block cipher key is required")
+        if _general_signing.enabled(cipher) and cipher.security:
+            cmd = (cls.get_ded_message if cipher.dedicated_key else cls.get_glo_message)(p.command)
         s = AesGcmParameter(
             cmd,
             _api_value(cipher, "system_title", "systemTitle"),
@@ -974,6 +990,7 @@ class GXDLMS:
             p.settings.standard == Standard.ITALY
         )
         s.security = cipher.security
+        s.broadcast = broadcast
         _api_slot(s, "security_suite", "securitySuite").value = _api_value(
             cipher, "security_suite", "securitySuite"
         )
@@ -1014,8 +1031,16 @@ class GXDLMS:
     @classmethod
     def cipher0(cls, p, data):
         """Apply compression before ciphering the PDU."""
-        s = cls.__getCipheringParameters(p)
-        tmp = cls._encrypt_pdu(p.settings, s, data)
+        cipher = p.settings.cipher
+        if cipher.invocation_counter > 0xFFFFFFFF:
+            raise OverflowError("Invocation counter exhausted")
+        if cipher.security:
+            s = cls.__getCipheringParameters(p)
+            tmp = cls._encrypt_pdu(p.settings, s, data)
+        else:
+            tmp = data.array() if isinstance(data, GXByteBuffer) else data
+        if _general_signing.enabled(cipher):
+            tmp = _general_signing.sign(p.settings, tmp)
         _api_slot(
             p.settings.cipher, "invocation_counter", "invocationCounter"
         ).value = (
@@ -1132,13 +1157,13 @@ class GXDLMS:
     )
     def append_multiple_sn_blocks(cls, p, reply):
         """Execute the append multiple snblocks operation using the supplied protocol state."""
-        ciphering = p.settings.cipher and p.settings.cipher.security != Security.NONE
+        ciphering = p.settings.cipher and (p.settings.cipher.security != Security.NONE or _general_signing.enabled(p.settings.cipher))
         hSize = len(reply) + 3
         if p.command in (Command.WRITE_REQUEST, Command.READ_REQUEST):
             hSize += 1 + _GXCommon.get_object_count_size_in_bytes(p.count)
         maxSize = _api_value(p.settings, "max_pdu_size", "maxPduSize") - hSize
         if ciphering:
-            maxSize -= GXDLMS.__CIPHERING_HEADER_SIZE
+            maxSize -= GXDLMS._protection_size(p.settings.cipher)
             if _api_value(p.settings, "interface_type", "interfaceType") in (
                 InterfaceType.HDLC,
                 InterfaceType.HDLC_WITH_MODE_E,
@@ -1176,7 +1201,7 @@ class GXDLMS:
         """Return the current snpdu value."""
         ciphering = (
             p.settings.cipher
-            and p.settings.cipher.security != Security.NONE
+            and (p.settings.cipher.security != Security.NONE or _general_signing.enabled(p.settings.cipher))
             and p.command != Command.AARQ
             and p.command != Command.AARE
         )
@@ -1191,7 +1216,7 @@ class GXDLMS:
         cnt = 0
         cipherSize = 0
         if ciphering:
-            cipherSize = GXDLMS.__CIPHERING_HEADER_SIZE
+            cipherSize = GXDLMS._protection_size(p.settings.cipher)
         if p.data:
             cnt = p.data.size - p.data.position
         if p.command == Command.INFORMATION_REPORT:
@@ -1258,19 +1283,7 @@ class GXDLMS:
             p.settings.index = 0
             p.settings.count = 0
         if ciphering and p.command != Command.AARQ and p.command != Command.AARE:
-            cipher = p.settings.cipher
-            s = AesGcmParameter(
-                GXDLMS.get_glo_message(p.command),
-                _api_value(cipher, "system_title", "systemTitle"),
-                _api_value(cipher, "block_cipher_key", "blockCipherKey"),
-                _api_value(cipher, "authentication_key", "authenticationKey"),
-            )
-            s.security = cipher.security
-            _api_slot(s, "invocation_counter", "invocationCounter").value = _api_value(
-                cipher, "invocation_counter", "invocationCounter"
-            )
-            tmp = cls._encrypt_pdu(p.settings, s, reply.array())
-            assert not tmp
+            tmp = cls.cipher0(p, reply.array())
             reply.size = 0
             if _api_value(p.settings, "interface_type", "interfaceType") in (
                 InterfaceType.HDLC,
@@ -3732,7 +3745,42 @@ class GXDLMS:
             if data.data.size - data.data.position == 0:
                 raise ValueError("Invalid PDU.")
             index = data.data.position
-            cmd = _api_value(data.data, "get_uint8", "getUInt8")()
+            cmd = data.data.get_uint8()
+            if cmd == Command.GENERAL_SIGNING:
+                if data.more_data & RequestTypes.FRAME:
+                    data.data.position = index
+                    return
+                packet = data.data.sub_array(index, data.data.size - index)
+                content = _general_signing.verify(settings, packet)
+                cipher = settings.cipher
+                if cipher.security:
+                    key = cipher.dedicated_key or cipher.block_cipher_key
+                    params = AesGcmParameter(
+                        0, settings.source_system_title or settings.pre_established_system_title,
+                        key, cipher.authentication_key,
+                    )
+                    inner = cls._decrypt_pdu(settings, params, GXByteBuffer(content))
+                    if params.security != cipher.security or params.security_suite != cipher.security_suite:
+                        raise ValueError("Unexpected GeneralSigning protection")
+                    content = inner
+                if not content or content[0] not in (
+                    Command.GET_RESPONSE, Command.SET_RESPONSE, Command.METHOD_RESPONSE,
+                    Command.READ_RESPONSE, Command.WRITE_RESPONSE, Command.ACCESS_RESPONSE,
+                    Command.GET_REQUEST, Command.SET_REQUEST, Command.METHOD_REQUEST,
+                    Command.READ_REQUEST, Command.WRITE_REQUEST, Command.ACCESS_REQUEST,
+                    Command.DATA_NOTIFICATION, Command.EVENT_NOTIFICATION,
+                    Command.EXCEPTION_RESPONSE, Command.CONFIRMED_SERVICE_ERROR,
+                ):
+                    raise ValueError("Invalid signed APDU")
+                data.data.size = data.data.position = index
+                data.data.set(content)
+                data.ciphered_command = cmd
+                cmd = data.data.get_uint8()
+            elif _general_signing.enabled(getattr(settings, "cipher", None)) and cmd not in (
+                Command.AARQ, Command.AARE, Command.RELEASE_REQUEST, Command.RELEASE_RESPONSE,
+                Command.GENERAL_BLOCK_TRANSFER, Command.GATEWAY_REQUEST, Command.GATEWAY_RESPONSE,
+            ):
+                raise ValueError("Expected a signed APDU")
             data.command = cmd
             if cmd == Command.READ_RESPONSE:
                 if not GXDLMS.handle_read_response(settings, data, index):

@@ -158,7 +158,7 @@ class GXDLMSStatusMapping(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getUIDataType", "get_ui_data_type", "instance", {}, "method")
     def get_ui_data_type(self, index):
         """Return the display conversion type configured for an attribute."""
-        return self.get_data_type(index)
+        return DataType.NONE if index == 1 else self.get_data_type(index)
 
     getUIDataType = _deprecated_method(
         get_ui_data_type, "getUIDataType", "get_ui_data_type"

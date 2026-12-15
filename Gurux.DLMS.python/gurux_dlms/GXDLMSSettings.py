@@ -145,6 +145,7 @@ class GXDLMSSettings:
         self.long_invoke_id = 0x1
         self.priority = Priority.HIGH
         self.service_class = ServiceClass.CONFIRMED
+        self.broadcast = False
         self.client_address = 0
         self.server_address = 0
         self.push_client_address = 0

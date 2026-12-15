@@ -206,11 +206,11 @@ class GXDLMSIecTwistedPairSetup(GXDLMSObject, IGXDLMSBase):
             self.speed = BaudRate(e.value)
         elif e.index == 4:
             self.primary_addresses = []
-            for it in e.value:
+            for it in e.value or ():
                 self.primary_addresses.append(it)
         elif e.index == 5:
             self.tabis = []
-            for it in e.value:
+            for it in e.value or ():
                 self.tabis.append(it)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED

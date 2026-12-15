@@ -34,6 +34,7 @@ from .._api_migration import (
     _keyword_aliases,
 )
 
+import base64
 import re
 import urllib.request
 from .enums.CertificateVersion import CertificateVersion
@@ -52,7 +53,6 @@ from .GXAsn1ObjectIdentifier import GXAsn1ObjectIdentifier
 from .enums.PkcsType import PkcsType
 from ..ecdsa.enums.Ecc import Ecc
 from .GXAsn1Context import GXAsn1Context
-from .GXAsn1Integer import GXAsn1Integer
 from ..internal._GXCommon import _GXCommon
 from .HashAlgorithmConverter import HashAlgorithmConverter
 from .X9ObjectIdentifierConverter import X9ObjectIdentifierConverter
@@ -274,26 +274,10 @@ class GXPkcs10:
         # Get signature.
         self.__signature = seq[2].value
         e = GXEcdsa(self.public_key)
-        tmp3 = GXAsn1Converter.from_byte_array(self.signature)
-        bb = GXByteBuffer()
-        if self.__signatureAlgorithm == HashAlgorithm.SHA256WITH_ECDSA:
-            size = 32
-        else:
-            size = 48
-        # Some implementations might add extra byte. It must removed.
-        if tmp3[0].length == size:
-            start = 0
-        else:
-            start = 1
-
-        bb.set(_api_value(tmp3[0], "to_array", "toArray")(), start, size)
-        if tmp3[1].length == size:
-            start = 0
-        else:
-            start = 1
-        bb.set(_api_value(tmp3[1], "to_array", "toArray")(), start, size)
+        size = 32 if self.signature_algorithm == HashAlgorithm.SHA256WITH_ECDSA else 48
+        signature = GXAsn1Converter._decode_ecdsa_signature(self.signature, size)
         if not e.verify(
-            bb.array(),
+            signature,
             _api_value(tmp2, "sub_array", "subArray")(tmp2.position, tmp2.available()),
         ):
             raise ValueError("Invalid Signature.")
@@ -338,13 +322,8 @@ class GXPkcs10:
         data = GXAsn1Converter.to_byte_array(self.__getData())
         e = GXEcdsa(key)
         self.__signatureAlgorithm = hash_algorithm
-        bb = e.sign(data)
-        if self.__signatureAlgorithm == HashAlgorithm.SHA256WITH_ECDSA:
-            size = 32
-        else:
-            size = 48
-        tmp = GXArray((GXAsn1Integer(bb[0:size]), GXAsn1Integer(bb[size:])))
-        self.__signature = GXAsn1Converter.to_byte_array(tmp)
+        self.__signature = GXAsn1Converter._encode_ecdsa_signature(e.sign(data))
+        self.__rawData = None
 
     @classmethod
     @_canonical_api("fromHexString", "from_hex_string", "class", {}, "method")
@@ -371,18 +350,12 @@ class GXPkcs10:
 
         Parameters:
             data: PEM string."""
-        data.replace("\r\n", "\n")
-        START = "CERTIFICATE REQUEST-----\n"
-        END = "-----END"
-        data = data.replace("\r\n", "\n")
-        start = data.find(START)
-        if start == -1:
+        data = data.replace("\r\n", "\n").replace("\r", "\n")
+        _, begin, rest = data.partition("-----BEGIN CERTIFICATE REQUEST-----")
+        body, end, _ = rest.partition("-----END CERTIFICATE REQUEST-----")
+        if not begin or not end:
             raise ValueError("Invalid PEM file.")
-        data = data[start + len(START) :]
-        end = data.find(END)
-        if end == -1:
-            raise ValueError("Invalid PEM file.")
-        return cls.from_der(data[0:end].strip())
+        return cls.from_der(body)
 
     fromPem = _deprecated_method(from_pem, "fromPem", "from_pem")
 
@@ -395,11 +368,8 @@ class GXPkcs10:
             der: Base64 DER string.
 
         Returns:"""
-        der = der.replace("\r\n", "")
-        der = der.replace("\n", "")
-        cert = GXPkcs10()
-        cert.__init(_GXCommon.from_base64(der))
-        return cert
+        raw = base64.b64decode("".join(der.split()), validate=True)
+        return cls(bytearray(raw))
 
     fromDer = _deprecated_method(from_der, "fromDer", "from_der")
 
@@ -590,10 +560,9 @@ class GXPkcs10:
         """Pkcs #10 Certificate Signing Request in DER format.
         Returns:
             Public key as in PEM string."""
-        sb = "-----BEGIN CERTIFICATE REQUEST-----\r"
-        sb += self.to_der()
-        sb += "-----END CERTIFICATE REQUEST-----\r"
-        return sb
+        der = self.to_der()
+        body = "\n".join(der[pos : pos + 64] for pos in range(0, len(der), 64))
+        return "-----BEGIN CERTIFICATE REQUEST-----\n" + body + "\n-----END CERTIFICATE REQUEST-----\n"
 
     toPem = _deprecated_method(to_pem, "toPem", "to_pem")
 
@@ -602,6 +571,6 @@ class GXPkcs10:
         """Pkcs #10 Certificate Signing Request in DER format.
         Returns:
             Public key as in PEM string."""
-        return _GXCommon.to_base64(self.encoded)
+        return base64.b64encode(self.encoded).decode("ascii")
 
     toDer = _deprecated_method(to_der, "toDer", "to_der")

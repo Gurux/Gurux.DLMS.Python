@@ -133,6 +133,7 @@
     <Compile Include="gurux_dlms\GXUInt64.py" />
     <Compile Include="gurux_dlms\GXEnum.py" />
     <Compile Include="gurux_dlms\GXCiphering.py" />
+    <Compile Include="gurux_dlms\_general_signing.py" />
     <Compile Include="gurux_dlms\GXStructure.py" />
     <Compile Include="gurux_dlms\GXArray.py" />
     <Compile Include="gurux_dlms\GXDLMSChippering.py" />

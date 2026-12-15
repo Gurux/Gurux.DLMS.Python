@@ -347,16 +347,15 @@ class GXDLMSChippering:
         p.security = security
         p.compression = bool(sc & 0x80)
         if sc & 0x40 != 0:
-            if p.xml == None and p.settings.cipher.broadcastBlockCipherKey == None:
+            key = getattr(settings.cipher, "broadcast_block_cipher_key", None)
+            if not key:
                 raise GXDLMSExceptionResponse(
                     StateError.SERVICE_NOT_ALLOWED,
                     ExceptionServiceError.DECIPHERING_ERROR,
                     0,
                 )
-            p.broacast = True
-            _api_slot(p, "block_cipher_key", "blockCipherKey").value = (
-                p.settings.cipher.broadcastBlockCipherKey
-            )
+            p.broadcast = True
+            _api_slot(p, "block_cipher_key", "blockCipherKey").value = key
         invocationCounter = _api_value(data, "get_uint32", "getUInt32")()
         _api_slot(p, "invocation_counter", "invocationCounter").value = (
             invocationCounter

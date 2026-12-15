@@ -93,7 +93,7 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
         # NetworkParameters
         if all_ or self.can_read(2):
             attributes.append(2)
-        if self.__version > 0:
+        if self.version > 0:
             # QualityOfService
             if all_ or self.can_read(3):
                 attributes.append(3)
@@ -135,7 +135,7 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
 
         Returns:
             Count of attributes."""
-        if self.__version == 0:
+        if self.version == 0:
             return 2
         return 3
 
@@ -169,7 +169,7 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
             _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            if self.__version == 0:
+            if self.version == 0:
                 _GXCommon.set_object_count(5, buff)
                 _GXCommon.set_data(
                     settings, buff, DataType.UINT16, self.__networkParameters.t3402
@@ -253,7 +253,7 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             ret = buff.array()
 
         elif e.index == 3:
-            if self.__version == 0:
+            if self.version == 0:
                 e.error = ErrorCode.READ_WRITE_DENIED
                 return None
             else:
@@ -312,9 +312,9 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
             s = e.value
-            if self.__version == 0:
-                self.__networkParameters.T3402 = s[0]
-                self.__networkParameters.T3412 = s[1]
+            if self.version == 0:
+                self.__networkParameters.t3402 = s[0]
+                self.__networkParameters.t3412 = s[1]
                 _api_slot(
                     self.__qualityOfService, "signal_quality", "signalQuality"
                 ).value = s[2]
@@ -343,7 +343,7 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
                     self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"
                 ).value = s[8]
         elif e.index == 3:
-            if self.__version == 0:
+            if self.version == 0:
                 e.error = ErrorCode.READ_WRITE_DENIED
             else:
                 s = e.value
@@ -431,7 +431,7 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
                 sn: Short Name of the object.
         """
         GXDLMSObject.__init__(self, ObjectType.LTE_MONITORING, ln, sn)
-        self.__version = 1
+        self.version = 1
         self.__networkParameters = GXLteNetworkParameters()
         self.__qualityOfService = GXLteQualityOfService()
 

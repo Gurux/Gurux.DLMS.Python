@@ -230,7 +230,7 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
             # PushProtectionParameters
             if all_ or self.can_read(10):
                 attributes.append(10)
-            if self.version > 0:
+            if self.version > 1:
                 # PushOperationMethod
                 if all_ or self.can_read(11):
                     attributes.append(11)

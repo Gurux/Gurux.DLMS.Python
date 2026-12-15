@@ -344,6 +344,37 @@ class GXAsn1Converter:
         from_byte_array, "fromByteArray", "from_byte_array"
     )
 
+    @staticmethod
+    def _encode_ecdsa_signature(raw):
+        """Encode a plain P-256 or P-384 signature as two positive DER INTEGERs."""
+        if len(raw) not in (64, 96):
+            raise ValueError("Invalid ECDSA signature size.")
+        width = len(raw) // 2
+        pair = GXAsn1Sequence()
+        for block in (raw[:width], raw[width:]):
+            scalar = bytes(block).lstrip(b"\x00")
+            if not scalar:
+                raise ValueError("Invalid ECDSA scalar.")
+            if scalar[0] & 0x80:
+                scalar = b"\x00" + scalar
+            pair.append(GXAsn1Integer(scalar))
+        return GXAsn1Converter.to_byte_array(pair)
+
+    @classmethod
+    def _decode_ecdsa_signature(cls, signature, width):
+        """Restore the fixed-width unsigned r and s expected by GXEcdsa."""
+        pair = cls.from_byte_array(signature)
+        if not isinstance(pair, GXAsn1Sequence) or len(pair) != 2:
+            raise ValueError("Invalid ECDSA signature.")
+        raw = bytearray()
+        for value in pair:
+            if type(value) not in (int, GXAsn1Integer) or not 0 < value < 1 << (8 * width):
+                raise ValueError("Invalid ECDSA scalar.")
+            raw.extend(value.to_bytes(width, "big"))
+        if cls._encode_ecdsa_signature(raw) != signature:
+            raise ValueError("Non-canonical ECDSA signature.")
+        return raw
+
     # Get next ASN1 value from the byte buffer.
     @classmethod
     def _getNext(cls, data):
@@ -481,9 +512,11 @@ class GXAsn1Converter:
         elif isinstance(target, datetime.datetime):
             # Save date time in UTC.
             _api_value(bb, "set_uint8", "setUInt8")(BerType.UTC_TIME)
+            if target.tzinfo is not None:
+                target = target.astimezone(datetime.timezone.utc)
             str_ = cls.__dateToString(target)
             _api_value(bb, "set_uint8", "setUInt8")(len(str_))
-            bb.add(str_)
+            bb.set(str_.encode("ascii"))
         elif isinstance(target, (GXAsn1Sequence, list)):
             tmp = GXByteBuffer()
             for it in target:

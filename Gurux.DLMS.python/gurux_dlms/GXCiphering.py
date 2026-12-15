@@ -57,6 +57,8 @@ class GXCiphering(GXICipher):
         self.public_keys = []
         self.certificates = []
         self.security = Security.NONE
+        self.signing = 0
+        self.broadcast_block_cipher_key = None
         # System title.
         self.system_title = title
         # Block cipher key.

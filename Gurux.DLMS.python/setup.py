@@ -68,4 +68,5 @@ setup(
         "Operating System :: OS Independent",
     ],
     install_requires=[],
+    extras_require={"signing": ["cryptography>=41"]},
 )

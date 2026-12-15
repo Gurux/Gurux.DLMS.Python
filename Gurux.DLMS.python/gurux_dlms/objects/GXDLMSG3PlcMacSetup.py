@@ -255,13 +255,13 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
         if all_ or self.can_read(22):
             attributes.append(22)
         # MacBroadcastMaxCwEnabled
-        if all_ or self.can_read(23):
+        if self.version >= 2 and (all_ or self.can_read(23)):
             attributes.append(23)
         # MacTransmitAtten
-        if all_ or self.can_read(24):
+        if self.version >= 2 and (all_ or self.can_read(24)):
             attributes.append(24)
         # MacPosTable
-        if all_ or self.can_read(25):
+        if self.version >= 2 and (all_ or self.can_read(25)):
             attributes.append(25)
         # MacDuplicateDetectionTtl
         if self.version > 2:
