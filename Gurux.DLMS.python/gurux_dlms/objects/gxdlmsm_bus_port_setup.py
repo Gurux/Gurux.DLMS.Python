@@ -27,7 +27,6 @@
 """COSEM interface class 76: MBusPortSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -90,7 +89,7 @@ class GXDLMSMBusPortSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.MBUS_PORT_SETUP, ln, sn)
+        super().__init__(ObjectType.MBUS_PORT_SETUP, ln, sn)
         self.version = 0
         self.profile_selection = ""
         self.port_communication_status = 0

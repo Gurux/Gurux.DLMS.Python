@@ -69,8 +69,6 @@ class GXAsn1Context(list):
     @_canonical_api("toString", "to_string", "instance", {}, "method")
     def to_string(self):
         """Execute the to string operation using the supplied protocol state."""
-        if self.__constructed:
-            return
 
     toString = _deprecated_method(to_string, "toString", "to_string")
 

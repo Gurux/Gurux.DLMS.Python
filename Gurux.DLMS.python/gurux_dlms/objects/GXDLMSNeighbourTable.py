@@ -26,10 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSNeighbourTable; obsolete spellings remain compatible."""
 
-from .._api_migration import _canonical_api, _deprecated_property
-
 from gurux_dlms.objects.enums.GainResolution import GainResolution
 from gurux_dlms.objects.enums.Modulation import Modulation
+
+from .._api_migration import _canonical_api, _deprecated_property
 
 
 # pylint: disable=too-many-instance-attributes

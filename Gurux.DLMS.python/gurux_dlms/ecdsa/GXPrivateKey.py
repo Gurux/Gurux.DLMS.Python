@@ -144,23 +144,25 @@ class GXPrivateKey:
         der = der.replace("\n", "")
         key = _GXCommon.from_base64(der)
         seq = GXAsn1Converter.from_byte_array(key)
-        if seq[0] > 3:
-            raise ValueError("Invalid private key version.")
-        tmp = seq[2]
-        value = GXPrivateKey()
-        id_ = X9ObjectIdentifierConverter.from_string(str(tmp[0]))
-        if id_ == X9ObjectIdentifier.PRIME256V1:
-            value.__scheme = Ecc.P256
-        elif id_ == X9ObjectIdentifier.SECP384R1:
-            value.__scheme = Ecc.P384
-        else:
-            if id_ == X9ObjectIdentifier.NONE:
-                raise ValueError("Invalid private key " + str(tmp[0]) + ".")
-            raise ValueError(
-                "Invalid private key " + str(id_) + " " + str(tmp[0]) + "."
-            )
-
-        value.__rawValue = seq[1]
+        if not isinstance(seq, GXAsn1Sequence) or len(seq) not in (3, 4):
+            raise ValueError("Invalid EC private key.")
+        if (
+            seq[0] != 1
+            or not isinstance(seq[1], (bytes, bytearray))
+            or not isinstance(seq[2], (GXAsn1Context, GXAsn1Sequence))
+            or len(seq[2]) != 1
+        ):
+            raise ValueError("Invalid EC private key.")
+        value = cls.from_raw_bytes(seq[1])
+        curve = (
+            X9ObjectIdentifier.PRIME256V1 if value.scheme == Ecc.P256
+            else X9ObjectIdentifier.SECP384R1
+        )
+        if str(seq[2][0]) != X9ObjectIdentifierConverter.get_string(curve):
+            raise ValueError("Private key does not match the named curve.")
+        # The public point is optional in SEC 1. Derive it lazily if absent.
+        if len(seq) == 3:
+            return value
         if isinstance(seq[3], bytes):
             value.__publicKey = GXPublicKey.from_raw_bytes(seq[3])
         elif isinstance(seq[3], GXBitString):

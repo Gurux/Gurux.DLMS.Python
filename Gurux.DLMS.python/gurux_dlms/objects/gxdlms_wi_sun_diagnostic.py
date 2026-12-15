@@ -27,7 +27,6 @@
 """COSEM interface class 96: WiSunDiagnostic."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 from .gx_wi_sun_interface import GXWiSunInterface
 from .gx_wi_sun_neighbour import GXWiSunNeighbour
@@ -78,7 +77,7 @@ class GXDLMSWiSunDiagnostic(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.WI_SUN_DIAGNOSTIC, ln, sn)
+        super().__init__(ObjectType.WI_SUN_DIAGNOSTIC, ln, sn)
         self.version = 0
         self.system_description = bytearray()
         self.interface_number = 1

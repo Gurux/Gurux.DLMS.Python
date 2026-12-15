@@ -26,12 +26,12 @@
 # --------------------------------------------------------------------------
 """COSEM object collections, lookup and Gurux XML persistence."""
 
-from .._api_migration import _api_slot, _api_value, _canonical_api
-
-
-import xml.etree.cElementTree as ET
+import xml.etree.ElementTree as ET
 import warnings
 from xml.dom import minidom
+
+from .._api_migration import _api_slot, _api_value, _canonical_api
+
 from .GXDLMSObject import GXDLMSObject
 from ..enums import ObjectType
 from .GXXmlWriter import GXXmlWriter

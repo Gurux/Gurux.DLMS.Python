@@ -29,6 +29,9 @@
 
 from __future__ import print_function
 
+import xml.etree.ElementTree as ET
+import hashlib
+
 from ._api_migration import (
     _api_slot,
     _api_value,
@@ -37,8 +40,6 @@ from ._api_migration import (
     _migrated_attribute,
 )
 
-
-import xml.etree.cElementTree as ET
 from .internal._GXCommon import _GXCommon
 from .GXByteBuffer import GXByteBuffer
 from .ActionRequestType import ActionRequestType
@@ -91,6 +92,15 @@ from .objects.enums.SecuritySuite import SecuritySuite
 from .IGXCryptoNotifier import IGXCryptoNotifier
 from .GXDLMSTranslatorMessage import GXDLMSTranslatorMessage
 from .plc.enums import PlcSourceAddress, PlcDestinationAddress
+from ._translator_transport import extract_frame, identify, clear_transport, translate_transport
+from ._translator_pdu import pdu_to_xml, xml_to_pdu
+from .ecdsa.GXEcdsa import GXEcdsa
+from .GXCryptoKeyParameter import GXCryptoKeyParameter
+from .ecdsa.GXPublicKey import GXPublicKey
+from .GXDLMSChipperingStream import GXDLMSChipperingStream
+from .objects.enums.CertificateType import CertificateType
+from .asn.enums.KeyUsage import KeyUsage
+from .internal._GXCompactArray import encode_compact_array
 
 
 # pylint:disable=bad-option-value,too-many-instance-attributes,too-many-function-args,too-many-public-methods,too-many-public-methods,too-many-function-args,too-many-instance-attributes,old-style-class,raise-missing-from
@@ -226,8 +236,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         on failure. ``pdu`` is filled only when supplied. Physical CRCs are
         checked without interpreting or accepting application authentication.
         """
-        from ._translator_transport import extract_frame, identify
-
         if not isinstance(msg, GXDLMSTranslatorMessage):
             message = GXDLMSTranslatorMessage()
             message.message = (
@@ -243,14 +251,14 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             buffer.position = position
             try:
                 framing = requested if requested is not None else identify(buffer)
-                end, payload, metadata = extract_frame(buffer, framing)
-                target, origin = metadata["target_address"], metadata["source_address"]
-                if client_address and client_address not in (target, origin):
+                _, payload, metadata = extract_frame(buffer, framing)
+                addresses = metadata["source_address"], metadata["target_address"]
+                if client_address and client_address not in addresses:
                     continue
-                if server_address and server_address not in (target, origin):
+                if server_address and server_address not in addresses:
                     continue
                 msg.interface_type = framing
-                msg.source_address, msg.target_address = origin, target
+                msg.source_address, msg.target_address = addresses
                 msg.more_data = (
                     RequestTypes.FRAME if metadata["more_data"] else RequestTypes.NONE
                 )
@@ -401,8 +409,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     @classmethod
     def _framing_at(cls, value):
         """Identify a transport header at the current position without consuming it."""
-        from ._translator_transport import identify
-
         return identify(value)
 
     @classmethod
@@ -466,8 +472,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     @_canonical_api("getPdu_0", "get_pdu_0", "instance", {}, "method")
     def get_pdu_0(self, value, interface_type=None):
         """Extract a validated physical frame payload and advance past that frame."""
-        from ._translator_transport import extract_frame
-
         buffer = value if isinstance(value, GXByteBuffer) else GXByteBuffer(value)
         end, payload, _ = extract_frame(buffer, interface_type)
         buffer.position = end
@@ -526,8 +530,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     #
     def clear(self):
         """Reset the mutable protocol state to its existing initial values."""
-        from ._translator_transport import clear_transport
-
         clear_transport(self)
         self.multiple_frames = False
         self.pdu_frames.clear()
@@ -638,8 +640,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             if not msg:
                 raise ValueError("msg")
         msg.exception = None
-        from ._translator_transport import translate_transport
-
         translated = translate_transport(self, msg)
         if translated is not None:
             return translated
@@ -1161,8 +1161,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         """Convert PDU in hex string to XML. Converted hex string or GXByteBuffer. Converted XML."""
         if not isinstance(pdu, GXByteBuffer):
             pdu = GXByteBuffer(pdu)
-        from ._translator_pdu import pdu_to_xml
-
         translated = pdu_to_xml(self, pdu)
         if translated is not None:
             return translated
@@ -1282,8 +1280,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         """Convert bytes to XML. Bytes to convert. Converted XML."""
         if not value:
             raise ValueError("value")
-        from ._translator_pdu import pdu_to_xml
-
         command = value.get_uint8(value.position)
         translated = pdu_to_xml(self, value, fragment=True)
         if translated is not None:
@@ -1677,37 +1673,24 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             return sb
         return str(xml)
 
-    #
-    def _translate_general_signing(
-        self, value, xml, settings, omit_declaration, omit_namespace, strict=False
-    ):
-        """Render a signing envelope and expose plaintext only after verification.
+    @staticmethod
+    def _read_envelope_field(value, kind):
+        """Read a bounded length-prefixed field from a security envelope."""
+        length = _GXCommon.get_object_count(value)
+        if length > value.available():
+            raise ValueError(f"Invalid {kind} field length")
+        raw = value.sub_array(value.position, length)
+        value.position += length
+        return raw
 
-        The ECDSA signature covers the encoded header followed by the content,
-        excluding its length. Malformed lengths raise ValueError. Missing keys,
-        invalid signatures or failed GCM authentication retain only opaque XML.
-        """
-        from .ecdsa.GXEcdsa import GXEcdsa
-        from .GXCryptoKeyParameter import GXCryptoKeyParameter
+    @classmethod
+    def _read_envelope_fields(cls, value, kind):
+        """Read transaction ID, both system titles, date-time and other information."""
+        return [cls._read_envelope_field(value, kind) for _ in range(5)]
 
-        def field():
-            """Read one bounded, length-prefixed envelope field."""
-            length = _GXCommon.get_object_count(value)
-            if length > value.available():
-                raise ValueError("Invalid signed field length")
-            raw = value.sub_array(value.position, length)
-            value.position += length
-            return raw
-
-        start = value.position
-        fields = [field() for _ in range(5)]
-        header_end = value.position
-        content, signature = field(), field()
-        if value.available() != 0:
-            raise ValueError("Trailing signed envelope bytes")
-        if len(fields[1]) != 8 or len(fields[2]) != 8:
-            raise ValueError("Invalid signed system title")
-        xml.append_start_tag(Command.GENERAL_SIGNING)
+    @staticmethod
+    def _write_envelope_fields(xml, fields):
+        """Emit the five shared GeneralSigning and GeneralCiphering fields."""
         for tag, raw in zip(
             (
                 TranslatorTags.TRANSACTION_ID,
@@ -1719,116 +1702,48 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             fields,
         ):
             xml.append_line(tag, None, GXByteBuffer.hex(raw, False))
-        if self.comments or strict:
-            external = self._external_plaintext(
-                value.sub_array(start - 1, value.size - start + 1)
+
+    def _verify_signature(self, originator, signature, preimage):
+        """Verify the original encoded header and content before any decryption."""
+        public_key = self.signing_key_pair[0] if self.signing_key_pair else None
+        if public_key is None:
+            args = GXCryptoKeyParameter()
+            args.system_title = originator
+            self.on_key(self, args)
+            public_key = args.public_key
+        if public_key is None or not GXEcdsa(public_key).verify(signature, preimage):
+            raise ValueError("Invalid general-signing signature")
+
+    def _decode_verified_content(self, settings, originator, content):
+        """Decode a signed APDU after its signature has been checked."""
+        plain = GXByteBuffer(content)
+        if plain.available() == 0:
+            raise ValueError("Empty signed content")
+        if self.is_ciphered(plain.get_uint8(0)):
+            parameters = AesGcmParameter(
+                0, originator, self.block_cipher_key, self.authentication_key
             )
-            if external is not None:
-                if not strict:
-                    plain = GXByteBuffer(external)
-                    xml.start_comment("Decrypt data: " + plain.to_hex(True))
-                    self._pduToXml2(xml, plain, omit_declaration, omit_namespace, False)
-                    xml.end_comment()
-                xml.append_line(
-                    TranslatorTags.CONTENT, None, GXByteBuffer.hex(content, False)
-                )
-                xml.append_line(
-                    TranslatorTags.SIGNATURE, None, GXByteBuffer.hex(signature, False)
-                )
-                xml.append_end_tag(Command.GENERAL_SIGNING)
-                return external
-        decoded = None
-        if self.comments or strict:
-            try:
-                public_key = self.signing_key_pair[0] if self.signing_key_pair else None
-                if public_key is None:
-                    args = GXCryptoKeyParameter()
-                    args.system_title = fields[1]
-                    self.on_key(self, args)
-                    public_key = args.public_key
-                preimage = bytes(value.sub_array(start, header_end - start)) + bytes(
-                    content
-                )
-                if public_key is None or not GXEcdsa(public_key).verify(
-                    signature, preimage
-                ):
-                    raise ValueError("Invalid general-signing signature")
-                plain = GXByteBuffer(content)
-                if plain.available() == 0:
-                    raise ValueError("Empty signed content")
-                if self.is_ciphered(plain.get_uint8(0)):
-                    parameters = AesGcmParameter(
-                        0, fields[1], self.block_cipher_key, self.authentication_key
-                    )
-                    plain = GXByteBuffer(
-                        GXCiphering.decrypt(settings, parameters, plain)
-                    )
-                decoded = plain.array()
-                xml.start_comment("Decrypt data: " + plain.to_hex(True))
-                self._pduToXml2(xml, plain, omit_declaration, omit_namespace, False)
-                xml.end_comment()
-            except (ValueError, TypeError, IndexError, AttributeError) as error:
-                if strict:
-                    raise ValueError("Invalid signed content") from error
-                xml.append_comment("Signed content unavailable: " + str(error))
-        xml.append_line(TranslatorTags.CONTENT, None, GXByteBuffer.hex(content, False))
-        xml.append_line(
-            TranslatorTags.SIGNATURE, None, GXByteBuffer.hex(signature, False)
-        )
-        xml.append_end_tag(Command.GENERAL_SIGNING)
-        return decoded
+            plain = GXByteBuffer(GXCiphering.decrypt(settings, parameters, plain))
+        return plain
 
-    def _translate_general_ciphering(
-        self, value, xml, settings, omit_declaration, omit_namespace, strict=False
-    ):
-        """Decode an agreed-key envelope and authenticate before exposing plaintext.
-
-        Supports static unified and signed one-pass ECDH on P-256/P-384. Header
-        fields are included in GCM authentication; private keys remain borrowed.
-        Unsupported key-info choices are rejected rather than guessed.
-        """
-        import hashlib
-        from .ecdsa.GXEcdsa import GXEcdsa
-        from .ecdsa.GXPublicKey import GXPublicKey
-        from .GXDLMSChipperingStream import GXDLMSChipperingStream
-
-        def field():
-            """Read one bounded, counted binary field."""
-            length = _GXCommon.get_object_count(value)
-            if length > value.available():
-                raise ValueError("Invalid general-ciphering field length")
-            raw = value.sub_array(value.position, length)
-            value.position += length
-            return raw
-
-        start = value.position
-        fields = [field() for _ in range(5)]
-        header = bytes(value.sub_array(start, value.position - start))
+    def _read_agreed_key(self, value):
+        """Read the optional agreed-key parameters and validate the scheme."""
         present = value.get_uint8()
         scheme, key_data = 0, bytearray()
         if present:
             if present != 1 or value.get_uint8() != 2 or value.get_uint8() != 1:
                 raise ValueError("Unsupported general-ciphering key information")
             scheme = value.get_uint8()
-            key_data = field()
+            key_data = self._read_envelope_field(value, "general-ciphering")
             if scheme not in (1, 2):
                 raise ValueError("Unsupported key-agreement scheme")
-        ciphered = field()
-        if value.available() != 0 or len(ciphered) < 5:
-            raise ValueError("Invalid general-ciphering content length")
-        xml.append_start_tag(Command.GENERAL_CIPHERING)
-        for tag, raw in zip(
-            (
-                TranslatorTags.TRANSACTION_ID,
-                TranslatorTags.ORIGINATOR_SYSTEM_TITLE,
-                TranslatorTags.RECIPIENT_SYSTEM_TITLE,
-                TranslatorTags.DATE_TIME,
-                TranslatorTags.OTHER_INFORMATION,
-            ),
-            fields,
-        ):
-            xml.append_line(tag, None, GXByteBuffer.hex(raw, False))
-        if present:
+        return scheme, key_data
+
+    @staticmethod
+    def _write_agreed_key(xml, agreement):
+        """Emit the agreed-key fields only when present in the envelope."""
+        scheme, key_data = agreement
+        if scheme:
             xml.append_start_tag(TranslatorTags.KEY_INFO)
             xml.append_start_tag(TranslatorTags.AGREED_KEY)
             xml.append_line(TranslatorTags.KEY_PARAMETERS, None, format(scheme, "02X"))
@@ -1839,6 +1754,164 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             )
             xml.append_end_tag(TranslatorTags.AGREED_KEY)
             xml.append_end_tag(TranslatorTags.KEY_INFO)
+
+    def _derive_agreed_key(self, suite, fields, scheme, key_data):
+        """Resolve the key pair and derive the key for the selected agreement scheme."""
+        size = 32 if suite == 1 else 48
+        public_key, private_key = self.key_agreement_key_pair or (
+            None,
+            None,
+        )
+        if private_key is None:
+            private_key = self._request_key(fields[2], True, True)
+        if private_key is None:
+            raise ValueError("Missing local key-agreement private key")
+        if scheme == 1:
+            signing_key = self.signing_key_pair[0] if self.signing_key_pair else None
+            if signing_key is None:
+                signing_key = self._request_key(fields[1], False, False)
+            if len(key_data) != 4 * size or signing_key is None:
+                raise ValueError(
+                    "Missing one-pass signing key or invalid ephemeral data"
+                )
+            signed = bytes([scheme]) + bytes(key_data[: 2 * size])
+            if not GXEcdsa(signing_key).verify(key_data[2 * size :], signed):
+                raise ValueError("Invalid ephemeral-key signature")
+            public_key = GXPublicKey.from_raw_bytes(bytes([4]) + key_data[: 2 * size])
+        elif key_data:
+            raise ValueError("Static key agreement cannot contain ephemeral data")
+        elif public_key is None:
+            public_key = self._request_key(fields[1], False, True)
+        if public_key is None:
+            raise ValueError("Missing peer key-agreement public key")
+        secret = GXEcdsa(private_key).generate_secret(public_key)
+        context = bytes.fromhex("608574050803") + bytes([suite - 1]) + bytes(fields[1])
+        if scheme == 2:
+            transaction = GXByteBuffer()
+            _GXCommon.set_object_count(len(fields[0]), transaction)
+            transaction.set(fields[0])
+            context += bytes(transaction.array())
+        context += bytes(fields[2])
+        digest = hashlib.sha256 if suite == 1 else hashlib.sha384
+        return digest(bytes.fromhex("00000001") + bytes(secret) + context).digest()[
+            : 16 if suite == 1 else 32
+        ]
+
+    def _decrypt_agreed_content(self, ciphered, fields, header, agreement):
+        """Authenticate and decrypt the received general-ciphering content."""
+        suite = ciphered[0] & 3
+        if suite not in (1, 2) or len(fields[1]) != 8 or len(fields[2]) != 8:
+            raise ValueError("Invalid agreed-key security suite or system title")
+        key = (
+            self._derive_agreed_key(suite, fields, *agreement)
+            if agreement[0]
+            else self.block_cipher_key
+        )
+        security = Security(ciphered[0] & 0x30)
+        nonce = bytes(fields[1]) + bytes(ciphered[1:5])
+        aad = bytes([ciphered[0]]) + bytes(self.authentication_key) + header
+        body = ciphered[5:]
+        if security in (
+            Security.AUTHENTICATION,
+            Security.AUTHENTICATION_ENCRYPTION,
+        ):
+            if len(body) < 12:
+                raise ValueError("Truncated GCM tag")
+            body, tag = body[:-12], body[-12:]
+        else:
+            tag = bytearray(12)
+        if security == Security.AUTHENTICATION:
+            stream = GXDLMSChipperingStream(
+                security, False, key, aad + bytes(body), nonce, tag
+            )
+            stream.flush_final_block()
+            plain = GXByteBuffer(body)
+        elif security in (
+            Security.ENCRYPTION,
+            Security.AUTHENTICATION_ENCRYPTION,
+        ):
+            stream = GXDLMSChipperingStream(security, False, key, aad, nonce, tag)
+            stream.write(body)
+            plain = GXByteBuffer(stream.flush_final_block())
+        else:
+            raise ValueError("Unprotected general-ciphering content")
+        return plain
+
+    def _translate_general_signing(
+        self, value, xml, settings, omit_declaration, omit_namespace, strict=False
+    ):
+        """Render a signing envelope and expose plaintext only after verification.
+
+        The ECDSA signature covers the encoded header followed by the content,
+        excluding its length. Malformed lengths raise ValueError. Missing keys,
+        invalid signatures or failed GCM authentication retain only opaque XML.
+        """
+
+        start = value.position
+        fields = self._read_envelope_fields(value, "signed")
+        header_end = value.position
+        content = self._read_envelope_field(value, "signed")
+        signature = self._read_envelope_field(value, "signed")
+        if value.available() != 0:
+            raise ValueError("Trailing signed envelope bytes")
+        if len(fields[1]) != 8 or len(fields[2]) != 8:
+            raise ValueError("Invalid signed system title")
+        xml.append_start_tag(Command.GENERAL_SIGNING)
+        self._write_envelope_fields(xml, fields)
+        decoded = None
+        if self.comments or strict:
+            decoded = self._external_plaintext(
+                value.sub_array(start - 1, value.size - start + 1)
+            )
+            if decoded is not None:
+                if not strict:
+                    plain = GXByteBuffer(decoded)
+                    xml.start_comment("Decrypt data: " + plain.to_hex(True))
+                    self._pduToXml2(xml, plain, omit_declaration, omit_namespace, False)
+                    xml.end_comment()
+            else:
+                try:
+                    self._verify_signature(
+                        fields[1],
+                        signature,
+                        bytes(value.sub_array(start, header_end - start)) + bytes(content),
+                    )
+                    plain = self._decode_verified_content(settings, fields[1], content)
+                    decoded = plain.array()
+                    xml.start_comment("Decrypt data: " + plain.to_hex(True))
+                    self._pduToXml2(xml, plain, omit_declaration, omit_namespace, False)
+                    xml.end_comment()
+                except (ValueError, TypeError, IndexError, AttributeError) as error:
+                    if strict:
+                        raise ValueError("Invalid signed content") from error
+                    xml.append_comment("Signed content unavailable: " + str(error))
+        xml.append_line(TranslatorTags.CONTENT, None, GXByteBuffer.hex(content, False))
+        xml.append_line(
+            TranslatorTags.SIGNATURE, None, GXByteBuffer.hex(signature, False)
+        )
+        xml.append_end_tag(Command.GENERAL_SIGNING)
+        return decoded
+
+    def _translate_general_ciphering(
+        self, value, xml, _settings, omit_declaration, omit_namespace, strict=False
+    ):
+        """Decode an agreed-key envelope and authenticate before exposing plaintext.
+
+        Supports static unified and signed one-pass ECDH on P-256/P-384. Header
+        fields are included in GCM authentication; private keys remain borrowed.
+        Unsupported key-info choices are rejected rather than guessed.
+        """
+
+        start = value.position
+        fields = self._read_envelope_fields(value, "general-ciphering")
+        header = bytes(value.sub_array(start, value.position - start))
+        agreement = self._read_agreed_key(value)
+        ciphered = self._read_envelope_field(value, "general-ciphering")
+        if value.available() != 0 or len(ciphered) < 5:
+            raise ValueError("Invalid general-ciphering content length")
+        xml.append_start_tag(Command.GENERAL_CIPHERING)
+        self._write_envelope_fields(xml, fields)
+        self._write_agreed_key(xml, agreement)
         if self.comments or strict:
             external = self._external_plaintext(
                 value.sub_array(start - 1, value.size - start + 1)
@@ -1859,94 +1932,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         decoded = None
         if self.comments or strict:
             try:
-                suite = ciphered[0] & 3
-                if suite not in (1, 2) or len(fields[1]) != 8 or len(fields[2]) != 8:
-                    raise ValueError(
-                        "Invalid agreed-key security suite or system title"
-                    )
-                size = 32 if suite == 1 else 48
-                key = self.block_cipher_key
-                if present:
-                    public_key, private_key = self.key_agreement_key_pair or (
-                        None,
-                        None,
-                    )
-                    if private_key is None:
-                        private_key = self._request_key(fields[2], True, True)
-                    if private_key is None:
-                        raise ValueError("Missing local key-agreement private key")
-                    if scheme == 1:
-                        signing_key = (
-                            self.signing_key_pair[0] if self.signing_key_pair else None
-                        )
-                        if signing_key is None:
-                            signing_key = self._request_key(fields[1], False, False)
-                        if len(key_data) != 4 * size or signing_key is None:
-                            raise ValueError(
-                                "Missing one-pass signing key or invalid ephemeral data"
-                            )
-                        signed = bytes([scheme]) + bytes(key_data[: 2 * size])
-                        if not GXEcdsa(signing_key).verify(
-                            key_data[2 * size :], signed
-                        ):
-                            raise ValueError("Invalid ephemeral-key signature")
-                        public_key = GXPublicKey.from_raw_bytes(
-                            bytes([4]) + key_data[: 2 * size]
-                        )
-                    elif key_data:
-                        raise ValueError(
-                            "Static key agreement cannot contain ephemeral data"
-                        )
-                    elif public_key is None:
-                        public_key = self._request_key(fields[1], False, True)
-                    if public_key is None:
-                        raise ValueError("Missing peer key-agreement public key")
-                    secret = GXEcdsa(private_key).generate_secret(public_key)
-                    context = (
-                        bytes.fromhex("608574050803")
-                        + bytes([suite - 1])
-                        + bytes(fields[1])
-                    )
-                    if scheme == 2:
-                        transaction = GXByteBuffer()
-                        _GXCommon.set_object_count(len(fields[0]), transaction)
-                        transaction.set(fields[0])
-                        context += bytes(transaction.array())
-                    context += bytes(fields[2])
-                    digest = hashlib.sha256 if suite == 1 else hashlib.sha384
-                    key = digest(
-                        bytes.fromhex("00000001") + bytes(secret) + context
-                    ).digest()[: 16 if suite == 1 else 32]
-                security = Security(ciphered[0] & 0x30)
-                nonce = bytes(fields[1]) + bytes(ciphered[1:5])
-                aad = bytes([ciphered[0]]) + bytes(self.authentication_key) + header
-                body = ciphered[5:]
-                if security in (
-                    Security.AUTHENTICATION,
-                    Security.AUTHENTICATION_ENCRYPTION,
-                ):
-                    if len(body) < 12:
-                        raise ValueError("Truncated GCM tag")
-                    body, tag = body[:-12], body[-12:]
-                else:
-                    tag = bytearray(12)
-                if security == Security.AUTHENTICATION:
-                    stream = GXDLMSChipperingStream(
-                        security, False, key, aad + bytes(body), nonce, tag
-                    )
-                    stream.flush_final_block()
-                    plain = GXByteBuffer(body)
-                elif security in (
-                    Security.ENCRYPTION,
-                    Security.AUTHENTICATION_ENCRYPTION,
-                ):
-                    stream = GXDLMSChipperingStream(
-                        security, False, key, aad, nonce, tag
-                    )
-                    stream.write(body)
-                    plain = GXByteBuffer(stream.flush_final_block())
-                else:
-                    raise ValueError("Unprotected general-ciphering content")
+                plain = self._decrypt_agreed_content(
+                    ciphered, fields, header, agreement
+                )
                 decoded = plain.array()
                 xml.start_comment("Decrypt data: " + plain.to_hex(True))
                 self._pduToXml2(xml, plain, omit_declaration, omit_namespace, False)
@@ -2114,8 +2102,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
 
     def _request_key(self, system_title, private, agreement):
         """Resolve one missing asymmetric key through the existing notifier contract."""
-        from .GXCryptoKeyParameter import GXCryptoKeyParameter
-        from .objects.enums.CertificateType import CertificateType
 
         args = GXCryptoKeyParameter()
         args.system_title = system_title
@@ -2129,16 +2115,22 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         self.on_key(self, args)
         return args.private_key if private else args.public_key
 
+    @staticmethod
+    def _call_handler(handler, sender, args):
+        """Dispatch a configured synchronous callback with the original sender."""
+        if not callable(handler):
+            raise TypeError("Translator handler must be callable.")
+        handler(sender, args)
+
     def _external_plaintext(self, encrypted):
         """Ask a trusted external crypto handler for plaintext, or retain native fallback.
 
         The callback receives owned packet bytes and fills ``args.plain_text``.
         Its output is trusted in the same way as the library's HSM notifier.
         """
-        if self.crypto_handler is None:
+        handler = self.crypto_handler
+        if handler is None:
             return None
-        from .GXCryptoKeyParameter import GXCryptoKeyParameter
-
         args = GXCryptoKeyParameter()
         args.command = encrypted[0]
         args.encrypt = False
@@ -2149,7 +2141,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         args.authentication_key = self.authentication_key
         args.block_cipher_key = self.block_cipher_key
         args.invocation_counter = self.invocation_counter
-        self.crypto_handler(self, args)
+        self._call_handler(handler, self, args)
         if args.plain_text is None:
             return None
         if isinstance(args.plain_text, GXByteBuffer):
@@ -3634,6 +3626,19 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         update_date_time, "updateDateTime", "update_date_time"
     )
 
+    _INTEGER_TYPES = {
+        DataType.INT8: (8, True),
+        DataType.INT16: (16, True),
+        DataType.INT32: (32, True),
+        DataType.INT64: (64, True),
+        DataType.UINT8: (8, False),
+        DataType.UINT16: (16, False),
+        DataType.UINT32: (32, False),
+        DataType.UINT64: (64, False),
+        DataType.ENUM: (8, False),
+        DataType.BCD: (8, False),
+    }
+
     @classmethod
     @_canonical_api("updateDataType", "update_data_type", "class", {}, "method")
     def update_data_type(cls, node, s, tag):
@@ -3645,20 +3650,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             s.template = True
             return preData
         dt = DataType(tag - _GXCommon.DATA_TYPE_OFFSET)
-        integers = {
-            DataType.INT8: (8, True),
-            DataType.INT16: (16, True),
-            DataType.INT32: (32, True),
-            DataType.INT64: (64, True),
-            DataType.UINT8: (8, False),
-            DataType.UINT16: (16, False),
-            DataType.UINT32: (32, False),
-            DataType.UINT64: (64, False),
-            DataType.ENUM: (8, False),
-            DataType.BCD: (8, False),
-        }
-        if dt in integers:
-            width, signed = integers[dt]
+        if dt in cls._INTEGER_TYPES:
+            width, signed = cls._INTEGER_TYPES[dt]
             number = s.parse_long(v)
             if (
                 signed
@@ -3933,8 +3926,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             "generalciphering",
         ):
             return self._xml_to_protected_envelope(tmp)
-        from ._translator_pdu import xml_to_pdu
-
         encoded = xml_to_pdu(self, tmp)
         if encoded is not None:
             s.command = Command(encoded.get_uint8(0))
@@ -4229,8 +4220,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     _GXCommon.set_object_count(len(node), s.data)
                     self.__getAllDataNodes(node, s)
                 elif data_type == DataType.COMPACT_ARRAY:
-                    from .internal._GXCompactArray import encode_compact_array
-
                     encode_compact_array(node, self, s)
                 else:
                     self.update_data_type(node, s, tag)
@@ -4302,8 +4291,6 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         ``keys`` contains (PKCS8 private key, X.509 certificate) pairs. The
         callback may fill ``args.private_key`` or ``args.public_key`` in place.
         """
-        from .asn.enums.KeyUsage import KeyUsage
-        from .objects.enums.CertificateType import CertificateType
 
         usage = (
             KeyUsage.DIGITAL_SIGNATURE
@@ -4322,11 +4309,12 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     args.public_key = certificate.public_key
                 if (args.private_key if args.encrypt else args.public_key) is not None:
                     break
+        handler = self.keys_handler
         if (
-            self.keys_handler is not None
+            handler is not None
             and (args.private_key if args.encrypt else args.public_key) is None
         ):
-            self.keys_handler(sender, args)
+            self._call_handler(handler, sender, args)
 
     def on_crypto(self, sender, args):
         """Delegate an external cryptographic operation to ``crypto_handler``.
@@ -4334,8 +4322,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         The callback fills encrypted/plain data on the supplied mutable args.
         No callback leaves the native library's fallback behavior available.
         """
-        if self.crypto_handler is not None:
-            self.crypto_handler(sender, args)
+        handler = self.crypto_handler
+        if handler is not None:
+            self._call_handler(handler, sender, args)
 
     def crypto(self, sender, args):
         """Bridge the existing settings crypto callback to :meth:`on_crypto`."""

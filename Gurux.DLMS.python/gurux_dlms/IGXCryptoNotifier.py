@@ -26,10 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for IGXCryptoNotifier; obsolete spellings remain compatible."""
 
-from ._api_migration import _canonical_api, _deprecated_method, _interface_base
-
-
 import abc
+
+from ._api_migration import _canonical_api, _deprecated_method, _interface_base
 
 ABC = _interface_base()
 

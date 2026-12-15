@@ -26,10 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for IGXDLMSBase; obsolete spellings remain compatible."""
 
+from abc import abstractmethod
+
 from .._api_migration import _canonical_api, _deprecated_method, _interface_base
-
-
-from abc import ABCMeta, abstractmethod
 
 ABC = _interface_base()
 

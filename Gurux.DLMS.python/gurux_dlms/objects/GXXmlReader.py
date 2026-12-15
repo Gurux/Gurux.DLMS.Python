@@ -26,6 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXXmlReader; obsolete spellings remain compatible."""
 
+import xml.etree.ElementTree as ET
+from collections import deque
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
@@ -33,8 +36,6 @@ from .._api_migration import (
     _migrated_attribute,
 )
 
-import xml.etree.cElementTree as ET
-from collections import deque
 from ..enums import DataType
 from ..GXByteBuffer import GXByteBuffer
 from ..GXDateTime import GXDateTime

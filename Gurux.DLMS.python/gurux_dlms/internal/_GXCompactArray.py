@@ -37,12 +37,11 @@ from ..enums.DataType import DataType
 from ..enums.TranslatorOutputType import TranslatorOutputType
 from ..TranslatorTags import TranslatorTags
 from ._GXDataInfo import _GXDataInfo
+from ._GXCommon import _GXCommon
 
 
 def _read_description(buffer, depth=0):
     """Read a bounded recursive descriptor without consuming value bytes."""
-    from ._GXCommon import _GXCommon
-
     if depth >= 64:
         raise ValueError("Compact-array descriptor nesting exceeds 64")
     kind = DataType(buffer.get_uint8())
@@ -60,8 +59,6 @@ def _read_description(buffer, depth=0):
 
 def _read_value(settings, buffer, description, tokens):
     """Read one described value and collect flattened Simple XML columns."""
-    from ._GXCommon import _GXCommon
-
     kind, children = description
     if kind == DataType.STRUCTURE:
         value = GXStructure()
@@ -104,8 +101,6 @@ def _read_value(settings, buffer, description, tokens):
 
 def _append_description(xml, description):
     """Write nested descriptor XML, retaining fixed-array multiplicity."""
-    from ._GXCommon import _GXCommon
-
     kind, children = description
     tag = _GXCommon.DATA_TYPE_OFFSET + kind
     if kind == DataType.STRUCTURE:
@@ -129,8 +124,6 @@ def decode_compact_array(settings, buffer, info):
     ``info.complete``. Invalid descriptors and nonprogressing rows raise
     ValueError. Standard XML retains the exact contents octets.
     """
-    from ._GXCommon import _GXCommon
-
     start = buffer.position
     try:
         description = _read_description(buffer)
@@ -155,29 +148,33 @@ def decode_compact_array(settings, buffer, info):
         info.complete = False
         return None
     if info.xml:
-        xml = info.xml
-        xml.append_start_tag(_GXCommon.DATA_TYPE_OFFSET + DataType.COMPACT_ARRAY)
-        kind, children = description
-        if kind == DataType.STRUCTURE and len(children) == 1:
-            xml.append_start_tag(
-                TranslatorTags.CONTENTS_DESCRIPTION, "Type", "Structure"
-            )
-        else:
-            xml.append_start_tag(TranslatorTags.CONTENTS_DESCRIPTION)
-        for child in children if kind == DataType.STRUCTURE else [description]:
-            _append_description(xml, child)
-        xml.append_end_tag(TranslatorTags.CONTENTS_DESCRIPTION)
-        if xml.output_type == TranslatorOutputType.STANDARD_XML:
-            xml.append_line(
-                TranslatorTags.ARRAY_CONTENTS, None, GXByteBuffer.hex(raw, False)
-            )
-        else:
-            xml.append_start_tag(TranslatorTags.ARRAY_CONTENTS)
-            for tokens in rows:
-                xml.append_line(escape(";".join(tokens)))
-            xml.append_end_tag(TranslatorTags.ARRAY_CONTENTS)
-        xml.append_end_tag(_GXCommon.DATA_TYPE_OFFSET + DataType.COMPACT_ARRAY)
+        _write_compact_xml(info.xml, description, raw, rows)
     return values
+
+
+def _write_compact_xml(xml, description, raw, rows):
+    """Emit the type description and the requested representation of the rows."""
+    xml.append_start_tag(_GXCommon.DATA_TYPE_OFFSET + DataType.COMPACT_ARRAY)
+    kind, children = description
+    if kind == DataType.STRUCTURE and len(children) == 1:
+        xml.append_start_tag(
+            TranslatorTags.CONTENTS_DESCRIPTION, "Type", "Structure"
+        )
+    else:
+        xml.append_start_tag(TranslatorTags.CONTENTS_DESCRIPTION)
+    for child in children if kind == DataType.STRUCTURE else [description]:
+        _append_description(xml, child)
+    xml.append_end_tag(TranslatorTags.CONTENTS_DESCRIPTION)
+    if xml.output_type == TranslatorOutputType.STANDARD_XML:
+        xml.append_line(
+            TranslatorTags.ARRAY_CONTENTS, None, GXByteBuffer.hex(raw, False)
+        )
+    else:
+        xml.append_start_tag(TranslatorTags.ARRAY_CONTENTS)
+        for tokens in rows:
+            xml.append_line(escape(";".join(tokens)))
+        xml.append_end_tag(TranslatorTags.ARRAY_CONTENTS)
+    xml.append_end_tag(_GXCommon.DATA_TYPE_OFFSET + DataType.COMPACT_ARRAY)
 
 
 def encode_compact_array(node, translator, state):
@@ -186,8 +183,6 @@ def encode_compact_array(node, translator, state):
     Simple XML columns use decimal numeric values; Standard XML contents are
     raw hexadecimal octets. Counts derive from descriptors, not indentation.
     """
-    from ._GXCommon import _GXCommon
-
     def local(element):
         """Return a protocol name without its optional namespace prefix."""
         return element.tag.rsplit("}", 1)[-1]

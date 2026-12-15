@@ -27,7 +27,6 @@
 """COSEM interface class 142: HsplcIpSsasSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -61,7 +60,7 @@ class GXDLMSHsplcIpSsasSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.HSPLC_IP_SSAS_SETUP, ln, sn)
+        super().__init__(ObjectType.HSPLC_IP_SSAS_SETUP, ln, sn)
         self.version = 0
         self.ip_header_comp_type = 0
         self.ip_alive_time = 0

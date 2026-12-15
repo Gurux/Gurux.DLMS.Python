@@ -26,9 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSSecureServer; obsolete spellings remain compatible."""
 
+from abc import ABCMeta, abstractmethod
+
 from .._api_migration import _canonical_api, _deprecated_method, _keyword_aliases
 
-from abc import ABCMeta, abstractmethod
 from ..GXDLMSServer import GXDLMSServer
 from ..GXCiphering import GXCiphering
 

@@ -27,7 +27,6 @@
 """COSEM interface class 129: LoRaWanDiagnostic."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 
 
@@ -96,7 +95,7 @@ class GXDLMSLoRaWanDiagnostic(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.LORAWAN_DIAGNOSTIC, ln, sn)
+        super().__init__(ObjectType.LORAWAN_DIAGNOSTIC, ln, sn)
         self.version = 0
         self.internal_error_code = 0
         self.out_frames_unconfirmed_counter = 0

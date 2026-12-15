@@ -26,6 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDateTime; obsolete spellings remain compatible."""
 
+import datetime
+import calendar
+import time
+
 from ._api_migration import (
     _api_value,
     _canonical_api,
@@ -33,9 +37,6 @@ from ._api_migration import (
     _migrated_attribute,
 )
 
-import datetime
-import calendar
-import time
 from .enums import DateTimeSkips, ClockStatus, DateTimeExtraInfo
 from .GXTimeZone import GXTimeZone
 

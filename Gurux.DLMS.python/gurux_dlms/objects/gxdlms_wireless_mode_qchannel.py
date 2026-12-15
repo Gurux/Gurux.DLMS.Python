@@ -27,7 +27,6 @@
 """COSEM interface class 73: WirelessModeQchannel."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -63,7 +62,7 @@ class GXDLMSWirelessModeQchannel(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.WIRELESS_MODE_Q_CHANNEL, ln, sn)
+        super().__init__(ObjectType.WIRELESS_MODE_Q_CHANNEL, ln, sn)
         self.version = 1
         self.address_state = 0
         self.device_address = bytearray()

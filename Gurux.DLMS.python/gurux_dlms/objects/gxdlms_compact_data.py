@@ -26,13 +26,13 @@
 # --------------------------------------------------------------------------
 """COSEM interface class 62: CompactData."""
 
-from .._api_migration import _api_value, _canonical_api
+import warnings
 
+from .._api_migration import _api_value, _canonical_api
 
 from ..internal._GXLocalizer import _GXLocalizer
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from ..enums import ErrorCode
 from ..GXByteBuffer import GXByteBuffer
@@ -78,7 +78,7 @@ class GXDLMSCompactData(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.COMPACT_DATA, ln, sn)
+        super().__init__(ObjectType.COMPACT_DATA, ln, sn)
         self.version = 1
         self.buffer = bytearray()
         self.capture_objects = []
@@ -108,19 +108,20 @@ class GXDLMSCompactData(_CosemObject):
                 _api_value(description, "set_uint16", "setUInt16")(len(value))
             else:
                 _GXCommon.set_object_count(len(value), description)
-            for position, field in enumerate(value):
+            first = None
+            for field in value:
                 child = GXByteBuffer()
                 GXDLMSCompactData._describe(field, child, contents)
-                if data_type == DataType.STRUCTURE or position == 0:
-                    description.set(child.array())
-                elif child.array() != first:
+                encoded_type = child.array()
+                if data_type == DataType.STRUCTURE or first is None:
+                    description.set(encoded_type)
+                    first = encoded_type
+                elif encoded_type != first:
                     raise ValueError(
                         _GXLocalizer.gettext(
                             "Compact arrays require a homogeneous element type."
                         )
                     )
-                if position == 0:
-                    first = child.array()
             if data_type == DataType.ARRAY and not value:
                 _api_value(description, "set_uint8", "setUInt8")(DataType.NONE)
         else:
@@ -151,7 +152,7 @@ class GXDLMSCompactData(_CosemObject):
             fields.append(value)
         return _structure(fields)
 
-    def capture(self, client=None, server=None) -> None:
+    def capture(self, client=None, server=None):
         """Capture source attributes locally or encode action 2 for a client.
 
         Local capture replaces the buffer with untagged compact-array contents.
@@ -174,6 +175,7 @@ class GXDLMSCompactData(_CosemObject):
         if server is not None:
             _api_value(server, "on_post_read", "onPostRead")([event])
             _api_value(server, "on_post_action", "onPostAction")([event])
+        return None
 
     @_canonical_api(
         "updateTemplateDescription",
@@ -287,15 +289,12 @@ class GXDLMSCompactData(_CosemObject):
                 e.error = ErrorCode.UNMATCHED_TYPE
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
-        return None
 
     updateTemplateDescription = _legacy("update_template_description")
 
     @staticmethod
     def getDataTypes(value):
         """Deprecated: use get_data_types with the same template bytes."""
-        import warnings
-
         warnings.warn("Use get_data_types instead.", DeprecationWarning, stacklevel=2)
         return GXDLMSCompactData.get_data_types(value)
 
@@ -306,8 +305,6 @@ class GXDLMSCompactData(_CosemObject):
     @staticmethod
     def getData(columns, value):
         """Deprecated: use get_data with the same template and buffer bytes."""
-        import warnings
-
         warnings.warn("Use get_data instead.", DeprecationWarning, stacklevel=2)
         return GXDLMSCompactData.get_data(columns, value)
 

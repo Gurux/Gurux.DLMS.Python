@@ -26,9 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for HashAlgorithm; obsolete spellings remain compatible."""
 
-from ..._api_migration import _canonical_api, _deprecated_method
-
 from gurux_dlms.GXIntEnum import GXIntEnum
+
+from ..._api_migration import _canonical_api, _deprecated_method
 
 
 class HashAlgorithm(GXIntEnum):

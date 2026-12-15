@@ -26,10 +26,11 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXx509CertificateCollection; obsolete spellings remain compatible."""
 
-from .._api_migration import _api_value, _canonical_api, _deprecated_method
-
 from os import listdir
 from os.path import isfile, join
+
+from .._api_migration import _api_value, _canonical_api, _deprecated_method
+
 from .enums.KeyUsage import KeyUsage
 from .GXAsn1Converter import GXAsn1Converter
 from .GXx509Certificate import GXx509Certificate

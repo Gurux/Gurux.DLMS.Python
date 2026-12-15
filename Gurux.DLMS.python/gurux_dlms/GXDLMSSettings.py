@@ -38,8 +38,6 @@ from ._api_migration import (
     _migrated_attribute,
 )
 
-
-from gurux_dlms.enums.CryptoKeyType import CryptoKeyType
 from .enums import (
     Priority,
     ServiceClass,
@@ -177,6 +175,7 @@ class GXDLMSSettings:
             self.__useLogicalNameReferencing
         )
         self.receiver_frame = 0
+        self.hdlc_sequence_error = 0
         self.sender_frame = 0
         self.reset_frame_sequence()
         self.gbt_window_size = 1
@@ -390,20 +389,25 @@ class GXDLMSSettings:
     # pylint: disable=too-many-return-statements
     @_canonical_api("checkFrame", "check_frame", "instance", {}, "method")
     def check_frame(self, frame_, xml):
+        """Check HDLC frame sequencing and record server-side errors."""
         if self.is_server:
-            self.hdlc_sequence_error=0
-            if frame_&3==3:
-                if frame_==0x93:self.reset_frame_sequence()
+            self.hdlc_sequence_error = 0
+            if frame_ & 3 == 3:
+                if frame_ == 0x93:
+                    self.reset_frame_sequence()
                 return True
-            next_receive=(((self.receiver_frame>>1)&7)+1)&7
-            next_send=(((self.sender_frame>>1)&7)+1)&7
-            if frame_&1==0 and (frame_>>1)&7==(self.receiver_frame>>1)&7:self.hdlc_sequence_error=3
-            elif (frame_>>5)&7!=next_send:self.hdlc_sequence_error=2
-            elif frame_&1==0 and (frame_>>1)&7!=next_receive:self.hdlc_sequence_error=1
-            elif frame_&1==0:self.receiver_frame=frame_
+            next_receive = (((self.receiver_frame >> 1) & 7) + 1) & 7
+            next_send = (((self.sender_frame >> 1) & 7) + 1) & 7
+            if frame_ & 1 == 0 and (frame_ >> 1) & 7 == (self.receiver_frame >> 1) & 7:
+                self.hdlc_sequence_error = 3
+            elif (frame_ >> 5) & 7 != next_send:
+                self.hdlc_sequence_error = 2
+            elif frame_ & 1 == 0 and (frame_ >> 1) & 7 != next_receive:
+                self.hdlc_sequence_error = 1
+            elif frame_ & 1 == 0:
+                self.receiver_frame = frame_
             return True
         #  If notify
-        """Execute the check frame operation using the supplied protocol state."""
         if frame_ == 0x13:
             return True
 

@@ -28,9 +28,10 @@
 
 from ..internal._GXLocalizer import _GXLocalizer
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure, _native, _structure, _convert
 from ..enums import DataType
 from .gx_wi_sun_channel_range import GXWiSunChannelRange
+from ..GXBitString import GXBitString
 
 
 class GXWiSunExcludedChannels(_CosemStructure):
@@ -56,8 +57,6 @@ class GXWiSunExcludedChannels(_CosemStructure):
         Raises ValueError if both alternatives are set or more than 127 ranges
         are present. An empty range list remains distinct from null-data.
         """
-        from ._cosem_support import _native, _structure
-
         if self.mask is not None and self.ranges is not None:
             raise ValueError(
                 _GXLocalizer.gettext(
@@ -80,8 +79,6 @@ class GXWiSunExcludedChannels(_CosemStructure):
     @classmethod
     def from_value(cls, value, settings=None):
         """Restore the selected alternative and validate its declared range count."""
-        from ._cosem_support import _convert
-        from ..GXBitString import GXBitString
 
         result = cls()
         if isinstance(value, (str, GXBitString)):

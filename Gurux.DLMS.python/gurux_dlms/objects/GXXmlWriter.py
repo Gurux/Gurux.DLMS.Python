@@ -26,14 +26,14 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXXmlWriter; obsolete spellings remain compatible."""
 
+import xml.etree.ElementTree as ET
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
 )
-
-import xml.etree.cElementTree as ET
 
 # pylint: disable=broad-except,no-name-in-module
 from ..GXByteBuffer import GXByteBuffer

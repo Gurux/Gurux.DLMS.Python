@@ -28,7 +28,7 @@
 
 from ..internal._GXLocalizer import _GXLocalizer
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure, _alias, _native, _structure, _convert
 from ..enums import DataType
 from .gxdlms_data_protection_agreed_key import GXDLMSDataProtectionAgreedKey
 from .gxdlms_data_protection_identified_key import GXDLMSDataProtectionIdentifiedKey
@@ -60,8 +60,6 @@ class GXDLMSDataProtectionKey(_CosemStructure):
 
     def to_value(self, version=1):
         """Return the key selector and its identified, wrapped or agreed CHOICE."""
-        from ._cosem_support import _native, _structure
-
         if self.data_protection_key_type == 0:
             option = _native(DataType.ENUM, self.identified_key.key_type)
         elif self.data_protection_key_type == 1:
@@ -77,8 +75,6 @@ class GXDLMSDataProtectionKey(_CosemStructure):
     @classmethod
     def from_value(cls, value, settings=None):
         """Decode the selected key alternative; reject unknown selectors."""
-        from ._cosem_support import _convert
-
         key_type, option = _convert(
             ("structure", (DataType.ENUM, DataType.NONE)), value, settings
         )

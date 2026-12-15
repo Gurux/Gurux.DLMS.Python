@@ -26,12 +26,11 @@
 # --------------------------------------------------------------------------
 """Factory constructing concrete COSEM objects from interface class IDs."""
 
+import warnings
+
 from ._api_migration import _canonical_api
 
-
 from .internal._GXLocalizer import _GXLocalizer
-
-import warnings
 
 from .enums import ObjectType
 from .objects._cosem_registry import create_object
@@ -119,7 +118,6 @@ class _GXObjectFactory:
     # Constructor.
     def __init__(self):
         """Initialize the stateless internal factory."""
-        pass
 
     @classmethod
     @_canonical_api("createObject", "create_object", "class", {}, "method")

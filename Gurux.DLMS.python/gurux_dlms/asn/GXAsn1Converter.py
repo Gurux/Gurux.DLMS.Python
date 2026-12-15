@@ -26,16 +26,21 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXAsn1Converter; obsolete spellings remain compatible."""
 
-from .._api_migration import _api_value, _canonical_api, _deprecated_method
-
 import datetime
-from ..GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
+
 from gurux_dlms.GXByteBuffer import GXByteBuffer
 from gurux_dlms.objects.enums.CertificateType import CertificateType
 from gurux_dlms.internal._GXCommon import _GXCommon
 from gurux_dlms.enums.BerType import BerType
+
+from .._api_migration import _api_value, _canonical_api, _deprecated_method
+
+from ..GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
 from .GXAsn1Context import GXAsn1Context
 from .enums.X509Name import X509Name
+from .enums.X9ObjectIdentifier import X9ObjectIdentifier
+from .X9ObjectIdentifierConverter import X9ObjectIdentifierConverter
+from ..ecdsa.enums.Ecc import Ecc
 from .GXAsn1Ia5String import GXAsn1Ia5String
 from .GXAsn1Utf8String import GXAsn1Utf8String
 from .GXAsn1ObjectIdentifier import GXAsn1ObjectIdentifier
@@ -270,7 +275,15 @@ class GXAsn1Converter:
             if s:
                 s.append(GXByteBuffer.to_hex(tmp2, False))
         elif type_ == BerType.OCTET_STRING:
-            t = _api_value(bb, "get_uint8", "getUInt8")(bb.position)
+            # RFC 5915 ECPrivateKey stores an opaque scalar after version 1.
+            # Its first byte may happen to be a SEQUENCE or BIT STRING tag.
+            scalar = (
+                isinstance(objects, GXAsn1Sequence)
+                and len(objects) == 1
+                and objects[0] == 1
+                and len_ in (32, 48)
+            )
+            t = bb.get_uint8(bb.position) if len_ and not scalar else None
             if t in ((BerType.CONSTRUCTED | BerType.SEQUENCE), BerType.BIT_STRING):
                 if s:
                     s.increase()
@@ -343,6 +356,24 @@ class GXAsn1Converter:
     fromByteArray = _deprecated_method(
         from_byte_array, "fromByteArray", "from_byte_array"
     )
+
+    @staticmethod
+    def _ec_scheme(algorithm):
+        """Read the named EC curve from an ASN.1 AlgorithmIdentifier."""
+        if (
+            not isinstance(algorithm, GXAsn1Sequence)
+            or len(algorithm) != 2
+            or str(algorithm[0]) != X9ObjectIdentifierConverter.get_string(
+                X9ObjectIdentifier.ID_EC_PUBLIC_KEY
+            )
+        ):
+            raise ValueError("Expected an EC key with a named curve.")
+        curve = str(algorithm[1])
+        if curve == X9ObjectIdentifierConverter.get_string(X9ObjectIdentifier.PRIME256V1):
+            return Ecc.P256
+        if curve == X9ObjectIdentifierConverter.get_string(X9ObjectIdentifier.SECP384R1):
+            return Ecc.P384
+        raise ValueError("Expected a P-256 or P-384 key.")
 
     @staticmethod
     def _encode_ecdsa_signature(raw):

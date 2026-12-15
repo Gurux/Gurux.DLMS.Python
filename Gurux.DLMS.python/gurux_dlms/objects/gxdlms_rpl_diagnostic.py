@@ -27,7 +27,6 @@
 """COSEM interface class 97: RplDiagnostic."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 
 
@@ -82,7 +81,7 @@ class GXDLMSRplDiagnostic(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.RPL_DIAGNOSTIC, ln, sn)
+        super().__init__(ObjectType.RPL_DIAGNOSTIC, ln, sn)
         self.version = 0
         self.rpl_instance_id = 191
         self.dodag_version_number = 0

@@ -27,7 +27,6 @@
 """COSEM interface class 57: Iec8802LlcType1Setup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -55,7 +54,7 @@ class GXDLMSIec8802LlcType1Setup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.IEC8802_LLC_TYPE1_SETUP, ln, sn)
+        super().__init__(ObjectType.IEC8802_LLC_TYPE1_SETUP, ln, sn)
         self.version = 0
         self.maximum_octets_ui_pdu = 128
 

@@ -27,7 +27,6 @@
 """COSEM interface class 52: SFSKMacSynchronizationTimeouts."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -74,9 +73,7 @@ class GXDLMSSFSKMacSynchronizationTimeouts(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(
-            self, ObjectType.SFSK_MAC_SYNCHRONIZATION_TIMEOUTS, ln, sn
-        )
+        super().__init__(ObjectType.SFSK_MAC_SYNCHRONIZATION_TIMEOUTS, ln, sn)
         self.version = 0
         self.search_initiator_timeout = 0
         self.synchronization_confirmation_timeout = 0

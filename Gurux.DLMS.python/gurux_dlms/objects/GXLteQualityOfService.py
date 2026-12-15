@@ -26,9 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXLteQualityOfService; obsolete spellings remain compatible."""
 
-from .._api_migration import _canonical_api, _deprecated_property
-
 from gurux_dlms.objects.enums.LteCoverageEnhancement import LteCoverageEnhancement
+
+from .._api_migration import _canonical_api, _deprecated_property
 
 
 class GXLteQualityOfService:

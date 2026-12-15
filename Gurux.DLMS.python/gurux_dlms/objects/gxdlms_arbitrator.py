@@ -30,7 +30,6 @@ from .._api_migration import _canonical_api
 
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from ..enums import ErrorCode
 from ._cosem_support import _encode, _convert, _legacy
@@ -77,7 +76,7 @@ class GXDLMSArbitrator(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ARBITRATOR, ln, sn)
+        super().__init__(ObjectType.ARBITRATOR, ln, sn)
         self.version = 0
         self.actions = []
         self.permissions_table = []
@@ -130,10 +129,5 @@ class GXDLMSArbitrator(_CosemObject):
             self.last_outcome = 0
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
-        return None
 
     requestAction = _legacy("request_action")
-
-    def reset(self, client):
-        """Encode action 2 using client.method and return its request frames."""
-        return client.method(self, 2, 0, DataType.INT8)

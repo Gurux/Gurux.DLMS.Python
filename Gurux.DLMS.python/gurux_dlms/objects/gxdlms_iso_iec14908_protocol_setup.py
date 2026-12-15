@@ -27,7 +27,6 @@
 """COSEM interface class 131: IsoIec14908ProtocolSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -55,7 +54,7 @@ class GXDLMSIsoIec14908ProtocolSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ISO_IEC14908_PROTOCOL_SETUP, ln, sn)
+        super().__init__(ObjectType.ISO_IEC14908_PROTOCOL_SETUP, ln, sn)
         self.version = 0
         self.inactivity_timeout = 0
 

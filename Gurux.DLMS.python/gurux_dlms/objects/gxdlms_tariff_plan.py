@@ -26,12 +26,12 @@
 # --------------------------------------------------------------------------
 """COSEM interface class 8192: TariffPlan."""
 
+import datetime
+
 from .._api_migration import _api_slot, _api_value
 
-
-from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
-from ..enums import DataType, ObjectType
+from ._cosem_support import _CosemObject, _alias, _convert
+from ..enums import DataType, ObjectType, DateTimeSkips
 from ..enums import ErrorCode
 from ..GXDateTime import GXDateTime
 from ..GXDate import GXDate
@@ -75,7 +75,7 @@ class GXDLMSTariffPlan(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.TARIFF_PLAN, ln, sn)
+        super().__init__(ObjectType.TARIFF_PLAN, ln, sn)
         self.version = 0
         self.calendar_name = ""
         self.enabled = False
@@ -95,8 +95,6 @@ class GXDLMSTariffPlan(_CosemObject):
         """Encode activation as time and date octet strings in that order."""
         if e.index != 5:
             return super(GXDLMSTariffPlan, self).get_value(settings, e)
-        import datetime
-
         value = self.activation_time or GXDateTime(datetime.datetime.min)
         data = GXByteBuffer()
         _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
@@ -112,8 +110,6 @@ class GXDLMSTariffPlan(_CosemObject):
             super(GXDLMSTariffPlan, self).set_value(settings, e)
             return
         try:
-            from ._cosem_support import _convert
-            from ..enums import DateTimeSkips
 
             time_value, date_value = _convert(
                 ("structure", (DataType.TIME, DataType.DATE)), e.value, settings

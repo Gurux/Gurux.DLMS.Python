@@ -27,7 +27,6 @@
 """COSEM interface class 130: IsoIec14908Identification."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -67,7 +66,7 @@ class GXDLMSIsoIec14908Identification(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ISO_IEC14908_IDENTIFICATION, ln, sn)
+        super().__init__(ObjectType.ISO_IEC14908_IDENTIFICATION, ln, sn)
         self.version = 0
         self.node_id = 1
         self.subnet_id = 1

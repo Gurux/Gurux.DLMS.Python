@@ -26,13 +26,13 @@
 # --------------------------------------------------------------------------
 """COSEM interface class 66: MeasurementDataMonitoring."""
 
-from .._api_migration import _api_slot, _api_value
+import math
 
+from .._api_migration import _api_slot, _api_value
 
 from ..internal._GXLocalizer import _GXLocalizer
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from ..enums import ErrorCode
 from ..GXByteBuffer import GXByteBuffer
@@ -114,7 +114,7 @@ class GXDLMSMeasurementDataMonitoring(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.MEASUREMENT_DATA_MONITORING, ln, sn)
+        super().__init__(ObjectType.MEASUREMENT_DATA_MONITORING, ln, sn)
         self.version = 0
         self.waveform_data = []
         self._waveform_data_type = DataType.INT16
@@ -171,8 +171,6 @@ class GXDLMSMeasurementDataMonitoring(_CosemObject):
     @scaler.setter
     def scaler(self, value: float) -> None:
         """Set a power-of-ten multiplier representable by an Int8 exponent."""
-        import math
-
         exponent = math.log10(value)
         if (
             not math.isfinite(exponent)
@@ -284,7 +282,6 @@ class GXDLMSMeasurementDataMonitoring(_CosemObject):
             succeeded = False
         if not succeeded:
             e.error = ErrorCode.READ_WRITE_DENIED
-        return None
 
     def reset(self, client):
         """Encode action 1 using client.method and return its request frames."""

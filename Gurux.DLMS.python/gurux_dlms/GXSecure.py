@@ -26,11 +26,11 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXSecure; obsolete spellings remain compatible."""
 
-from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
-
-
 import random
 import hashlib
+
+from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+
 from .enums import Authentication, Security
 from .GXDLMSChipperingStream import GXDLMSChipperingStream
 from .GXByteBuffer import GXByteBuffer

@@ -24,43 +24,23 @@
 #
 # SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
 # --------------------------------------------------------------------------
-"""Protocol values for WeeklyActivation from the Gurux .NET reference."""
+"""Italian tariff plan holiday masks (UNI/TS 11291-11-2:2017, Table I.4)."""
 
 from ...GXIntFlag import GXIntFlag
 
 
 class WeeklyActivation(GXIntFlag):
-    """WeeklyActivation values; member names follow the existing uppercase convention."""
+    """Recurring holidays in the 16-bit weekly activation field."""
 
-    JANUARY1 = 0
-    """January1."""
-
-    JANUARY6 = 1
-    """January6."""
-
-    EASTER_MONDAY = 2
-    """Easter Monday."""
-
-    APRIL25 = 3
-    """April25."""
-
-    MAY1 = 4
-    """May1."""
-
-    JUNE2 = 5
-    """June2."""
-
-    AUGUST15 = 6
-    """August15."""
-
-    NOVEMBER1 = 7
-    """November1."""
-
-    DECEMBER8 = 8
-    """December8."""
-
-    DECEMBER25 = 9
-    """December25."""
-
-    DECEMBER26 = 10
-    """December26."""
+    NONE = 0
+    JANUARY1 = 1 << 0
+    JANUARY6 = 1 << 1
+    EASTER_MONDAY = 1 << 2
+    APRIL25 = 1 << 3
+    MAY1 = 1 << 4
+    JUNE2 = 1 << 5
+    AUGUST15 = 1 << 6
+    NOVEMBER1 = 1 << 7
+    DECEMBER8 = 1 << 8
+    DECEMBER25 = 1 << 9
+    DECEMBER26 = 1 << 10

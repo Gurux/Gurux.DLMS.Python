@@ -47,4 +47,3 @@ class CompressionOperation(GXIntEnum):
     """
     Decompresses the specified data.
     """
-    

@@ -318,12 +318,11 @@ def extract_frame(
             end -= 1
         _require(data, end)
         payload = data[17:end]
-        configuration = int.from_bytes(data[13:15], "big")
         metadata.update(
             source_address=data[15],
             target_address=data[16],
             frame_length=end,
-            encryption=configuration & 7,
+            encryption=data[14] & 7,
         )
     elif interface == InterfaceType.PDU:
         end, payload = len(data), data
@@ -337,7 +336,7 @@ def extract_frame(
 
 def _line(name: str, value: Any) -> str:
     """Encode a transport metadata field without permitting XML injection."""
-    return '<{} Value="{}" />\r\n'.format(name, escape(str(value), quote=True))
+    return f'<{name} Value="{escape(str(value), quote=True)}" />\r\n'
 
 
 def _control_xml(translator: Any, control: int, payload: bytes) -> str:
@@ -383,7 +382,7 @@ def _control_xml(translator: Any, control: int, payload: bytes) -> str:
             value = int.from_bytes(payload[cursor : cursor + width], "big")
             cursor += width
             fields += _line(parameters[parameter], value)
-    return "<{0}{1}>\r\n{2}</{0}{1}>\r\n".format(prefix, name, fields)
+    return f"<{prefix}{name}>\r\n{fields}</{prefix}{name}>\r\n"
 
 
 def _association_title(payload: bytes) -> Optional[bytes]:
@@ -423,6 +422,153 @@ def _association_title(payload: bytes) -> Optional[bytes]:
             return bytes(payload[start:finish])
         cursor = finish
     return None
+
+
+def _coap_fields(metadata):
+    """Render the CoAP method or response and known and unknown options."""
+    code = metadata["code"]
+    classes = {
+        0: "Method",
+        2: "Success",
+        4: "ClientError",
+        5: "ServerError",
+        7: "Signaling",
+    }
+    methods = {
+        1: "Get",
+        2: "Post",
+        3: "Put",
+        4: "Delete",
+        5: "Fetch",
+        6: "Patch",
+        7: "IPatch",
+    }
+    codes = {
+        0: methods,
+        2: {
+            1: "Created",
+            2: "Deleted",
+            3: "Valid",
+            4: "Changed",
+            5: "Content",
+            31: "Continue",
+        },
+        4: {
+            0: "BadRequest",
+            1: "Unauthorized",
+            2: "BadOption",
+            3: "Forbidden",
+            4: "NotFound",
+            5: "MethodNotAllowed",
+            6: "NotAcceptable",
+            8: "RequestEntityIncomplete",
+            12: "PreconditionFailed",
+            13: "RequestEntityTooLarge",
+            15: "UnsupportedContentFormat",
+        },
+        5: {
+            0: "InternalServerError",
+            1: "NotImplemented",
+            2: "BadGateway",
+            3: "ServiceUnavailable",
+            4: "GatewayTimeout",
+            5: "ProxyingNotSupported",
+        },
+        7: {1: "CSM", 2: "Ping", 3: "Pong", 4: "Release", 5: "Abort"},
+    }
+    fields = _line(
+        "Code",
+        classes.get(code >> 5, str(code >> 5))
+        + "."
+        + codes.get(code >> 5, {}).get(code & 31, str(code & 31)),
+    )
+    fields += _line("MessageId", metadata["message_id"])
+    fields += _line("Token", format(metadata["token"], "X"))
+    options = metadata["options"]
+    for option, field in (
+        (3, "Host"),
+        (7, "Port"),
+        (11, "Path"),
+        (12, "ContentType"),
+        (14, "MaxAge"),
+    ):
+        if option not in options:
+            continue
+        values = options[option]
+        value = (
+            "/".join(item.decode("utf-8") for item in values)
+            if option in (3, 11)
+            else int.from_bytes(values[0], "big")
+        )
+        if option == 12:
+            value = {10001: "ApplicationOscore"}.get(value, value)
+        fields += _line(field, value)
+    if metadata["more_data"]:
+        block_number = metadata.get("block_number", 0) + 1
+        fields += f'<MoreData BlockNumber="{block_number}" />\r\n'
+    for option, values in sorted(options.items()):
+        if option not in (3, 5, 7, 11, 12, 14, 23, 27):
+            for value in values:
+                fields += (
+                    f'<Unknown Option="{option}" Value="0x{value.hex().upper()}" />\r\n'
+                )
+    return fields
+
+
+def _frame_xml(translator, interface, metadata, payload, output):
+    """Wrap the translated payload in the selected transport's XML envelope."""
+    names = {
+        InterfaceType.HDLC: "HDLC",
+        InterfaceType.HDLC_WITH_MODE_E: "HDLC",
+        InterfaceType.WRAPPER: "WRAPPER",
+        InterfaceType.COAP: "CoAP",
+        InterfaceType.SMS: "SMS",
+        InterfaceType.PRIME_DC_WRAPPER: "WRAPPER",
+        InterfaceType.PLC: "Plc",
+        InterfaceType.PLC_HDLC: "PlcSFsk",
+        InterfaceType.WIRED_MBUS: "WiredMBus",
+        InterfaceType.WIRELESS_MBUS: "WirelessMBus",
+    }
+    name = names[interface]
+    size = metadata.get("frame_length", metadata["payload_length"])
+    length = (
+        format(size, "X")
+        if interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
+        or getattr(translator, "hex", True)
+        else str(size)
+    )
+    if interface == InterfaceType.COAP:
+        fields = _coap_fields(metadata)
+    elif interface == InterfaceType.SMS:
+        fields = _line("DestinationAP", format(metadata["target_address"], "X"))
+        fields += _line("SourceAP", format(metadata["source_address"], "X"))
+    elif interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E):
+        fields = _line("TargetAddress", format(metadata["target_address"], "X"))
+        fields += _line("SourceAddress", format(metadata["source_address"], "X"))
+        fields += _line("FrameType", format(metadata["frame_id"], "X"))
+    else:
+        fields = _line("SourceAddress", format(metadata["source_address"], "X"))
+        fields += _line(
+            (
+                "DestinationAddress"
+                if interface in (InterfaceType.PLC, InterfaceType.PLC_HDLC)
+                else "TargetAddress"
+            ),
+            format(metadata["target_address"], "X"),
+        )
+    namespace = (
+        ' xmlns:x="http://www.dlms.com/COSEMpdu"'
+        if translator.output_type == TranslatorOutputType.STANDARD_XML
+        and not translator.omit_xml_name_space
+        else ""
+    )
+    body = (
+        output
+        if interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
+        and (not payload or metadata["more_data"])
+        else "<PDU>\r\n" + output + "</PDU>\r\n"
+    )
+    return f'<{name} len="{length}"{namespace} >\r\n{fields}{body}</{name}>\r\n'
 
 
 def translate_transport(translator: Any, msg: Any) -> Optional[str]:
@@ -499,147 +645,7 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
     if getattr(translator, "pdu_only", False):
         result = output
     else:
-        names = {
-            InterfaceType.HDLC: "HDLC",
-            InterfaceType.HDLC_WITH_MODE_E: "HDLC",
-            InterfaceType.WRAPPER: "WRAPPER",
-            InterfaceType.COAP: "CoAP",
-            InterfaceType.SMS: "SMS",
-            InterfaceType.PRIME_DC_WRAPPER: "WRAPPER",
-            InterfaceType.PLC: "Plc",
-            InterfaceType.PLC_HDLC: "PlcSFsk",
-            InterfaceType.WIRED_MBUS: "WiredMBus",
-            InterfaceType.WIRELESS_MBUS: "WirelessMBus",
-        }
-        name = names[interface]
-        size = metadata.get("frame_length", metadata["payload_length"])
-        length = (
-            format(size, "X")
-            if interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
-            or getattr(translator, "hex", True)
-            else str(size)
-        )
-        fields = ""
-        if interface == InterfaceType.COAP:
-            code = metadata["code"]
-            classes = {
-                0: "Method",
-                2: "Success",
-                4: "ClientError",
-                5: "ServerError",
-                7: "Signaling",
-            }
-            methods = {
-                1: "Get",
-                2: "Post",
-                3: "Put",
-                4: "Delete",
-                5: "Fetch",
-                6: "Patch",
-                7: "IPatch",
-            }
-            codes = {
-                0: methods,
-                2: {
-                    1: "Created",
-                    2: "Deleted",
-                    3: "Valid",
-                    4: "Changed",
-                    5: "Content",
-                    31: "Continue",
-                },
-                4: {
-                    0: "BadRequest",
-                    1: "Unauthorized",
-                    2: "BadOption",
-                    3: "Forbidden",
-                    4: "NotFound",
-                    5: "MethodNotAllowed",
-                    6: "NotAcceptable",
-                    8: "RequestEntityIncomplete",
-                    12: "PreconditionFailed",
-                    13: "RequestEntityTooLarge",
-                    15: "UnsupportedContentFormat",
-                },
-                5: {
-                    0: "InternalServerError",
-                    1: "NotImplemented",
-                    2: "BadGateway",
-                    3: "ServiceUnavailable",
-                    4: "GatewayTimeout",
-                    5: "ProxyingNotSupported",
-                },
-                7: {1: "CSM", 2: "Ping", 3: "Pong", 4: "Release", 5: "Abort"},
-            }
-            fields += _line(
-                "Code",
-                classes.get(code >> 5, str(code >> 5))
-                + "."
-                + codes.get(code >> 5, {}).get(code & 31, str(code & 31)),
-            )
-            fields += _line("MessageId", metadata["message_id"])
-            fields += _line("Token", format(metadata["token"], "X"))
-            options = metadata["options"]
-            for option, field in (
-                (3, "Host"),
-                (7, "Port"),
-                (11, "Path"),
-                (12, "ContentType"),
-                (14, "MaxAge"),
-            ):
-                if option not in options:
-                    continue
-                values = options[option]
-                value = (
-                    "/".join(item.decode("utf-8") for item in values)
-                    if option in (3, 11)
-                    else int.from_bytes(values[0], "big")
-                )
-                if option == 12:
-                    value = {10001: "ApplicationOscore"}.get(value, value)
-                fields += _line(field, value)
-            if metadata["more_data"]:
-                fields += '<MoreData BlockNumber="{}" />\r\n'.format(
-                    metadata.get("block_number", 0) + 1
-                )
-            for option, values in sorted(options.items()):
-                if option not in (3, 5, 7, 11, 12, 14, 23, 27):
-                    for value in values:
-                        fields += '<Unknown Option="{}" Value="0x{}" />\r\n'.format(
-                            option, value.hex().upper()
-                        )
-        elif interface == InterfaceType.SMS:
-            fields += _line("DestinationAP", format(metadata["target_address"], "X"))
-            fields += _line("SourceAP", format(metadata["source_address"], "X"))
-        elif interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E):
-            fields += _line("TargetAddress", format(metadata["target_address"], "X"))
-            fields += _line("SourceAddress", format(metadata["source_address"], "X"))
-            fields += _line("FrameType", format(metadata["frame_id"], "X"))
-        else:
-            fields += _line("SourceAddress", format(metadata["source_address"], "X"))
-            fields += _line(
-                (
-                    "DestinationAddress"
-                    if interface in (InterfaceType.PLC, InterfaceType.PLC_HDLC)
-                    else "TargetAddress"
-                ),
-                format(metadata["target_address"], "X"),
-            )
-        namespace = (
-            ' xmlns:x="http://www.dlms.com/COSEMpdu"'
-            if translator.output_type == TranslatorOutputType.STANDARD_XML
-            and not translator.omit_xml_name_space
-            else ""
-        )
-        body = (
-            output
-            if interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
-            and (not payload or metadata["more_data"])
-            else "<PDU>\r\n" + output + "</PDU>\r\n"
-        )
-        result = '<{} len="{}"{} >\r\n{}{}</{}>\r\n'.format(
-            name, length, namespace, fields, body, name
-        )
+        result = _frame_xml(translator, interface, metadata, payload, output)
     msg.message.position = end
     msg.interface_type = interface
     msg.xml = result

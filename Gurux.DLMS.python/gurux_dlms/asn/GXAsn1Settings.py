@@ -26,9 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXAsn1Settings; obsolete spellings remain compatible."""
 
-from .._api_migration import _canonical_api, _deprecated_method, _deprecated_property
-
 from gurux_dlms.enums.BerType import BerType
+
+from .._api_migration import _canonical_api, _deprecated_method, _deprecated_property
 
 
 class GXAsn1Settings:
@@ -116,7 +116,6 @@ class GXAsn1Settings:
 
     getTag = _deprecated_method(get_tag, "getTag", "get_tag")
 
-    # pylint: disable=unused-variable
     @_canonical_api("appendComment", "append_comment", "instance", {}, "method")
     def append_comment(self, offset, value):
         """Add comment.
@@ -125,30 +124,18 @@ class GXAsn1Settings:
             offset: Offset.
             value: Comment value."""
         if self.comments:
-            empty_ = len(self.__sb) == 0
-            if empty_:
-                tmp = self.__sb
-            else:
-                tmp = ""
-
-            for pos in range(0, self.__count - 1):
-                tmp += " "
-            tmp += "<!--"
-            tmp += value
-            tmp += "-->\r\n"
-            if not empty_:
-                self.__sb = self.__sb[:offset] + tmp + self.__sb[offset:]
+            indent = " " * (self.__count - 1)
+            comment = indent + "<!--" + value + "-->\r\n"
+            self.__sb = self.__sb[:offset] + comment + self.__sb[offset:]
 
     appendComment = _deprecated_method(
         append_comment, "appendComment", "append_comment"
     )
 
-    # pylint: disable=unused-variable
     @_canonical_api("appendSpaces", "append_spaces", "instance", {}, "method")
     def append_spaces(self):
         """Append spaces to the buffer."""
-        for pos in range(0, self.__count - 1):
-            __sb += " "
+        self.__sb += " " * (self.__count - 1)
 
     appendSpaces = _deprecated_method(append_spaces, "appendSpaces", "append_spaces")
 

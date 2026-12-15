@@ -27,8 +27,7 @@
 """COSEM interface class 126: SchcLpwanSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
-from ..enums import DataType, ObjectType
+from ..enums import ObjectType
 from .gx_schc_compression_rule import GXSchcCompressionRule
 from .gx_schc_fragmentation_parameters import GXSchcFragmentationParameters
 
@@ -83,7 +82,7 @@ class GXDLMSSchcLpwanSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.SCHC_LPWAN_SETUP, ln, sn)
+        super().__init__(ObjectType.SCHC_LPWAN_SETUP, ln, sn)
         self.version = 0
         self.lpwan_reference = "0.0.0.0.0.0"
         self.compression_decompression_rules = []

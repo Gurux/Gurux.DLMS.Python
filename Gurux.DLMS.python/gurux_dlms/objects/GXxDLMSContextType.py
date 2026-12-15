@@ -218,4 +218,3 @@ class GXxDLMSContextType(object):
     quality_of_service, qualityOfService = _migrated_attribute(
         "qualityOfService", "quality_of_service"
     )
-

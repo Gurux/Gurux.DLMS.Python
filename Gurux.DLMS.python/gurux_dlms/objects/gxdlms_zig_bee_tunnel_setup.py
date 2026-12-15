@@ -27,7 +27,6 @@
 """COSEM interface class 105: ZigBeeTunnelSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -83,7 +82,7 @@ class GXDLMSZigBeeTunnelSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ZIG_BEE_TUNNEL_SETUP, ln, sn)
+        super().__init__(ObjectType.ZIG_BEE_TUNNEL_SETUP, ln, sn)
         self.version = 0
         self.maximum_incoming_transfer_size = 1500
         self.maximum_outgoing_transfer_size = 1500

@@ -26,9 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for X9ObjectIdentifierConverter; obsolete spellings remain compatible."""
 
-from .._api_migration import _canonical_api, _deprecated_method
-
 from gurux_dlms.asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
+
+from .._api_migration import _canonical_api, _deprecated_method
 
 
 class X9ObjectIdentifierConverter:
@@ -104,8 +104,8 @@ class X9ObjectIdentifierConverter:
         """Return the current string value."""
         try:
             return cls.__OID_STRING_MAP[value]
-        except KeyError:
-            raise KeyError(f"Invalid X509Name. {value}")
+        except KeyError as error:
+            raise KeyError(f"Invalid X509Name. {value}") from error
 
     getString = _deprecated_method(get_string, "getString", "get_string")
 

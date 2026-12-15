@@ -34,7 +34,7 @@ from .._api_migration import (
     _migrated_attribute,
 )
 
-from gurux_dlms.objects import GXDLMSData
+from .GXDLMSData import GXDLMSData
 from ..enums import ObjectType
 from ..internal._GXCommon import _GXCommon
 from .GXDLMSObject import GXDLMSObject
@@ -490,11 +490,9 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
             self.__port = _api_value(reader.objects, "find_by_ln", "findByLN")(
                 ObjectType.NONE, port
             )
-            # Save port object for data object if it's not loaded yet.
+            # Keep the logical name until post_load can resolve the port.
             if self.__port is None:
-                self.__port = GXDLMSClient.create_object(ObjectType.DATA)
-                self.__port.Version = 0
-                self.__port.LogicalName = port
+                self.__port = GXDLMSData(port)
 
         self.__protectionStatus = ProtectionStatus(
             _api_value(
@@ -531,7 +529,7 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
             )
         else:
             _api_value(writer, "write_element_string", "writeElementString")(
-                "Port", self.__port.LogicalName, 7
+                "Port", self.__port.logical_name, 7
             )
 
         _api_value(writer, "write_element_string", "writeElementString")(
@@ -549,7 +547,7 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
         """See IGXDLMSBase.postLoad."""
         if isinstance(self.__port, GXDLMSData):
             self.__port = _api_value(reader.objects, "find_by_ln", "findByLN")(
-                ObjectType.NONE, self.__port.LogicalName
+                ObjectType.NONE, self.__port.logical_name
             )
 
     postLoad = _deprecated_method(post_load, "postLoad", "post_load")

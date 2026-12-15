@@ -41,6 +41,7 @@ from ..GXByteBuffer import GXByteBuffer
 from ..enums import ObjectType, DataType
 from .enums import IecTwistedPairSetupMode, BaudRate
 from ..internal._GXLocalizer import _GXLocalizer
+from ..GXUInt8 import GXUInt8
 
 
 # pylint: disable=too-many-instance-attributes
@@ -182,11 +183,15 @@ class GXDLMSIecTwistedPairSetup(GXDLMSObject, IGXDLMSBase):
         """Read the requested COSEM attribute and report invalid access in the event."""
         if e.index == 1:
             return _GXCommon.logical_name_to_bytes(self.logical_name)
-        if e.index == 2:return self.mode
-        if e.index == 3:return self.speed
-        if e.index in (4,5):
-            from ..GXUInt8 import GXUInt8
-            return [GXUInt8(it) for it in (self.primary_addresses if e.index==4 else self.tabis)]
+        if e.index == 2:
+            return self.mode
+        if e.index == 3:
+            return self.speed
+        if e.index in (4, 5):
+            return [
+                GXUInt8(it)
+                for it in (self.primary_addresses if e.index == 4 else self.tabis)
+            ]
         e.error = ErrorCode.READ_WRITE_DENIED
         return None
 

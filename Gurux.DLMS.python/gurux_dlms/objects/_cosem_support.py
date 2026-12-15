@@ -30,6 +30,10 @@ Descriptors retain the wire types of nested fields; Python integers alone
 cannot distinguish an unsigned byte from an unsigned 32-bit counter.
 """
 
+import importlib
+import datetime
+import warnings
+
 from .._api_migration import (
     _api_slot,
     _api_value,
@@ -37,11 +41,6 @@ from .._api_migration import (
     _deprecated_property,
     _migrated_attribute,
 )
-
-
-import importlib
-import datetime
-import warnings
 
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
@@ -53,12 +52,16 @@ from ..GXStructure import GXStructure
 from ..enums import DataType, ErrorCode, ObjectType
 from ..internal._GXCommon import _GXCommon
 from ..internal._GXLocalizer import _GXLocalizer
+from ..ValueEventArgs import ValueEventArgs
+from ..internal._GXDataInfo import _GXDataInfo
+from ..GXDLMSException import GXDLMSException
+from .GXDLMSCaptureObject import GXDLMSCaptureObject
+from ..GXDate import GXDate
+from ..GXTime import GXTime
 
 
 def _alias(name, old_name):
     """Return an obsolete property delegating all access to its canonical field."""
-    from .._api_migration import _deprecated_property
-
     return _deprecated_property(None, old_name, name)
 
 
@@ -74,7 +77,7 @@ def _legacy(name):
         return getattr(self, name)(*args, **kwargs)
 
     call.__name__ = old_name
-    call.__doc__ = "Deprecated: use :meth:`%s`; this camelCase API is obsolete." % name
+    call.__doc__ = f"Deprecated: use :meth:`{name}`; this camelCase API is obsolete."
     call.__deprecated__ = message
     return call
 
@@ -116,6 +119,57 @@ def _integer(value, data_type):
     return number
 
 
+def _convert_capture_objects(descriptor, value, settings):
+    """Resolve capture sources and validate any protection restrictions."""
+    from .._GXObjectFactory import _GXObjectFactory
+
+    result = []
+    for item in value or []:
+        if not isinstance(item, (list, tuple)) or len(item) != (
+            5 if descriptor == "protected_objects" else 4
+        ):
+            raise ValueError(
+                _GXLocalizer.gettext("Invalid capture object definition.")
+            )
+        class_id = _integer(item[0], DataType.UINT16)
+        logical_name = _convert("logical_name", item[1], settings)
+        attribute_index = _integer(item[2], DataType.INT8)
+        data_index = _integer(item[3], DataType.UINT16)
+        target = (
+            settings.objects.find_by_ln(class_id, logical_name)
+            if settings
+            else None
+        )
+        if target is None:
+            target = _GXObjectFactory.create_object(class_id)
+            _api_slot(target, "logical_name", "logicalName").value = logical_name
+        capture = GXDLMSCaptureObject(attribute_index, data_index)
+        if descriptor == "protected_objects":
+            restriction_type, restriction = _convert(
+                ("structure", (DataType.ENUM, DataType.NONE)), item[4], settings
+            )
+            if restriction_type not in (0, 1, 2):
+                raise ValueError(
+                    _GXLocalizer.gettext("Invalid capture restriction type.")
+                )
+            capture.restriction.type = restriction_type
+            if restriction_type:
+                bound_type = (
+                    DataType.OCTET_STRING
+                    if restriction_type == 1
+                    else DataType.UINT32
+                )
+                capture.restriction.from_, capture.restriction.to = _convert(
+                    ("structure", (bound_type, bound_type)), restriction, settings
+                )
+            elif restriction is not None:
+                raise ValueError(
+                    _GXLocalizer.gettext("A null restriction value is required.")
+                )
+        result.append((target, capture))
+    return result
+
+
 def _convert(descriptor, value, settings=None):
     """Validate a decoded protocol value and build its native Python model.
 
@@ -123,54 +177,7 @@ def _convert(descriptor, value, settings=None):
     integer overflow. No caller-owned object is mutated during validation.
     """
     if descriptor in ("capture_objects", "protected_objects"):
-        from .GXDLMSCaptureObject import GXDLMSCaptureObject
-        from .._GXObjectFactory import _GXObjectFactory
-
-        result = []
-        for item in value or []:
-            if not isinstance(item, (list, tuple)) or len(item) != (
-                5 if descriptor == "protected_objects" else 4
-            ):
-                raise ValueError(
-                    _GXLocalizer.gettext("Invalid capture object definition.")
-                )
-            class_id = _integer(item[0], DataType.UINT16)
-            logical_name = _convert("logical_name", item[1], settings)
-            attribute_index = _integer(item[2], DataType.INT8)
-            data_index = _integer(item[3], DataType.UINT16)
-            target = (
-                settings.objects.find_by_ln(class_id, logical_name)
-                if settings
-                else None
-            )
-            if target is None:
-                target = _GXObjectFactory.create_object(class_id)
-                _api_slot(target, "logical_name", "logicalName").value = logical_name
-            capture = GXDLMSCaptureObject(attribute_index, data_index)
-            if descriptor == "protected_objects":
-                restriction_type, restriction = _convert(
-                    ("structure", (DataType.ENUM, DataType.NONE)), item[4], settings
-                )
-                if restriction_type not in (0, 1, 2):
-                    raise ValueError(
-                        _GXLocalizer.gettext("Invalid capture restriction type.")
-                    )
-                capture.restriction.type = restriction_type
-                if restriction_type:
-                    bound_type = (
-                        DataType.OCTET_STRING
-                        if restriction_type == 1
-                        else DataType.UINT32
-                    )
-                    capture.restriction.from_, capture.restriction.to = _convert(
-                        ("structure", (bound_type, bound_type)), restriction, settings
-                    )
-                elif restriction is not None:
-                    raise ValueError(
-                        _GXLocalizer.gettext("A null restriction value is required.")
-                    )
-            result.append((target, capture))
-        return result
+        return _convert_capture_objects(descriptor, value, settings)
     if isinstance(descriptor, type) and issubclass(descriptor, _CosemStructure):
         if isinstance(value, descriptor):
             return value
@@ -386,7 +393,7 @@ def _as_record(descriptor, value):
     result = descriptor()
     if value is None:
         return result
-    for name, tag, child_type in descriptor._FIELDS:
+    for name, tag, child_type in descriptor.field_definitions():
         legacy = tag[0].lower() + tag[1:]
         child = getattr(value, name) if hasattr(value, name) else getattr(value, legacy)
         if isinstance(child_type, type) and issubclass(child_type, _CosemStructure):
@@ -452,8 +459,6 @@ def _write_value(settings, buffer, data_type, value):
 
 def _event(settings, target, index, parameters=None):
     """Construct ValueEventArgs even when a local operation has no session."""
-    from ..ValueEventArgs import ValueEventArgs
-
     return ValueEventArgs(_settings(settings), target, index, 0, parameters)
 
 
@@ -466,8 +471,6 @@ def _settings(settings):
 
 def _decode(settings, encoded):
     """Decode one complete AXDR value and reject truncation or trailing bytes."""
-    from ..internal._GXDataInfo import _GXDataInfo
-
     data = GXByteBuffer(encoded)
     info = _GXDataInfo()
     value = _GXCommon.get_data(_settings(settings), data, info)
@@ -478,7 +481,6 @@ def _decode(settings, encoded):
 
 def _decode_choices(settings, encoded):
     """Decode AXDR while retaining explicit UTF-8, BCD and compact-array choices."""
-    from ..internal._GXDataInfo import _GXDataInfo
     from .gx_schc_target_value import GXSchcTargetValue
 
     data = GXByteBuffer(encoded)
@@ -514,8 +516,6 @@ def _decode_choices(settings, encoded):
 
 def _read_attribute(settings, server, target, index):
     """Read a capture source with server hooks and retain its nested wire types."""
-    from ..GXDLMSException import GXDLMSException
-
     event = _event(settings, target, index)
     if server is not None:
         _api_value(server, "on_pre_read", "onPreRead")([event])
@@ -571,8 +571,6 @@ def _read_xml_value(element):
             if element.get("Skip") is not None:
                 value.skip = int(element.get("Skip"))
             return value
-        from ..GXDate import GXDate
-        from ..GXTime import GXTime
 
         constructor, pattern = {
             DataType.DATETIME: (GXDateTime, "%m/%d/%Y %H:%M:%S"),
@@ -627,13 +625,18 @@ class _CosemStructure:
     _FIELDS = ()
     """Ordered protocol field descriptors supplied by a concrete record."""
 
+    @classmethod
+    def field_definitions(cls, version=1):
+        """Return the record fields available in this COSEM version."""
+        if version == 0 and cls.__name__ in (
+            "GXDLMSHybridRfPosEntry", "GXDLMSHybridRoutingTable"
+        ):
+            return cls._FIELDS[:7]
+        return cls._FIELDS
+
     def to_value(self, version=1) -> GXStructure:
         """Return typed fields in wire order for the requested class version."""
-        fields = self._FIELDS
-        if type(self).__name__ == "GXDLMSHybridRfPosEntry" and version == 0:
-            fields = fields[:7]
-        if type(self).__name__ == "GXDLMSHybridRoutingTable" and version == 0:
-            fields = fields[:7]
+        fields = self.field_definitions(version)
         return _structure(
             [_native(dt, getattr(self, name), version) for name, _, dt in fields]
         )
@@ -668,21 +671,27 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
     require external locking when an instance is shared between threads.
     """
 
+    _XML_FIELDS = ()
+    """Ordered XML tags, field paths, modes and descriptor overrides."""
     _ATTRIBUTES = ()
     """Ordered (field names, XML tag, descriptor) attribute definitions."""
     _METHODS = ()
     """Action labels in protocol method-index order."""
-    _VERSION_COUNTS = None
+    _VERSION_COUNTS = ()
     """Optional version-zero attribute and method counts."""
     _MAX_VERSION = 0
     """Highest supported COSEM class version."""
+
+    def field_definitions(self):
+        """Return the active COSEM attribute definitions after the logical name."""
+        return self._ATTRIBUTES[: self.get_attribute_count() - 1]
 
     @_canonical_api("getValues", "get_values", "instance", {}, "method")
     def get_values(self) -> list:
         """Return the logical name and native fields in attribute-index order."""
         return [self.logical_name] + [
             self._read_field(fields)
-            for fields, _, _ in self._ATTRIBUTES[: self.get_attribute_count() - 1]
+            for fields, _, _ in self.field_definitions()
         ]
 
     def _read_field(self, fields):
@@ -739,7 +748,7 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
         """Return localized attribute labels in attribute-index order."""
         return (_GXLocalizer.gettext("Logical name"),) + tuple(
             _GXLocalizer.gettext(tag)
-            for _, tag, _ in self._ATTRIBUTES[: self.get_attribute_count() - 1]
+            for _, tag, _ in self.field_definitions()
         )
 
     @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
@@ -827,7 +836,7 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
                     "GXDLMSHybridRfPosEntry",
                     "GXDLMSHybridRoutingTable",
                 ):
-                    count = 7 if self.version == 0 else len(descriptor[1]._FIELDS)
+                    count = len(descriptor[1].field_definitions(self.version))
                     if any(
                         not isinstance(item, (list, tuple)) or len(item) != count
                         for item in e.value or []
@@ -851,7 +860,6 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
     def invoke(self, settings, e):
         """Reject server actions unless a concrete object implements them."""
         e.error = ErrorCode.READ_WRITE_DENIED
-        return None
 
     def load(self, reader) -> None:
         """Read typed attribute elements using the existing Gurux XML reader.
@@ -861,13 +869,13 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
         """
         from ._cosem_xml import load_object
 
-        load_object(self, reader)
+        load_object(self, reader, self._XML_FIELDS)
 
     def save(self, writer) -> None:
         """Write typed attribute elements using the existing Gurux XML writer."""
         from ._cosem_xml import save_object
 
-        save_object(self, writer)
+        save_object(self, writer, self._XML_FIELDS)
 
     @_canonical_api("postLoad", "post_load", "instance", {}, "method")
     def post_load(self, reader) -> None:

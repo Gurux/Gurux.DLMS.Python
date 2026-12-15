@@ -26,6 +26,8 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSIp6Setup; obsolete spellings remain compatible."""
 
+import socket
+
 from .._api_migration import (
     _api_slot,
     _api_value,
@@ -34,8 +36,6 @@ from .._api_migration import (
     _migrated_attribute,
 )
 
-
-import socket
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode

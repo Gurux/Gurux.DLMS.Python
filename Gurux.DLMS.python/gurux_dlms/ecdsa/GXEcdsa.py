@@ -27,6 +27,9 @@
 
 """Public protocol APIs for GXEcdsa; obsolete spellings remain compatible."""
 
+import os
+import hashlib
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
@@ -34,8 +37,6 @@ from .._api_migration import (
     _keyword_aliases,
 )
 
-import os
-import hashlib
 from ..GXByteBuffer import GXByteBuffer
 from .enums.Ecc import Ecc
 from ._GXShamirs import _GXShamirs

@@ -1,5 +1,7 @@
 """DLMS GeneralSigning envelopes for security suites 1 and 2."""
 
+from .ecdsa import GXEcdsa, GXPrivateKey, GXPublicKey
+from .ecdsa.enums import Ecc
 from .enums import Command
 from .GXByteBuffer import GXByteBuffer
 from .internal._GXCommon import _GXCommon
@@ -10,14 +12,11 @@ def enabled(cipher):
     return getattr(cipher, "signing", 0) == 4
 
 
-def _algorithm(cipher):
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.asymmetric import ec
-
+def _scheme(cipher):
     if cipher.security_suite == 1:
-        return ec.SECP256R1(), ec.ECDSA(hashes.SHA256()), 32
+        return Ecc.P256, 32
     if cipher.security_suite == 2:
-        return ec.SECP384R1(), ec.ECDSA(hashes.SHA384()), 48
+        return Ecc.P384, 48
     raise ValueError("GeneralSigning requires Suite1 or Suite2")
 
 
@@ -52,19 +51,20 @@ def _read_field(buffer):
 
 def sign(settings, content):
     """Sign the header and content, excluding the tag and content length."""
-    from cryptography.hazmat.primitives.asymmetric import ec, utils
-
     cipher = settings.cipher
     local, peer = _titles(settings)
-    curve, algorithm, width = _algorithm(cipher)
+    scheme, width = _scheme(cipher)
     private = cipher.signing_key_pair[1] if cipher.signing_key_pair else None
-    if not private or len(private.raw_value) != width:
+    if (
+        not isinstance(private, GXPrivateKey)
+        or private.scheme != scheme
+        or len(private.raw_value) != width
+    ):
         raise ValueError("Missing or incompatible private signing key")
-    key = ec.derive_private_key(int.from_bytes(private.raw_value, "big"), curve)
     # Empty transaction ID, date-time and other-information fields.
     header = b"\x00" + _field(local) + _field(peer) + b"\x00\x00"
-    r, s = utils.decode_dss_signature(key.sign(header + bytes(content), algorithm))
-    signature = r.to_bytes(width, "big") + s.to_bytes(width, "big")
+    # GXEcdsa already returns the DLMS fixed-width r || s representation.
+    signature = GXEcdsa(private).sign(header + bytes(content))
     return (
         bytes([Command.GENERAL_SIGNING]) + header + _field(content) + _field(signature)
     )
@@ -72,16 +72,14 @@ def sign(settings, content):
 
 def verify(settings, packet):
     """Authenticate a complete envelope before exposing its inner APDU."""
-    from cryptography.exceptions import InvalidSignature
-    from cryptography.hazmat.primitives.asymmetric import ec, utils
-
     cipher = settings.cipher
     local, peer = _titles(settings)
-    curve, algorithm, width = _algorithm(cipher)
+    scheme, width = _scheme(cipher)
     public = cipher.signing_key_pair[0] if cipher.signing_key_pair else None
     if not public:
         raise ValueError("Missing peer verification key")
-    key = ec.EllipticCurvePublicKey.from_encoded_point(curve, bytes(public.raw_value))
+    if not isinstance(public, GXPublicKey) or public.scheme != scheme:
+        raise ValueError("Incompatible peer verification key")
     buf = GXByteBuffer(packet)
     if buf.get_uint8() != Command.GENERAL_SIGNING or len(_read_field(buf)) > 8:
         raise ValueError("Invalid GeneralSigning header")
@@ -95,12 +93,6 @@ def verify(settings, packet):
     signature = _read_field(buf)
     if not content or buf.available() or len(signature) != 2 * width:
         raise ValueError("Invalid GeneralSigning envelope")
-    der = utils.encode_dss_signature(
-        int.from_bytes(signature[:width], "big"),
-        int.from_bytes(signature[width:], "big"),
-    )
-    try:
-        key.verify(der, header + content, algorithm)
-    except InvalidSignature as error:
-        raise ValueError("Invalid GeneralSigning signature") from error
+    if not GXEcdsa(public).verify(signature, header + content):
+        raise ValueError("Invalid GeneralSigning signature")
     return bytearray(content)

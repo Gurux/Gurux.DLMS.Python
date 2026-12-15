@@ -279,7 +279,7 @@ class _PduCodec:
     def integer(self, identifier: int, value: int, width: int) -> Any:
         """Serialize an unsigned integer without losing long-invoke flag bits."""
         text = (
-            format(value, "0{}X".format(width * 2))
+            f"{value:0{width * 2}X}"
             if self.simple and self.translator.hex
             else str(value)
         )
@@ -579,7 +579,7 @@ class _PduCodec:
     def _number_text(self, value: int, width: int) -> str:
         """Format an internal short-name number in the selected numeric base."""
         return (
-            format(value, "0{}X".format(width * 2))
+            f"{value:0{width * 2}X}"
             if self.simple and self.translator.hex
             else str(value)
         )

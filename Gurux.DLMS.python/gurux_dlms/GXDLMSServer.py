@@ -26,6 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSServer; obsolete spellings remain compatible."""
 
+from abc import ABCMeta, abstractmethod
+import datetime
+import logging
+
 from ._api_migration import (
     _api_slot,
     _api_value,
@@ -36,9 +40,6 @@ from ._api_migration import (
     _migrated_attribute,
 )
 
-
-from abc import ABCMeta, abstractmethod
-import datetime
 from .GXReplyData import GXReplyData
 from .GXDLMSSettings import GXDLMSSettings
 from .enums.Command import Command
@@ -102,6 +103,7 @@ class GXDLMSServer(object):
         self.info = GXReplyData()
         # Received data.
         self.received_data = GXByteBuffer()
+        self.last_hdlc_octet = None
         # Reply data.
         self.reply_data = GXByteBuffer()
         # Long get or read transaction information.
@@ -226,7 +228,8 @@ class GXDLMSServer(object):
     )
     def set_max_receive_pdu_size(self, value):
         """Update the configured max receive pdusize value."""
-        if not 1 <= value <= 0xFFFF: raise ValueError("Invalid PDU size")
+        if not 1 <= value <= 0xFFFF:
+            raise ValueError("Invalid PDU size")
         self.settings.max_server_pdu_size = value
         self.settings.max_pdu_size = value
 
@@ -1005,7 +1008,7 @@ class GXDLMSServer(object):
             diagnostic = _GXAPDU.parse_pdu(
                 self.settings, self.settings.cipher, data, None
             )
-            if self.settings.dlms_version>6:self.settings.dlms_version=6
+            self.settings.dlms_version = min(self.settings.dlms_version, 6)
             if (
                 _api_value(
                     self.settings, "negotiated_conformance", "negotiatedConformance"
@@ -1193,11 +1196,22 @@ class GXDLMSServer(object):
     def handle_release_request(self, data):
         # pylint: disable=unused-argument
         """Execute the handle release request operation using the supplied protocol state."""
-        if self.settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E):self.reply_data.set(_GXCommon.LLC_REPLY_BYTES)
-        tmp=_GXAPDU.get_user_information(self.settings,self.settings.cipher)
-        user=GXByteBuffer();user.set_uint8(4);_GXCommon.set_object_count(len(tmp),user);user.set(tmp)
-        content=GXByteBuffer(bytearray([0x80,1,0,0xBE]));_GXCommon.set_object_count(user.size,content);content.set(user)
-        self.reply_data.set_uint8(0x63);_GXCommon.set_object_count(content.size,self.reply_data);self.reply_data.set(content)
+        if self.settings.interface_type in (
+            InterfaceType.HDLC,
+            InterfaceType.HDLC_WITH_MODE_E,
+        ):
+            self.reply_data.set(_GXCommon.LLC_REPLY_BYTES)
+        tmp = _GXAPDU.get_user_information(self.settings, self.settings.cipher)
+        user = GXByteBuffer()
+        user.set_uint8(4)
+        _GXCommon.set_object_count(len(tmp), user)
+        user.set(tmp)
+        content = GXByteBuffer(bytearray([0x80, 1, 0, 0xBE]))
+        _GXCommon.set_object_count(user.size, content)
+        content.set(user)
+        self.reply_data.set_uint8(0x63)
+        _GXCommon.set_object_count(content.size, self.reply_data)
+        self.reply_data.set(content)
 
     handleReleaseRequest = _deprecated_method(
         handle_release_request, "handleReleaseRequest", "handle_release_request"
@@ -1360,12 +1374,17 @@ class GXDLMSServer(object):
     def reset_0(self):
         self.reset(False)
 
-    def report_exception_response(self,service=2):
-        data=GXByteBuffer()
-        if self.settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E):data.set(_GXCommon.LLC_REPLY_BYTES)
-        data.set(bytearray([0xD8,1,service]))
-        if self.settings.interface_type==InterfaceType.WRAPPER:return GXDLMS.get_wrapper_frame(self.settings,Command.NONE,data)
-        return GXDLMS.get_hdlc_frame(self.settings,0,data)
+    def report_exception_response(self, service=2):
+        data = GXByteBuffer()
+        if self.settings.interface_type in (
+            InterfaceType.HDLC,
+            InterfaceType.HDLC_WITH_MODE_E,
+        ):
+            data.set(_GXCommon.LLC_REPLY_BYTES)
+        data.set(bytearray([0xD8, 1, service]))
+        if self.settings.interface_type == InterfaceType.WRAPPER:
+            return GXDLMS.get_wrapper_frame(self.settings, Command.NONE, data)
+        return GXDLMS.get_hdlc_frame(self.settings, 0, data)
 
     @_canonical_api("handleRequest", "handle_request", "instance", {}, "method")
     def handle_request(self, sr):
@@ -1379,15 +1398,31 @@ class GXDLMSServer(object):
             return
         if not self.initialized:
             raise ValueError("Server not Initialized.")
-        is_hdlc=self.settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E)
-        now=datetime.datetime.now()
+        is_hdlc = self.settings.interface_type in (
+            InterfaceType.HDLC,
+            InterfaceType.HDLC_WITH_MODE_E,
+        )
+        now = datetime.datetime.now()
         if is_hdlc:
-            previous=getattr(self,'last_hdlc_octet',None)
-            if previous and (now-previous).total_seconds()>.5 and self.received_data.size:
-                self.received_data.clear();self.info.clear()
-            self.last_hdlc_octet=now
-            if self.data_received and self.hdlc and self.hdlc.inactivity_timeout and (now-self.data_received).total_seconds()>=self.hdlc.inactivity_timeout:
-                self.reset(True);self.settings.reset_frame_sequence();self.data_received=0
+            previous = self.last_hdlc_octet
+            if (
+                previous
+                and (now - previous).total_seconds() > 0.5
+                and self.received_data.size
+            ):
+                self.received_data.clear()
+                self.info.clear()
+            self.last_hdlc_octet = now
+            if (
+                self.data_received
+                and self.hdlc
+                and self.hdlc.inactivity_timeout
+                and (now - self.data_received).total_seconds()
+                >= self.hdlc.inactivity_timeout
+            ):
+                self.reset(True)
+                self.settings.reset_frame_sequence()
+                self.data_received = 0
         try:
             if not _api_value(sr, "is_streaming", "isStreaming")():
                 self.received_data.set(sr.data)
@@ -1433,15 +1468,28 @@ class GXDLMSServer(object):
                         self.info.clear()
                         return
                 if is_hdlc:
-                    frame=self.info.frame_id
-                    sequence_error=getattr(self.settings,'hdlc_sequence_error',0)
-                    response=None
-                    if not self.settings.connected&ConnectionState.HDLC and frame not in (0x93,0x53):response=0x1F
-                    elif sequence_error in (2,4):response=0x97
-                    elif sequence_error in (1,3):response=0x11|(((((self.settings.receiver_frame>>1)&7)+1)&7)<<5)
-                    elif frame&3==3 and frame not in (0x93,0x53):response=0x97
+                    frame = self.info.frame_id
+                    sequence_error = getattr(self.settings, "hdlc_sequence_error", 0)
+                    response = None
+                    if (
+                        not self.settings.connected & ConnectionState.HDLC
+                        and frame not in (0x93, 0x53)
+                    ):
+                        response = 0x1F
+                    elif sequence_error in (2, 4):
+                        response = 0x97
+                    elif sequence_error in (1, 3):
+                        response = 0x11 | (
+                            ((((self.settings.receiver_frame >> 1) & 7) + 1) & 7) << 5
+                        )
+                    elif frame & 3 == 3 and frame not in (0x93, 0x53):
+                        response = 0x97
                     if response is not None:
-                        sr.reply=GXDLMS.get_hdlc_frame(self.settings,response,GXByteBuffer());self.info.clear();return
+                        sr.reply = GXDLMS.get_hdlc_frame(
+                            self.settings, response, GXByteBuffer()
+                        )
+                        self.info.clear()
+                        return
                 if (
                     _api_value(self.info, "more_data", "moreData") & RequestTypes.FRAME
                 ) == RequestTypes.FRAME:
@@ -1509,16 +1557,16 @@ class GXDLMSServer(object):
             else:
                 self.info.command = Command.GENERAL_BLOCK_TRANSFER
             try:
-                sr.reply = (self.handle_command(self.info.command, self.info.data, sr))
+                sr.reply = self.handle_command(self.info.command, self.info.data, sr)
             except Exception:
-                import logging; logging.getLogger(__name__).debug("Invalid DLMS service",exc_info=True)
+                logging.getLogger(__name__).debug("Invalid DLMS service", exc_info=True)
                 self.received_data.size = 0
                 sr.reply = self.report_exception_response(2)
             self.data_received = datetime.datetime.now()
             self.info.clear()
         except Exception as e:
             if isinstance(e, (GXDLMSConfirmedServiceError,)):
-                sr.reply = (self.report_confirmed_service_error(e))
+                sr.reply = self.report_confirmed_service_error(e)
                 self.transaction = None
                 _api_value(self.settings, "set_count", "setCount")(0)
                 _api_value(self.settings, "set_index", "setIndex")(0)
@@ -1838,6 +1886,3 @@ class GXDLMSServer(object):
     data_received, dataReceived = _migrated_attribute("dataReceived", "data_received")
     received_data, receivedData = _migrated_attribute("receivedData", "received_data")
     reply_data, replyData = _migrated_attribute("replyData", "reply_data")
-
-
-

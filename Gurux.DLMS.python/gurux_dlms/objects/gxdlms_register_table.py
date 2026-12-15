@@ -26,19 +26,19 @@
 # --------------------------------------------------------------------------
 """COSEM interface class 61: RegisterTable."""
 
-from .._api_migration import _api_value
+import math
 
+from .._api_migration import _api_value
 
 from ..internal._GXLocalizer import _GXLocalizer
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from ..enums import ErrorCode
-from ._cosem_support import _convert, _read_attribute, _structure, _legacy
+from ._cosem_support import _convert, _read_attribute, _structure
 from ..GXArray import GXArray
-import math
 from .gxdlms_register_table_definition import GXDLMSRegisterTableDefinition
+from ..GXDLMSException import GXDLMSException
 
 
 class GXDLMSRegisterTable(_CosemObject):
@@ -84,7 +84,7 @@ class GXDLMSRegisterTable(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.REGISTER_TABLE, ln, sn)
+        super().__init__(ObjectType.REGISTER_TABLE, ln, sn)
         self.version = 0
         self.table_cell_values = []
         self.table_cell_definition = GXDLMSRegisterTableDefinition()
@@ -203,8 +203,6 @@ class GXDLMSRegisterTable(_CosemObject):
         except (ValueError, TypeError, OverflowError):
             return ErrorCode.UNMATCHED_TYPE
         except Exception as error:
-            from ..GXDLMSException import GXDLMSException
-
             if isinstance(error, GXDLMSException):
                 return _api_value(error, "error_code", "errorCode")
             raise
@@ -217,4 +215,3 @@ class GXDLMSRegisterTable(_CosemObject):
             e.error = self.capture(settings=settings, server=e.server)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
-        return None

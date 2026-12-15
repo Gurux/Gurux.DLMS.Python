@@ -28,9 +28,10 @@
 
 from ..internal._GXLocalizer import _GXLocalizer
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure, _alias, _native, _structure, _convert
 from ..enums import DataType
 from .gxdlms_interval import GXDLMSInterval
+from ..GXArray import GXArray
 
 
 class GXBandDescriptor(_CosemStructure):
@@ -60,8 +61,6 @@ class GXBandDescriptor(_CosemStructure):
 
     def to_value(self, version=1):
         """Return the season date and three arrays of five packed tariff bytes."""
-        from ._cosem_support import _native, _structure
-        from ..GXArray import GXArray
 
         values = [
             _native(DataType.UINT8, self.day_of_month),
@@ -94,8 +93,6 @@ class GXBandDescriptor(_CosemStructure):
     @classmethod
     def from_value(cls, value, settings=None):
         """Decode the packed interval arrays and validate their fixed lengths."""
-        from ._cosem_support import _convert
-
         fields = _convert(
             (
                 "structure",

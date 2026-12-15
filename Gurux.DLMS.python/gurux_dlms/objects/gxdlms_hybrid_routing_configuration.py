@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """Typed fields for the GXDLMSHybridRoutingConfiguration COSEM structure."""
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure
 from ..enums import DataType
 
 

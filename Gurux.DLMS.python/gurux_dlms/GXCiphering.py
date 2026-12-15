@@ -34,13 +34,15 @@ from ._api_migration import (
     _migrated_attribute,
 )
 
-
 from .enums import Security
 from .GXICipher import GXICipher
 from .objects.enums import SecuritySuite
 from .GXDLMSChippering import GXDLMSChippering
 from .AesGcmParameter import AesGcmParameter
 from .GXByteBuffer import GXByteBuffer
+from .GXDLMSExceptionResponse import GXDLMSExceptionResponse
+from .enums.StateError import StateError
+from .enums.ExceptionServiceError import ExceptionServiceError
 
 
 # pylint: disable=too-many-instance-attributes, too-many-function-args, too-many-public-methods
@@ -134,9 +136,6 @@ class GXCiphering(GXICipher):
         if settings.is_server and p.xml is None:
             floor=getattr(settings,'expected_invocation_counter',0)
             if p.invocation_counter < floor:
-                from .GXDLMSExceptionResponse import GXDLMSExceptionResponse
-                from .enums.StateError import StateError
-                from .enums.ExceptionServiceError import ExceptionServiceError
                 raise GXDLMSExceptionResponse(StateError.SERVICE_NOT_ALLOWED,ExceptionServiceError.INVOCATION_COUNTER_ERROR,floor)
             settings.expected_invocation_counter=p.invocation_counter+1
         _api_slot(settings.cipher, "shared_secret", "sharedSecret").value = _api_value(

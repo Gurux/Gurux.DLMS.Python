@@ -27,7 +27,6 @@
 """COSEM interface class 56: SFSKReportingSystemList."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -61,7 +60,7 @@ class GXDLMSSFSKReportingSystemList(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.S_FSK_REPORTING_SYSTEM_LIST, ln, sn)
+        super().__init__(ObjectType.S_FSK_REPORTING_SYSTEM_LIST, ln, sn)
         self.version = 0
         self.reporting_system_list = []
 

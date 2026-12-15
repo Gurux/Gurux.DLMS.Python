@@ -26,9 +26,9 @@
 # --------------------------------------------------------------------------
 """Lazy registrations for additional COSEM objects and their XML names."""
 
-from .._api_migration import _api_slot
-
 from importlib import import_module
+
+from .._api_migration import _api_slot
 
 _OBJECTS = {
     68: ("gxdlms_arbitrator", "GXDLMSArbitrator", "Arbitrator"),

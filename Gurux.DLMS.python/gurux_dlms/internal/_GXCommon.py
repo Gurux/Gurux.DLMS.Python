@@ -27,19 +27,17 @@
 
 """Public protocol APIs for _GXCommon; obsolete spellings remain compatible."""
 
+from datetime import datetime
+
 from .._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
 
-
 from ..GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
-from datetime import datetime
 from ..GXTimeZone import GXTimeZone
 from ._GXDataInfo import _GXDataInfo
 from ..GXByteBuffer import GXByteBuffer
 from ..GXBitString import GXBitString
 from ..enums import DataType
 from ..enums import DateTimeSkips, DateTimeExtraInfo, ClockStatus
-from ..TranslatorTags import TranslatorTags
-from ..enums.TranslatorOutputType import TranslatorOutputType
 from ..GXArray import GXArray
 from ..GXStructure import GXStructure
 from ..enums.Standard import Standard
@@ -2017,15 +2015,7 @@ class _GXCommon:
         else:
             ret = None
         if ret is None:
-            # Python 2.7 uses unicode.
-            # pylint: disable=undefined-variable
-            try:
-                if isinstance(value, (unicode)):
-                    ret = DataType.STRING
-            except Exception:
-                ret = None
-            if ret is None:
-                raise ValueError("Invalid datatype " + type(value) + ".")
+            raise ValueError(f"Invalid datatype {type(value)}.")
         return ret
 
     getDLMSDataType = _deprecated_method(
@@ -2374,16 +2364,11 @@ class _GXCommon:
 
     @classmethod
     def __getChar(cls, ch):
-        try:
-            return str(chr(ch))
-        except Exception:
-            # If python 2.7 is used.
-            # pylint: disable=undefined-variable
-            return str(unichr(ch))
+        return chr(ch)
 
     @classmethod
     def __isT1(cls, value):
-        return value > 98 and value < 104
+        return 98 < value < 104
 
     @classmethod
     def __isT2(cls, value):

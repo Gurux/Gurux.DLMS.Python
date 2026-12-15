@@ -27,7 +27,6 @@
 """COSEM interface class 46: SmtpSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -67,7 +66,7 @@ class GXDLMSSmtpSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.SMTP_SETUP, ln, sn)
+        super().__init__(ObjectType.SMTP_SETUP, ln, sn)
         self.version = 0
         self.server_port = 25
         self.user_name = bytearray()

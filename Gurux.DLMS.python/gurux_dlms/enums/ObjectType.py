@@ -32,7 +32,6 @@ from ..GXIntEnum import GXIntEnum
 class ObjectType(GXIntEnum):
     """Numeric COSEM interface class IDs; existing member values are preserved."""
 
-    """ObjectType enumerates the usable types of DLMS objects in GuruxDLMS."""
 
     # pylint: disable=too-few-public-methods
 

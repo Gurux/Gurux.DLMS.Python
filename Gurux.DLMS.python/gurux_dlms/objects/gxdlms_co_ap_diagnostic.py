@@ -27,7 +27,6 @@
 """COSEM interface class 153: CoAPDiagnostic."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from .gx_coap_bt_counter import GXCoapBtCounter
 from .gx_coap_capture_time import GXCoapCaptureTime
@@ -97,7 +96,7 @@ class GXDLMSCoAPDiagnostic(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.COAP_DIAGNOSTIC, ln, sn)
+        super().__init__(ObjectType.COAP_DIAGNOSTIC, ln, sn)
         self.version = 0
         self.messages_counter = GXCoapMessagesCounter()
         self.request_response_counter = GXCoapRequestResponseCounter()

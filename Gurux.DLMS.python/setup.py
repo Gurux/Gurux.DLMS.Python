@@ -26,15 +26,17 @@
 # --------------------------------------------------------------------------
 """Build configuration for the Gurux DLMS Python distribution."""
 
+from pathlib import Path
+
 from setuptools import setup, find_packages
 
 setup(
     name="gurux_dlms",
-    version="1.0.207",
+    version="1.0.208",
     author="Gurux Ltd",
     author_email="gurux@gurux.fi",
     description="Gurux DLMS library for Python.",
-    long_description=open("README.md").read(),
+    long_description=Path(__file__).with_name("README.md").read_text(encoding="utf-8"),
     long_description_content_type="text/markdown",
     url="https://github.com/gurux/gurux.dlms.python",
     packages=find_packages(),
@@ -68,5 +70,4 @@ setup(
         "Operating System :: OS Independent",
     ],
     install_requires=[],
-    extras_require={"signing": ["cryptography>=41"]},
 )

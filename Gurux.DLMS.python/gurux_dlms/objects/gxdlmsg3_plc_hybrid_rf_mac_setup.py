@@ -28,15 +28,14 @@
 
 from .._api_migration import _api_slot, _api_value, _canonical_api
 
-
 from ..internal._GXLocalizer import _GXLocalizer
 
 from ._cosem_support import _CosemObject, _alias, _legacy
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from ..enums import ErrorCode
 from ._cosem_support import _convert, _encode
 from .gxdlms_hybrid_rf_pos_entry import GXDLMSHybridRfPosEntry
+from ..GXBitString import GXBitString
 
 
 class GXDLMSG3PlcHybridRfMacSetup(_CosemObject):
@@ -217,7 +216,7 @@ class GXDLMSG3PlcHybridRfMacSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.G3_PLC_HYBRID_RF_MAC_SETUP, ln, sn)
+        super().__init__(ObjectType.G3_PLC_HYBRID_RF_MAC_SETUP, ln, sn)
         self.version = 1
         self.mac_max_be_rf = 8
         self.mac_max_csma_backoffs_rf = 4
@@ -352,15 +351,14 @@ class GXDLMSG3PlcHybridRfMacSetup(_CosemObject):
             e.error = ErrorCode.UNMATCHED_TYPE
             return None
 
-    def get_data_type(self,index):
-        if self.version==0 and index==7:return DataType.BITSTRING
+    def get_data_type(self, index):
+        if self.version == 0 and index == 7:
+            return DataType.BITSTRING
         return super().get_data_type(index)
 
     def get_value(self, settings, e):
         """Preserve version zero's eight-bit duplicate-detection bit string."""
         if self.version == 0 and e.index == 7:
-            from ..GXBitString import GXBitString
-
             return GXBitString(self.mac_duplicate_detection_ttl_rf, 8)
         return super(GXDLMSG3PlcHybridRfMacSetup, self).get_value(settings, e)
 
@@ -380,8 +378,6 @@ class GXDLMSG3PlcHybridRfMacSetup(_CosemObject):
                             "An eight-bit duplicate detection value is required."
                         )
                     )
-                from ..GXBitString import GXBitString
-
                 self.mac_duplicate_detection_ttl_rf = _api_value(
                     GXBitString(bits), "to_integer", "toInteger"
                 )()

@@ -36,7 +36,6 @@ from .._api_migration import (
     _migrated_attribute,
 )
 
-
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..internal._GXCommon import _GXCommon
@@ -51,7 +50,6 @@ from .enums import (
 )
 from .GXDLMSCertificateInfo import GXDLMSCertificateInfo
 from ..enums.Security import Security
-from .enums.GlobalKeyType import GlobalKeyType
 from ..internal._GXLocalizer import _GXLocalizer
 from ..asn.GXAsn1Converter import GXAsn1Converter
 from ..asn.GXAsn1Integer import GXAsn1Integer
@@ -246,8 +244,8 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
             if not issuer:
                 raise ValueError("Issuer is empty.")
             GXAsn1Converter.from_byte_array(issuer)
-        except Exception:
-            raise ValueError("Invalid issuer. Issuer must be in ASN1 format.")
+        except Exception as error:
+            raise ValueError("Invalid issuer. Issuer must be in ASN1 format.") from error
 
     verifyIssuer = _deprecated_method(verify_issuer, "verifyIssuer", "verify_issuer")
 
@@ -411,46 +409,51 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
                     )
         elif e.index == 2:
             from ..secure.GXDLMSSecureClient import GXDLMSSecureClient
+
             try:
-                if not isinstance(e.parameters,(list,tuple)) or not e.parameters:raise ValueError('Empty key transfer')
-                staged={}
+                if not isinstance(e.parameters, (list, tuple)) or not e.parameters:
+                    raise ValueError("Empty key transfer")
+                staged = {}
                 for item in e.parameters:
-                    if not isinstance(item,(list,tuple)) or len(item)!=2:raise ValueError('Invalid key descriptor')
-                    identifier=int(item[0])
-                    if identifier not in (0,1,2,3) or identifier in staged:raise ValueError('Invalid or duplicate key identifier')
-                    value=GXDLMSSecureClient.decrypt(settings.kek,item[1])
-                    if len(value)!=(32 if self.security_suite==2 else 16):raise ValueError('Invalid key length')
-                    staged[identifier]=bytearray(value)
-                for identifier,value in staged.items():setattr(self,{0:'guek',1:'gbek',2:'gak',3:'kek'}[identifier],value)
-                e._staged_keys=staged
-            except (ValueError,TypeError,IndexError):
-                e.error=ErrorCode.READ_WRITE_DENIED
-        elif e.index == 3:
-            e.rror = ErrorCode.HARDWARE_FAULT
-        elif e.index == 4:
-            e.rror = ErrorCode.HARDWARE_FAULT
-        elif e.index == 5:
-            e.rror = ErrorCode.HARDWARE_FAULT
-        elif e.index == 6:
-            e.rror = ErrorCode.HARDWARE_FAULT
-        elif e.index == 8:
-            e.error = ErrorCode.READ_WRITE_DENIED
+                    if not isinstance(item, (list, tuple)) or len(item) != 2:
+                        raise ValueError("Invalid key descriptor")
+                    identifier = int(item[0])
+                    if identifier not in (0, 1, 2, 3) or identifier in staged:
+                        raise ValueError("Invalid or duplicate key identifier")
+                    value = GXDLMSSecureClient.decrypt(settings.kek, item[1])
+                    if len(value) != (32 if self.security_suite == 2 else 16):
+                        raise ValueError("Invalid key length")
+                    staged[identifier] = bytearray(value)
+                for identifier, value in staged.items():
+                    setattr(
+                        self,
+                        {0: "guek", 1: "gbek", 2: "gak", 3: "kek"}[identifier],
+                        value,
+                    )
+                e._staged_keys = staged
+            except (ValueError, TypeError, IndexError):
+                e.error = ErrorCode.READ_WRITE_DENIED
+        elif e.index in (3, 4, 5, 6):
+            e.error = ErrorCode.HARDWARE_FAULT
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
     @classmethod
     @_canonical_api("applyKeys", "apply_keys", "class", {}, "method")
     def apply_keys(cls, settings, e):
-        # pylint: disable=import-outside-toplevel
-        """Execute the apply keys operation using the supplied protocol state."""
-        from ..secure.GXDLMSSecureClient import GXDLMSSecureClient
+        """Apply the staged keys only after a successful transfer."""
 
-        if e.error!=ErrorCode.OK:return
-        for identifier,value in getattr(e,'_staged_keys',{}).items():
-            if identifier==0:settings.cipher.block_cipher_key=value
-            elif identifier==1:settings.cipher.broadcast_block_cipher_key=value
-            elif identifier==2:settings.cipher.authentication_key=value
-            elif identifier==3:settings.kek=value
+        if e.error != ErrorCode.OK:
+            return
+        for identifier, value in getattr(e, "_staged_keys", {}).items():
+            if identifier == 0:
+                settings.cipher.block_cipher_key = value
+            elif identifier == 1:
+                settings.cipher.broadcast_block_cipher_key = value
+            elif identifier == 2:
+                settings.cipher.authentication_key = value
+            elif identifier == 3:
+                settings.kek = value
 
     applyKeys = _deprecated_method(apply_keys, "applyKeys", "apply_keys")
 

@@ -27,6 +27,8 @@
 
 """Public protocol APIs for GXDLMSTranslatorStructure; obsolete spellings remain compatible."""
 
+from xml.sax.saxutils import escape
+
 from ._api_migration import (
     _canonical_api,
     _deprecated_method,
@@ -36,7 +38,6 @@ from ._api_migration import (
 
 from .enums.TranslatorOutputType import TranslatorOutputType
 from .internal._GXCommon import _GXCommon
-from xml.sax.saxutils import escape
 
 
 # pylint: disable=too-many-arguments, too-many-instance-attributes

@@ -26,6 +26,8 @@
 # --------------------------------------------------------------------------
 """Public enumeration values used by COSEM object attributes."""
 
+import sys as _sys
+
 from .AccountCreditStatus import AccountCreditStatus
 from .AccountStatus import AccountStatus
 from .AddressConfigMode import AddressConfigMode
@@ -124,6 +126,5 @@ from .default_tariff_band import DefaultTariffBand
 from .weekly_activation import WeeklyActivation
 
 # Preserve the conventional public module spelling on case-sensitive systems.
-import sys as _sys
 
 _sys.modules[__name__ + ".Repeater"] = _sys.modules[__name__ + ".repeater"]

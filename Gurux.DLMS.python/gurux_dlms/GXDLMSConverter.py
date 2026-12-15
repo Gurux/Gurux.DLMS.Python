@@ -26,12 +26,11 @@
 # --------------------------------------------------------------------------
 """Convert COSEM class IDs, values, OBIS metadata and certificate identifiers."""
 
+from pkgutil import get_data
+
 from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
 
-
 from .internal._GXLocalizer import _GXLocalizer
-
-from pkgutil import get_data
 
 from .enums import Standard, ObjectType, DataType
 from .GXStandardObisCodeCollection import GXStandardObisCodeCollection
@@ -52,6 +51,7 @@ from .GXTime import GXTime
 from .GXByteBuffer import GXByteBuffer
 from .manufacturersettings.GXObisCode import GXObisCode
 from .objects.enums.CertificateType import CertificateType
+from .objects._cosem_registry import object_type_to_string, value_of_object_type
 
 
 ###Python 2 requires this
@@ -405,8 +405,6 @@ class GXDLMSConverter:
     )
     def object_type_to_string(cls, ot):
         """Return the XML type name for a numeric COSEM class identifier."""
-        from .objects._cosem_registry import object_type_to_string
-
         name = object_type_to_string(ot)
         if name is not None:
             return name
@@ -582,8 +580,6 @@ class GXDLMSConverter:
     @_canonical_api("valueOfObjectType", "value_of_object_type", "class", {}, "method")
     def value_of_object_type(cls, value):
         """Resolve an XML type name to its COSEM class identifier."""
-        from .objects._cosem_registry import value_of_object_type
-
         object_type = value_of_object_type(value)
         if object_type is not None:
             return ObjectType(object_type)

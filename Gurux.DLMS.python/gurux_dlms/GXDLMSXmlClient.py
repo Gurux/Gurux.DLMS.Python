@@ -26,6 +26,8 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSXmlClient; obsolete spellings remain compatible."""
 
+import xml.etree.ElementTree as ET
+
 from ._api_migration import (
     _api_slot,
     _api_value,
@@ -35,8 +37,6 @@ from ._api_migration import (
     _migrated_attribute,
 )
 
-
-import xml.etree.cElementTree as ET
 from .secure.GXDLMSSecureClient import GXDLMSSecureClient
 from .enums import InterfaceType, Command, DataType
 from .GXDLMS import GXDLMS

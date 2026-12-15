@@ -29,7 +29,6 @@
 from ..internal._GXLocalizer import _GXLocalizer
 
 from ._cosem_support import _convert, _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 
 
@@ -90,7 +89,7 @@ class GXDLMSIsoIec14908Status(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ISO_IEC14908_STATUS, ln, sn)
+        super().__init__(ObjectType.ISO_IEC14908_STATUS, ln, sn)
         self.version = 1
         self.transmission_errors = 0
         self.transmit_tx_failure = 0

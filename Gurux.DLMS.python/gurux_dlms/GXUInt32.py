@@ -31,13 +31,5 @@
 #  This code is licensed under the GNU General Public License v2.
 #  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 # ---------------------------------------------------------------------------
-import sys
-
-if sys.version_info < (3, 0):
-    # pylint: disable=undefined-variable
-    __base = long
-else:
-    __base = int
-
-class GXUInt32(__base):
+class GXUInt32(int):
     """UInt32 class."""

@@ -27,7 +27,6 @@
 """COSEM interface class 50: SFSKPhyMacSetUp."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -96,7 +95,7 @@ class GXDLMSSFSKPhyMacSetUp(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.SFSK_PHY_MAC_SETUP, ln, sn)
+        super().__init__(ObjectType.SFSK_PHY_MAC_SETUP, ln, sn)
         self.version = 0
         self.initiator_electrical_phase = 0
         self.delta_electrical_phase = 0

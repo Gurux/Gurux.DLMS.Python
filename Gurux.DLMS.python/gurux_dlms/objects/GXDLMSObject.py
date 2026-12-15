@@ -26,6 +26,8 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSObject; obsolete spellings remain compatible."""
 
+from abc import abstractmethod
+
 from .._api_migration import (
     _api_slot,
     _api_value,
@@ -34,8 +36,6 @@ from .._api_migration import (
     _migrated_attribute,
 )
 
-
-from abc import abstractmethod
 from ..internal._GXCommon import _GXCommon
 from ..manufacturersettings import GXAttributeCollection, GXDLMSAttributeSettings
 from ..enums.DataType import DataType
@@ -541,7 +541,6 @@ class GXDLMSObject(object):
     def get_method_names(self):
         # The object doesn't have any methods.
         """Return display labels in COSEM method-index order."""
-        pass
 
     getMethodNames = _deprecated_method(
         get_method_names, "getMethodNames", "get_method_names"

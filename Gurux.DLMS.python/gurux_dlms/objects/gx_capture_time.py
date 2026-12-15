@@ -47,4 +47,3 @@ class GXCaptureTime(_CosemStructure):
 
     attributeId = _alias("attribute_id", "attributeId")
     timeStamp = _alias("time_stamp", "timeStamp")
-

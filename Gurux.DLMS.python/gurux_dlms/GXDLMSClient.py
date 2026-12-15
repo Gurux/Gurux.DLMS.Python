@@ -2083,12 +2083,8 @@ class GXDLMSClient(object):
                 0xFF,
             )
             pos = 0
-            count = (_api_value(self.settings, "max_pdu_size", "maxPduSize") - 12) / 10
-            if len(list_) < count:
-                count = len(list_)
-            # pylint: disable=consider-using-min-builtin
-            if count > 10:
-                count = 10
+            capacity = (_api_value(self.settings, "max_pdu_size", "maxPduSize") - 12) // 10
+            count = min(len(list_), 10, max(1, capacity))
             _GXCommon.set_object_count(count, data)
             for k, v in list_:
                 _api_value(data, "set_uint16", "setUInt16")(
@@ -2180,8 +2176,7 @@ class GXDLMSClient(object):
                         == _api_value(c[1], "data_index", "dataIndex")
                     ):
                         found = True
-                        if pos < columnIndex:
-                            columnIndex = pos
+                        columnIndex = min(columnIndex, pos)
                         columnCount = pos - columnIndex + 1
                         break
                 if not found:
@@ -2457,16 +2452,15 @@ class GXDLMSClient(object):
     )
     def encrypt_landis_gyr_high_level_authentication(cls, password, seed):
         """Encrypt Landis+Gyr High level password."""
-        crypted = bytearray(len(seed))
-        crypted[0 : len(seed)] = seed
-        for pos in range(0, len(password) - 1):
-            if password[pos] != 0x30:
-                crypted[pos] += int(password[pos]) - 0x30
-                # Convert to upper case letter.
-                if crypted[pos] > "9" and crypted[pos] < "A":
-                    crypted[pos] += 7
-                if crypted[pos] > "F":
-                    crypted[pos] = int("0") + int(crypted[pos]) - int("G")
+        crypted = bytearray(seed)
+        for pos, digit in enumerate(password):
+            if digit != ord("0"):
+                value = (crypted[pos] + digit - ord("0")) & 0xFF
+                if ord("9") < value < ord("A"):
+                    value += 7
+                if value > ord("F"):
+                    value = ord("0") + value - ord("G")
+                crypted[pos] = value
         return crypted
 
     encryptLandisGyrHighLevelAuthentication = _deprecated_method(

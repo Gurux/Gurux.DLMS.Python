@@ -42,6 +42,7 @@ from ..enums import ObjectType, DataType
 from .enums import ImageTransferStatus
 from .GXDLMSImageActivateInfo import GXDLMSImageActivateInfo
 from ..internal._GXLocalizer import _GXLocalizer
+from ._image_storage import ImageStorage
 
 
 # pylint: disable=too-many-instance-attributes
@@ -60,6 +61,7 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
         """
         GXDLMSObject.__init__(self, ObjectType.IMAGE_TRANSFER, ln, sn)
         self.image_block_size = 200
+        self._storage = None
         self.image_transferred_blocks_status = ""
         self.image_first_not_transferred_block_number = 0
         self.image_transfer_enabled = True
@@ -142,14 +144,13 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
         get_method_count, "getMethodCount", "get_method_count"
     )
 
-    def configure_storage(self,directory,maximum,verify=None,activate=None):
+    def configure_storage(self, directory, maximum, verify=None, activate=None):
         """Use bounded staging storage; verification and activation require application hooks."""
-        from ._image_storage import ImageStorage
-        self._storage=ImageStorage(self,directory,maximum,verify,activate)
+        self._storage = ImageStorage(self, directory, maximum, verify, activate)
 
-    def invoke(self,settings,e):
-        if not hasattr(self,'_storage'):
-            e.error=ErrorCode.READ_WRITE_DENIED
+    def invoke(self, settings, e):
+        if self._storage is None:
+            e.error = ErrorCode.READ_WRITE_DENIED
             return None
         return self._storage.invoke(e)
 

@@ -30,7 +30,6 @@ from .._api_migration import _canonical_api
 
 
 from ._cosem_support import _CosemObject, _alias, _legacy
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from .gxdlms_attestation_certificate import GXDLMSAttestationCertificate
 
@@ -71,7 +70,7 @@ class GXDLMSAttestation(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ATTESTATION, ln, sn)
+        super().__init__(ObjectType.ATTESTATION, ln, sn)
         self.version = 0
         self.attestation_token = bytearray()
         self.certificates = []

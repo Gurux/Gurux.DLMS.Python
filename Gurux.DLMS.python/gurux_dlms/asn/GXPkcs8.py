@@ -26,6 +26,8 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXPkcs8; obsolete spellings remain compatible."""
 
+import os
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
@@ -33,7 +35,6 @@ from .._api_migration import (
     _deprecated_property,
 )
 
-import os
 from ..asn.enums.CertificateVersion import CertificateVersion
 from ..asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
 from ..ecdsa.enums.Ecc import Ecc
@@ -219,7 +220,7 @@ class GXPkcs8:
             data: PEM string."""
         START = "PRIVATE KEY-----\n"
         END = "-----END"
-        data = data.replace("\r\n", "\n")
+        data = data.replace("\r\n", "\n").replace("\r", "\n")
         start = data.find(START)
         if start == -1:
             raise ValueError("Invalid PEM file.")
@@ -315,16 +316,25 @@ class GXPkcs8:
                 "Invalid Certificate. This looks more like a private key, not PKCS 8."
             )
 
-        tmp = seq[1]
-        self.__algorithm = X9ObjectIdentifierConverter.from_string(str(tmp[0]))
-        self.__privateKey = GXPrivateKey.from_raw_bytes(seq[2][1])
-        if self.__privateKey is None:
-            raise Exception("Invalid private key.")
+        scheme = GXAsn1Converter._ec_scheme(seq[1])
+        self.__algorithm = X9ObjectIdentifier.ID_EC_PUBLIC_KEY
+        inner = seq[2]
+        if (
+            not isinstance(inner, GXAsn1Sequence)
+            or len(inner) < 2
+            or inner[0] != 1
+            or not isinstance(inner[1], (bytes, bytearray))
+        ):
+            raise GXDLMSCertificateException("Invalid EC private key.")
+        self.__privateKey = GXPrivateKey.from_raw_bytes(inner[1])
+        if self.__privateKey.scheme != scheme:
+            raise GXDLMSCertificateException("Private key does not match the named curve.")
 
-        # Public key optional
-        tmp2 = seq[2]
-        if len(tmp2) > 2:
-            self.__publicKey = GXPublicKey.from_raw_bytes(tmp2[2][0].value)
+        # The optional [1] public point may follow a [0] curve identifier.
+        if len(inner) > 2 and isinstance(inner[-1], GXAsn1Context) and inner[-1].index == 1:
+            self.__publicKey = GXPublicKey.from_raw_bytes(inner[-1][0].value)
+            if self.__publicKey.scheme != scheme:
+                raise GXDLMSCertificateException("Public key does not match the named curve.")
             GXEcdsa.validate(self.__publicKey)
         else:
             self.__publicKey = _api_value(

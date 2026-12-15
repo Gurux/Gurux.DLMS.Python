@@ -27,7 +27,6 @@
 """COSEM interface class 53: SFSKMacCounters."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -145,7 +144,7 @@ class GXDLMSSFSKMacCounters(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.SFSK_MAC_COUNTERS, ln, sn)
+        super().__init__(ObjectType.SFSK_MAC_COUNTERS, ln, sn)
         self.version = 0
         self.synchronization_register = []
         self.physical_layer_desynchronization = 0

@@ -28,7 +28,7 @@
 
 from ..internal._GXLocalizer import _GXLocalizer
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure, _alias, _native, _structure, _convert
 from ..enums import DataType
 from .gx_band_descriptor import GXBandDescriptor
 
@@ -50,7 +50,7 @@ class GXTariffPlan(_CosemStructure):
         self.default_tariff_band = 0
         self.winter_season = GXBandDescriptor()
         self.summer_season = GXBandDescriptor()
-        self.weekly_activation = ""
+        self.weekly_activation = "0" * 16
         self.special_days = []
 
     defaultTariffBand = _alias("default_tariff_band", "defaultTariffBand")
@@ -61,8 +61,6 @@ class GXTariffPlan(_CosemStructure):
 
     def to_value(self, version=1):
         """Return the default band, seasonal array, weekly bits and special days."""
-        from ._cosem_support import _native, _structure
-
         return _structure(
             [
                 _native(DataType.UINT8, self.default_tariff_band),
@@ -78,8 +76,6 @@ class GXTariffPlan(_CosemStructure):
     @classmethod
     def from_value(cls, value, settings=None):
         """Decode a tariff plan and require exactly two seasonal descriptors."""
-        from ._cosem_support import _convert
-
         fields = _convert(
             (
                 "structure",

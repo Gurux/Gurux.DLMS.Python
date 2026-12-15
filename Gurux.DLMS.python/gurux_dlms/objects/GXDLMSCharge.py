@@ -474,7 +474,6 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
     )
     def load_unit_charge_active(cls, reader, name, charge):
         """Execute the load unit charge active operation using the supplied protocol state."""
-        pass
 
     loadUnitChargeActive = _deprecated_method(
         load_unit_charge_active, "loadUnitChargeActive", "load_unit_charge_active"
@@ -531,7 +530,6 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
     )
     def save_unit_charge_active(cls, writer, name, charge):
         """Execute the save unit charge active operation using the supplied protocol state."""
-        pass
 
     saveUnitChargeActive = _deprecated_method(
         save_unit_charge_active, "saveUnitChargeActive", "save_unit_charge_active"

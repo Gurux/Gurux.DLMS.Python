@@ -27,7 +27,6 @@
 """COSEM interface class 160: G3PlcHybridRfMacLayerCounters."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 
 
@@ -73,9 +72,7 @@ class GXDLMSG3PlcHybridRfMacLayerCounters(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(
-            self, ObjectType.G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS, ln, sn
-        )
+        super().__init__(ObjectType.G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS, ln, sn)
         self.version = 0
         self.mac_retry_count_rf = 0
         self.mac_multiple_retry_count_rf = 0
@@ -118,4 +115,3 @@ class GXDLMSG3PlcHybridRfMacLayerCounters(_CosemObject):
         else:
             for name, _, _ in self._ATTRIBUTES:
                 setattr(self, name, 0)
-        return None

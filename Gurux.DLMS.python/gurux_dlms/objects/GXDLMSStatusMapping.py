@@ -60,7 +60,6 @@ class GXDLMSStatusMapping(GXDLMSObject, IGXDLMSBase):
 
     def invoke(self, settings, e):
         e.error = ErrorCode.READ_WRITE_DENIED
-        return None
 
     @_canonical_api(
         "getAttributeIndexToRead",
@@ -241,7 +240,6 @@ class GXDLMSStatusMapping(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("postLoad", "post_load", "instance", {}, "method")
     def post_load(self, reader):
         """Resolve object references after loading a COSEM collection from XML."""
-        pass
 
     postLoad = _deprecated_method(post_load, "postLoad", "post_load")
 

@@ -26,9 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for X509CertificateTypeConverter; obsolete spellings remain compatible."""
 
-from .._api_migration import _canonical_api, _deprecated_method
-
 from gurux_dlms.asn.enums.X509CertificateType import X509CertificateType
+
+from .._api_migration import _canonical_api, _deprecated_method
 
 
 class X509CertificateTypeConverter:

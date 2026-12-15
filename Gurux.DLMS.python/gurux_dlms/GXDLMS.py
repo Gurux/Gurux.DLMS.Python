@@ -1673,26 +1673,36 @@ class GXDLMS:
             return GXDLMS.get_hdlc_data(server, settings, reply, data, notify)
         # Validate CRCs and the one-byte client address before changing link state.
         if data.xml is None:
+
             def discard():
-                reply.position=eopPos+1
-                return GXDLMS.get_hdlc_data(server,settings,reply,data,notify)
-            if _GXFCS16.count_fcs16(reply,packetStartID+1,frameLen-2)!=reply.get_uint16(packetStartID+frameLen-1):return discard()
-            control_index=packetStartID+3
-            lengths=[]
+                reply.position = eopPos + 1
+                return GXDLMS.get_hdlc_data(server, settings, reply, data, notify)
+
+            if _GXFCS16.count_fcs16(
+                reply, packetStartID + 1, frameLen - 2
+            ) != reply.get_uint16(packetStartID + frameLen - 1):
+                return discard()
+            control_index = packetStartID + 3
+            lengths = []
             for _ in range(2):
-                begin=control_index
-                while control_index<eopPos and not reply.get_uint8(control_index)&1:control_index+=1
-                control_index+=1
-                lengths.append(control_index-begin)
-            if any(length>4 for length in lengths) or control_index>=eopPos-2:return discard()
-            if server and lengths[1]!=1:return discard()
-            has_information=control_index+3<eopPos-2
-            if has_information and _GXFCS16.count_fcs16(reply,packetStartID+1,control_index-packetStartID)!=reply.get_uint16(control_index+1):return discard()
+                begin = control_index
+                while control_index < eopPos and not reply.get_uint8(control_index) & 1:
+                    control_index += 1
+                control_index += 1
+                lengths.append(control_index - begin)
+            if any(length > 4 for length in lengths) or control_index >= eopPos - 2:
+                return discard()
+            if server and lengths[1] != 1:
+                return discard()
+            has_information = control_index + 3 < eopPos - 2
+            if has_information and _GXFCS16.count_fcs16(
+                reply, packetStartID + 1, control_index - packetStartID
+            ) != reply.get_uint16(control_index + 1):
+                return discard()
         addresses = [0, 0]
         try:
-            # pylint: disable=broad-except
             ret = GXDLMS.check_hdlc_address(server, settings, reply, eopPos, addresses)
-        except Exception:
+        except (ValueError, GXDLMSInsufficientDataException):
             ret = False
         if not ret:
             # If not notify.
@@ -1849,7 +1859,7 @@ class GXDLMS:
                         target
                     )
                 else:
-                    raise Exception(
+                    raise ValueError(
                         "Server addresses do not match. It is "
                         + str(target)
                         + ". It should be "
@@ -1870,7 +1880,7 @@ class GXDLMS:
                         source
                     )
                 else:
-                    raise Exception(
+                    raise ValueError(
                         "Client addresses do not match. It is "
                         + str(source)
                         + ". It should be "
@@ -4647,4 +4657,3 @@ class GXDLMS:
     appendHdlcParameter = _deprecated_method(
         append_hdlc_parameter, "appendHdlcParameter", "append_hdlc_parameter"
     )
-

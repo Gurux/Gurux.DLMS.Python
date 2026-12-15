@@ -27,7 +27,6 @@
 """COSEM interface class 77: MBusDiagnostic."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from .gx_broadcast_frame_counter import GXBroadcastFrameCounter
 from .gx_capture_time import GXCaptureTime
@@ -75,7 +74,7 @@ class GXDLMSMBusDiagnostic(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.MBUS_DIAGNOSTIC, ln, sn)
+        super().__init__(ObjectType.MBUS_DIAGNOSTIC, ln, sn)
         self.version = 0
         self.received_signal_strength = 0
         self.channel_id = 0

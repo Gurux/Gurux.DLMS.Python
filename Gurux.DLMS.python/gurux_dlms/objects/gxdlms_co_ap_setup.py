@@ -27,7 +27,6 @@
 """COSEM interface class 152: CoAPSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -81,7 +80,7 @@ class GXDLMSCoAPSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.COAP_SETUP, ln, sn)
+        super().__init__(ObjectType.COAP_SETUP, ln, sn)
         self.version = 0
         self.udp_reference = None
         self.ack_timeout = 0

@@ -83,8 +83,12 @@ class GXDLMSLNCommandHandler:
             xml is None
             and not _api_value(settings, "accept_connection", "acceptConnection")()
         ):
-            reply_data.set(bytearray([0xD8,1,2]))
-            if settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E):GXDLMS.add_llc_bytes(settings,reply_data)
+            reply_data.set(bytearray([0xD8, 1, 2]))
+            if settings.interface_type in (
+                InterfaceType.HDLC,
+                InterfaceType.HDLC_WITH_MODE_E,
+            ):
+                GXDLMS.add_llc_bytes(settings, reply_data)
             return
         #  Get type.
         type_ = int(_api_value(data, "get_uint8", "getUInt8")())
@@ -113,8 +117,12 @@ class GXDLMSLNCommandHandler:
             #  Get request with a list.
             cls.get_request_with_list(settings, invokeID, server, data, reply_data, xml)
         else:
-            reply_data.set(bytearray([0xD8,1,2]))
-            if settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E):GXDLMS.add_llc_bytes(settings,reply_data)
+            reply_data.set(bytearray([0xD8, 1, 2]))
+            if settings.interface_type in (
+                InterfaceType.HDLC,
+                InterfaceType.HDLC_WITH_MODE_E,
+            ):
+                GXDLMS.add_llc_bytes(settings, reply_data)
         if xml:
             _api_value(xml, "append_end_tag", "appendEndTag")(
                 Command.GET_REQUEST, type_
@@ -145,8 +153,12 @@ class GXDLMSLNCommandHandler:
             xml is None
             and not _api_value(settings, "accept_connection", "acceptConnection")()
         ):
-            reply_data.set(bytearray([0xD8,1,2]))
-            if settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E):GXDLMS.add_llc_bytes(settings,reply_data)
+            reply_data.set(bytearray([0xD8, 1, 2]))
+            if settings.interface_type in (
+                InterfaceType.HDLC,
+                InterfaceType.HDLC_WITH_MODE_E,
+            ):
+                GXDLMS.add_llc_bytes(settings, reply_data)
             return
         #  Get type.
         type_ = int(_api_value(data, "get_uint8", "getUInt8")())
@@ -413,7 +425,7 @@ class GXDLMSLNCommandHandler:
             reply_data,
         )
         if settings.count != settings.index or len(bb) != bb.position:
-            server.transaction = (GXDLMSLongTransaction([e], Command.GET_REQUEST, bb))
+            server.transaction = GXDLMSLongTransaction([e], Command.GET_REQUEST, bb)
 
     getRequestNormal = _deprecated_method(
         get_request_normal, "getRequestNormal", "get_request_normal"
@@ -517,7 +529,7 @@ class GXDLMSLNCommandHandler:
             if moreData or len(bb) - bb.position != 0:
                 server.transaction.data = GXByteBuffer(bb.array()[bb.position:])
             else:
-                server.transaction = (None)
+                server.transaction = None
                 _api_value(settings, "reset_block_index", "resetBlockIndex")()
 
     getRequestNextDataBlock = _deprecated_method(
@@ -747,7 +759,7 @@ class GXDLMSLNCommandHandler:
         #  If target is unknown.
         if obj is None:
             #  Device reports a undefined object.
-            p.status = (ErrorCode.UNDEFINED_OBJECT)
+            p.status = ErrorCode.UNDEFINED_OBJECT
         else:
             e = ValueEventArgs(server, obj, index, 0, None)
             _api_slot(e, "invoke_id", "invokeId").value = _api_value(
@@ -759,7 +771,7 @@ class GXDLMSLNCommandHandler:
             #  If write is denied.
             if am not in (AccessMode.WRITE, AccessMode.READ_WRITE):
                 #  Read Write denied.
-                p.status = (ErrorCode.READ_WRITE_DENIED)
+                p.status = ErrorCode.READ_WRITE_DENIED
             else:
                 try:
                     if isinstance(value, bytearray):
@@ -784,7 +796,7 @@ class GXDLMSLNCommandHandler:
                         e, "invoke_id", "invokeId"
                     )
                 except Exception:
-                    p.status = (ErrorCode.HARDWARE_FAULT)
+                    p.status = ErrorCode.HARDWARE_FAULT
 
     handleSetRequestNormal = _deprecated_method(
         handle_set_request_normal, "handleSetRequestNormal", "handle_set_request_normal"
@@ -872,9 +884,9 @@ class GXDLMSLNCommandHandler:
                         server.transaction.targets
                     )
                 except Exception:
-                    p.status = (ErrorCode.HARDWARE_FAULT)
+                    p.status = ErrorCode.HARDWARE_FAULT
                 finally:
-                    server.transaction = (None)
+                    server.transaction = None
                 _api_value(settings, "reset_block_index", "resetBlockIndex")()
         _api_slot(p, "multiple_blocks", "multipleBlocks").value = True
 
@@ -1104,7 +1116,11 @@ class GXDLMSLNCommandHandler:
                     Service.UNSUPPORTED,
                 )
             )
-            if settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E):GXDLMS.add_llc_bytes(settings,reply_data)
+            if settings.interface_type in (
+                InterfaceType.HDLC,
+                InterfaceType.HDLC_WITH_MODE_E,
+            ):
+                GXDLMS.add_llc_bytes(settings, reply_data)
             return
         if obj is None:
             obj = _api_value(server, "on_find_object", "onFindObject")(
@@ -1382,5 +1398,3 @@ class GXDLMSLNCommandHandler:
         "handleEventNotification",
         "handle_event_notification",
     )
-
-

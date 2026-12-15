@@ -27,7 +27,6 @@
 """COSEM interface class 101: ZigBeeSasStartup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -79,7 +78,7 @@ class GXDLMSZigBeeSasStartup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ZIG_BEE_SAS_STARTUP, ln, sn)
+        super().__init__(ObjectType.ZIG_BEE_SAS_STARTUP, ln, sn)
         self.version = 0
         self.short_address = 65535
         self.extended_pan_id = bytearray(8)

@@ -26,15 +26,15 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXx509Certificate; obsolete spellings remain compatible."""
 
+import base64
+import os
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
 )
-
-import base64
-import os
 
 from .enums.CertificateVersion import CertificateVersion
 from .enums.ExtendedKeyUsage import ExtendedKeyUsage
@@ -627,6 +627,61 @@ class GXx509Certificate:
         from_hex_string, "fromHexString", "from_hex_string"
     )
 
+    @staticmethod
+    def _pem_data(data):
+        """Return the optional description prefix and the certificate DER."""
+        from ssl import PEM_cert_to_DER_cert
+
+        data = data.replace("\r\n", "\n").replace("\r", "\n")
+        prefix, begin, rest = data.partition("-----BEGIN CERTIFICATE-----")
+        body, end, _ = rest.partition("-----END CERTIFICATE-----")
+        if not begin or not end:
+            raise ValueError("Invalid PEM file.")
+        raw = PEM_cert_to_DER_cert(begin + body + end)
+        return prefix, raw
+
+    @classmethod
+    def load_public_key(cls, path):
+        """Extract a pre-trusted meter key without requiring DLMS certificate extensions.
+
+        This does not establish trust or validate the certificate chain. Use load()
+        for the full DLMS certificate profile checks.
+        """
+        from .GXAsn1Converter import GXAsn1Converter
+        from ..ecdsa.GXPublicKey import GXPublicKey
+
+        with open(path, "r", encoding="utf-8") as file:
+            _, raw = cls._pem_data(file.read())
+        cert = GXAsn1Converter.from_byte_array(bytearray(raw))
+        if not isinstance(cert, GXAsn1Sequence) or len(cert) != 3:
+            raise GXDLMSCertificateException("Invalid X.509 certificate.")
+        if (
+            not isinstance(cert[0], GXAsn1Sequence)
+            or not isinstance(cert[1], GXAsn1Sequence)
+            or not isinstance(cert[2], GXBitString)
+        ):
+            raise GXDLMSCertificateException("Invalid X.509 certificate.")
+        tbs = cert[0]
+        # The explicit version field is absent from version 1 certificates.
+        offset = 1 if tbs and isinstance(tbs[0], GXAsn1Context) else 0
+        if len(tbs) <= 5 + offset:
+            raise GXDLMSCertificateException("Missing certificate public key.")
+        info = tbs[5 + offset]
+        if (
+            not isinstance(info, GXAsn1Sequence)
+            or len(info) != 2
+            or not isinstance(info[1], GXBitString)
+            or info[1].pad_bits
+            or len(info[1].value) not in (65, 97)
+        ):
+            raise GXDLMSCertificateException("Invalid certificate public key.")
+        scheme = GXAsn1Converter._ec_scheme(info[0])
+        key = GXPublicKey.from_raw_bytes(info[1].value)
+        if key.scheme != scheme:
+            raise GXDLMSCertificateException("Public key does not match the named curve.")
+        GXEcdsa.validate(key)
+        return key
+
     @classmethod
     @_canonical_api("fromPem", "from_pem", "class", {}, "method")
     def from_pem(cls, data):
@@ -637,14 +692,7 @@ class GXx509Certificate:
 
         Returns:
             x509 certificate"""
-        from ssl import PEM_cert_to_DER_cert
-
-        data = data.replace("\r\n", "\n").replace("\r", "\n")
-        prefix, begin, rest = data.partition("-----BEGIN CERTIFICATE-----")
-        body, end, _ = rest.partition("-----END CERTIFICATE-----")
-        if not begin or not end:
-            raise ValueError("Invalid PEM file.")
-        raw = PEM_cert_to_DER_cert(begin + body + end)
+        prefix, raw = cls._pem_data(data)
         cert = cls(bytearray(raw))
         for line in prefix.splitlines():
             if line.startswith("#Description"):
@@ -952,7 +1000,7 @@ class GXx509Certificate:
         )
 
         keyUsage = _GXCommon.swap_bits(self.__keyUsage)
-        min_bit = min([bit for bit in KeyUsage if (bit & keyUsage)])
+        min_bit = min(bit for bit in KeyUsage if bit & keyUsage)
         ignore = min_bit.bit_length() - 1 if min_bit else 0
 
         bs = GXBitString(bytes((keyUsage,)), ignore % 8)

@@ -28,7 +28,7 @@
 
 from ..internal._GXLocalizer import _GXLocalizer
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure, _alias, _convert
 from ..enums import DataType
 
 
@@ -57,8 +57,6 @@ class GXDLMSRegisterTableDefinition(_CosemStructure):
 
     def validate(self) -> None:
         """Require a positive class ID, group E wildcard and nonnegative index."""
-        from ._cosem_support import _convert
-
         logical_name = _convert("logical_name", self.logical_name)
         if (
             logical_name.split(".")[4] != "255"
@@ -74,6 +72,6 @@ class GXDLMSRegisterTableDefinition(_CosemStructure):
     @classmethod
     def from_value(cls, value, settings=None):
         """Decode and validate a four-field cell definition."""
-        record = super(GXDLMSRegisterTableDefinition, cls).from_value(value, settings)
-        record.validate()
+        record = super().from_value(value, settings)
+        cls.validate(record)
         return record

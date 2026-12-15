@@ -28,17 +28,16 @@
 
 from __future__ import print_function
 
-from .._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
-
-
-import xml.etree.cElementTree as ET
+import xml.etree.ElementTree as ET
 import datetime
 import sys
 import urllib.request
 from os import listdir
 from os.path import isfile, join
 import os.path
-from tempfile import NamedTemporaryFile
+
+from .._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+
 from .GXManufacturer import GXManufacturer
 from .GXObisCode import GXObisCode
 from .GXAuthentication import GXAuthentication
@@ -117,10 +116,9 @@ class GXManufacturerCollection(list):
                         it.attrib["Modified"], "%d-%m-%Y"
                     )
 
-            path = NamedTemporaryFile()
-            path.close()
-            urllib.request.urlretrieve("https://www.gurux.fi/obis/files.xml", path.name)
-            for it in ET.parse(path.name).iter():
+            with urllib.request.urlopen("https://www.gurux.fi/obis/files.xml") as response:
+                remote = ET.parse(response)
+            for it in remote.iter():
                 if it.tag == "File":
                     tmp = datetime.datetime.strptime(it.attrib["Modified"], "%d-%m-%Y")
                     if not it.text in available or available[it.text] != tmp:

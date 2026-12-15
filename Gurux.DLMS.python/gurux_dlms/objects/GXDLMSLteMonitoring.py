@@ -60,16 +60,9 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
     __qualityOfService = None
     "Quality of service of the LTE network."
 
-    def __invoke(self, settings, e):
-        """
-        Invokes method.
-
-            Parameters:
-                settings: DLMS settings.
-                e: Invoke parameters.
-        """
+    def invoke(self, settings, e):
+        """LTE monitoring has no invokable methods."""
         e.error = ErrorCode.READ_WRITE_DENIED
-        return None
 
     @_canonical_api(
         "getAttributeIndexToRead",
@@ -256,44 +249,43 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             if self.version == 0:
                 e.error = ErrorCode.READ_WRITE_DENIED
                 return None
-            else:
-                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _GXCommon.set_object_count(4, buff)
-                _GXCommon.set_data(
-                    settings,
-                    buff,
-                    DataType.INT8,
-                    _api_value(
-                        self.__qualityOfService, "signal_quality", "signalQuality"
-                    ),
-                )
-                _GXCommon.set_data(
-                    settings,
-                    buff,
-                    DataType.INT8,
-                    _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
-                )
-                _GXCommon.set_data(
-                    settings,
-                    buff,
-                    DataType.INT8,
-                    _api_value(
-                        self.__qualityOfService,
-                        "signal_to_noise_ratio",
-                        "signalToNoiseRatio",
-                    ),
-                )
-                _GXCommon.set_data(
-                    settings,
-                    buff,
-                    DataType.ENUM,
-                    _api_value(
-                        self.__qualityOfService,
-                        "coverage_enhancement",
-                        "coverageEnhancement",
-                    ),
-                )
-                ret = buff.array()
+            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            _GXCommon.set_object_count(4, buff)
+            _GXCommon.set_data(
+                settings,
+                buff,
+                DataType.INT8,
+                _api_value(
+                    self.__qualityOfService, "signal_quality", "signalQuality"
+                ),
+            )
+            _GXCommon.set_data(
+                settings,
+                buff,
+                DataType.INT8,
+                _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
+            )
+            _GXCommon.set_data(
+                settings,
+                buff,
+                DataType.INT8,
+                _api_value(
+                    self.__qualityOfService,
+                    "signal_to_noise_ratio",
+                    "signalToNoiseRatio",
+                ),
+            )
+            _GXCommon.set_data(
+                settings,
+                buff,
+                DataType.ENUM,
+                _api_value(
+                    self.__qualityOfService,
+                    "coverage_enhancement",
+                    "coverageEnhancement",
+                ),
+            )
+            ret = buff.array()
         else:
             ret = None
             e.error = ErrorCode.READ_WRITE_DENIED
@@ -415,10 +407,9 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             Device data type of the object."""
         if index == 1:
             return DataType.OCTET_STRING
-        elif index in (2, 3):
+        if index in (2, 3):
             return DataType.STRUCTURE
-        else:
-            raise ValueError("GetDataType failed. Invalid attribute index.")
+        raise ValueError("GetDataType failed. Invalid attribute index.")
 
     getDataType = _deprecated_method(get_data_type, "getDataType", "get_data_type")
 

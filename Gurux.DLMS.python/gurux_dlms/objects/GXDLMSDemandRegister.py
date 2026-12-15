@@ -26,6 +26,9 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSDemandRegister; obsolete spellings remain compatible."""
 
+import math
+import datetime
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
@@ -33,8 +36,6 @@ from .._api_migration import (
     _migrated_attribute,
 )
 
-import math
-import datetime
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode

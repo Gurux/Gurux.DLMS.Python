@@ -30,7 +30,6 @@ from .._api_migration import _api_value, _canonical_api
 
 
 from ._cosem_support import _CosemObject, _alias, _legacy
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from .gxdlms_zig_bee_active_device import GXDLMSZigBeeActiveDevice
 from ._cosem_support import _convert, _encode
@@ -80,7 +79,7 @@ class GXDLMSZigBeeNetworkControl(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.ZIG_BEE_NETWORK_CONTROL, ln, sn)
+        super().__init__(ObjectType.ZIG_BEE_NETWORK_CONTROL, ln, sn)
         self.version = 0
         self.enable_disable_joining = False
         self.join_timeout = 60

@@ -30,7 +30,6 @@ from .._api_migration import _canonical_api
 
 
 from ._cosem_support import _CosemObject, _alias, _legacy
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 from .gx_wi_sun_channel_exclusions import GXWiSunChannelExclusions
 from .gx_wi_sun_channel_plan import GXWiSunChannelPlan
@@ -104,7 +103,7 @@ class GXDLMSWiSunSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.WI_SUN_SETUP, ln, sn)
+        super().__init__(ObjectType.WI_SUN_SETUP, ln, sn)
         self.version = 0
         self.network_name = bytearray()
         self.routing_method = 1

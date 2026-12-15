@@ -28,7 +28,7 @@
 
 from ..internal._GXLocalizer import _GXLocalizer
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure, _alias, _structure
 from ..enums import DataType
 
 
@@ -59,8 +59,6 @@ class GXLoRaWanModemVersions(_CosemStructure):
 
     def to_value(self, version=1):
         """Return the four version CHOICEs; each must be visible text or octets."""
-        from ._cosem_support import _structure
-
         values = [
             self.hardware_version,
             self.software_version,

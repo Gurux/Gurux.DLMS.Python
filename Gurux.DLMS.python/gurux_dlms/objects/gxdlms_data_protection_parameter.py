@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """Typed fields for the GXDLMSDataProtectionParameter COSEM structure."""
 
-from ._cosem_support import _CosemStructure, _alias
+from ._cosem_support import _CosemStructure, _alias, _native, _structure, _convert
 from ..enums import DataType
 from .gxdlms_data_protection_key import GXDLMSDataProtectionKey
 
@@ -62,8 +62,6 @@ class GXDLMSDataProtectionParameter(_CosemStructure):
 
     def to_value(self, version=1):
         """Return the protection type and the five-field options structure."""
-        from ._cosem_support import _native, _structure
-
         return _structure(
             [
                 _native(DataType.ENUM, self.protection_type),
@@ -82,8 +80,6 @@ class GXDLMSDataProtectionParameter(_CosemStructure):
     @classmethod
     def from_value(cls, value, settings=None):
         """Validate and decode the two-level parameter structure atomically."""
-        from ._cosem_support import _convert
-
         protection_type, options = _convert(
             (
                 "structure",

@@ -27,7 +27,6 @@
 """COSEM interface class 140: HsplcMacSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 
 
@@ -73,7 +72,7 @@ class GXDLMSHsplcMacSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.HSPLC_MAC_SETUP, ln, sn)
+        super().__init__(ObjectType.HSPLC_MAC_SETUP, ln, sn)
         self.version = 0
         self.group_id = 0
         self.secondary_group_id = 0

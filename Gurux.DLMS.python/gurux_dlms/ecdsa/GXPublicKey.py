@@ -26,6 +26,16 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXPublicKey; obsolete spellings remain compatible."""
 
+from gurux_dlms.ecdsa.enums.Ecc import Ecc
+from gurux_dlms.GXByteBuffer import GXByteBuffer
+from gurux_dlms.internal._GXCommon import _GXCommon
+from gurux_dlms.asn.GXAsn1Converter import GXAsn1Converter
+from gurux_dlms.asn.X9ObjectIdentifierConverter import X9ObjectIdentifierConverter
+from gurux_dlms.asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
+from gurux_dlms.asn.GXAsn1Sequence import GXAsn1Sequence
+from gurux_dlms.asn.GXAsn1ObjectIdentifier import GXAsn1ObjectIdentifier
+from gurux_dlms.GXBitString import GXBitString
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
@@ -33,18 +43,7 @@ from .._api_migration import (
     _deprecated_property,
 )
 
-from gurux_dlms.ecdsa.enums.Ecc import Ecc
-from gurux_dlms.GXByteBuffer import GXByteBuffer
-from gurux_dlms.internal._GXCommon import _GXCommon
-
-from gurux_dlms.asn.GXAsn1Converter import GXAsn1Converter
-from gurux_dlms.asn.X9ObjectIdentifierConverter import X9ObjectIdentifierConverter
-from gurux_dlms.asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
-from gurux_dlms.asn.GXAsn1Sequence import GXAsn1Sequence
-from gurux_dlms.asn.GXAsn1ObjectIdentifier import GXAsn1ObjectIdentifier
-
 # from gurux_dlms.GXDLMSTranslator import GXDLMSTranslator
-from gurux_dlms.GXBitString import GXBitString
 
 
 class GXPublicKey:

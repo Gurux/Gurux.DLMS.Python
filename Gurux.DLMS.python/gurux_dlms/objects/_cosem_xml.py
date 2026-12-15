@@ -39,7 +39,6 @@ from ._cosem_support import (
     _native,
     _data_type,
     _encode,
-    _decode,
     _read_xml_value,
     _write_xml_value,
     _as_record,
@@ -88,12 +87,7 @@ def _descriptor(instance, path):
     target = instance
     result = DataType.NONE
     for name in names:
-        definitions = (
-            target._FIELDS
-            if isinstance(target, _CosemStructure)
-            else target._ATTRIBUTES
-        )
-        for field, _, candidate in definitions:
+        for field, _, candidate in target.field_definitions():
             if field == name:
                 result = candidate
                 break
@@ -111,12 +105,7 @@ def _model_layout(model, version):
     """Return named XML fields, omitting version-one-only RF record extensions."""
     if type(model).__name__ in _MODEL_LAYOUTS:
         return _MODEL_LAYOUTS[type(model).__name__]
-    fields = model._FIELDS
-    if version == 0 and type(model).__name__ in (
-        "GXDLMSHybridRoutingTable",
-        "GXDLMSHybridRfPosEntry",
-    ):
-        fields = fields[:7]
+    fields = model.field_definitions(version)
     return tuple(
         (
             (
@@ -130,7 +119,33 @@ def _model_layout(model, version):
     )
 
 
-def _write_named(writer, tag, descriptor, value, version, item_tag="Item"):
+def _write_capture_objects(writer, tag, descriptor, value):
+    """Write capture sources with their optional access restrictions."""
+    _api_value(writer, "write_start_element", "writeStartElement")(tag)
+    for target, capture in value:
+        _api_value(writer, "write_start_element", "writeStartElement")("Item")
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "ObjectType", _api_value(target, "object_type", "objectType")
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "LN", _api_value(target, "logical_name", "logicalName")
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Attribute" if descriptor == "capture_objects" else "AI",
+            _api_value(capture, "attribute_index", "attributeIndex"),
+        )
+        _api_value(writer, "write_element_string", "writeElementString")(
+            "Data" if descriptor == "capture_objects" else "DI",
+            _api_value(capture, "data_index", "dataIndex"),
+        )
+        if descriptor == "protected_objects":
+            restriction = _native("protected_objects", [(target, capture)])[0][4]
+            _write_xml_value(writer, "Restriction", restriction)
+        _api_value(writer, "write_end_element", "writeEndElement")()
+    _api_value(writer, "write_end_element", "writeEndElement")()
+
+
+def _write_named(writer, tag, descriptor, value, version, *, item_tag="Item"):
     """Write a reference-style named subtree, preserving typed time metadata."""
     if isinstance(descriptor, type) and issubclass(descriptor, _CosemStructure):
         value = _as_record(descriptor, value)
@@ -160,28 +175,7 @@ def _write_named(writer, tag, descriptor, value, version, item_tag="Item"):
                 _write_named(writer, name, field, item, version)
         _api_value(writer, "write_end_element", "writeEndElement")()
     elif descriptor in ("capture_objects", "protected_objects"):
-        _api_value(writer, "write_start_element", "writeStartElement")(tag)
-        for target, capture in value:
-            _api_value(writer, "write_start_element", "writeStartElement")("Item")
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "ObjectType", _api_value(target, "object_type", "objectType")
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "LN", _api_value(target, "logical_name", "logicalName")
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Attribute" if descriptor == "capture_objects" else "AI",
-                _api_value(capture, "attribute_index", "attributeIndex"),
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Data" if descriptor == "capture_objects" else "DI",
-                _api_value(capture, "data_index", "dataIndex"),
-            )
-            if descriptor == "protected_objects":
-                restriction = _native("protected_objects", [(target, capture)])[0][4]
-                _write_xml_value(writer, "Restriction", restriction)
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+        _write_capture_objects(writer, tag, descriptor, value)
     elif descriptor in ("logical_name", "reference", "text"):
         _api_value(writer, "write_element_string", "writeElementString")(
             tag,
@@ -210,7 +204,7 @@ def _write_named(writer, tag, descriptor, value, version, item_tag="Item"):
         _api_value(writer, "write_element_string", "writeElementString")(tag, value)
 
 
-def _read_named(node, descriptor, version, default=None):
+def _read_named(node, descriptor, version):
     """Read a named XML subtree into validated native protocol fields."""
     if node.get("Type") is not None:
         value = _read_xml_value(node)
@@ -267,29 +261,18 @@ def _read_named(node, descriptor, version, default=None):
     return _convert(descriptor, text)
 
 
-def save_object(instance, writer):
+def save_object(instance, writer, xml_fields):
     """Save fields in the .NET reference's element order and layouts."""
-    for tag, path, mode, override in instance._XML_FIELDS:
-        # Version-dependent attributes are absent from older class versions.
-        if path.split(".")[0] not in (
-            "waveform_data_type",
-            "default_raw_value",
-            "_scaler",
-            "reset_defaults",
-        ):
-            roots = [
-                field
-                for field, _, _ in instance._ATTRIBUTES[
-                    : instance.get_attribute_count() - 1
-                ]
-            ]
-            if not any(
-                root == path.split(".")[0]
-                or isinstance(root, tuple)
-                and path.split(".")[0] in root
-                for root in roots
-            ):
-                continue
+    # Include the XML-only fields as well as this version's protocol attributes.
+    roots = {"waveform_data_type", "default_raw_value", "_scaler", "reset_defaults"}
+    for field, _, _ in instance.field_definitions():
+        if isinstance(field, tuple):
+            roots.update(field)
+        else:
+            roots.add(field)
+    for tag, path, mode, override in xml_fields:
+        if path.partition(".")[0] not in roots:
+            continue
         descriptor = override if override is not None else _descriptor(instance, path)
         value = _get_path(instance, path)
         if mode == "typed":
@@ -306,11 +289,11 @@ def save_object(instance, writer):
                 descriptor,
                 value,
                 instance.version,
-                mode if mode != "named" else "Item",
+                item_tag=mode if mode != "named" else "Item",
             )
 
 
-def load_object(instance, reader):
+def load_object(instance, reader, xml_fields):
     """Read recognized subtrees and always advance beyond consumed XML elements.
 
     Unknown fields are skipped to allow extensions. Invalid values raise
@@ -319,7 +302,7 @@ def load_object(instance, reader):
     """
     layout = {
         tag: (path, mode, override)
-        for tag, path, mode, override in instance._XML_FIELDS
+        for tag, path, mode, override in xml_fields
     }
     error = None
     while True:

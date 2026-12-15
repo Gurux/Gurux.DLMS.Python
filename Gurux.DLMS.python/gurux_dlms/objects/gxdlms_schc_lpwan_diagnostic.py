@@ -27,7 +27,6 @@
 """COSEM interface class 127: SchcLpwanDiagnostic."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 
 
@@ -69,7 +68,7 @@ class GXDLMSSchcLpwanDiagnostic(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.SCHC_LPWAN_DIAGNOSTIC, ln, sn)
+        super().__init__(ObjectType.SCHC_LPWAN_DIAGNOSTIC, ln, sn)
         self.version = 0
         self.packets_tx_counter = 0
         self.packets_rx_counter = 0

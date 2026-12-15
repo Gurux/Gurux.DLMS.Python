@@ -29,7 +29,6 @@
 
 from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
 
-
 from .enums.Security import Security
 from .GXByteBuffer import GXByteBuffer
 from .CountType import CountType
@@ -41,6 +40,7 @@ from .enums.CryptoKeyType import CryptoKeyType
 from .enums.Standard import Standard
 from .GXDLMSExceptionResponse import GXDLMSExceptionResponse
 from .enums import StateError, ExceptionServiceError
+from .GXCryptoKeyParameter import GXCryptoKeyParameter
 
 
 # pylint: disable=too-many-instance-attributes,too-many-public-methods
@@ -233,8 +233,6 @@ class GXDLMSChippering:
     @_canonical_api("decryptAesGcm", "decrypt_aes_gcm", "class", {}, "method")
     def decrypt_aes_gcm(cls, settings, p, data):
         """* Decrypt data. * * @param c * Cipher settings. * @param p * GMAC Parameter. * @return Encrypted data."""
-        from .GXCryptoKeyParameter import GXCryptoKeyParameter
-
         # pylint: disable=too-many-locals
         if not data or len(data) - data.position < 2:
             raise ValueError("cryptedData")

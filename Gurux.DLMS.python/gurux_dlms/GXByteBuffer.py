@@ -26,10 +26,11 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXByteBuffer; obsolete spellings remain compatible."""
 
-from ._api_migration import _canonical_api, _deprecated_method, _keyword_aliases
-
 import sys
 import struct
+
+from ._api_migration import _canonical_api, _deprecated_method, _keyword_aliases
+
 from .GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
 
 # pylint: disable=import-error, no-name-in-module
@@ -154,8 +155,7 @@ class GXByteBuffer(__base):
         if value < 0 or value > self.capacity:
             raise ValueError("size")
         self.__size = value
-        if self.__position > self.__size:
-            self.__position = self.__size
+        self.__position = min(self.__position, self.__size)
 
     size = property(get_size, setsize)
     """Buffer size."""
@@ -218,8 +218,7 @@ class GXByteBuffer(__base):
                 src_pos : src_pos + count
             ]
             self.size = dest_pos + count
-            if self.position > self.size:
-                self.position = self.size
+            self.position = min(self.position, self.size)
 
     #
     #      Remove handled bytes.  This can be used in debugging to remove
@@ -744,7 +743,7 @@ class GXByteBuffer(__base):
         if value:
             lastValue = -1
             for ch in value:
-                if ch != " " and ch != "-":
+                if ch not in (" ", "-"):
                     if lastValue == -1:
                         lastValue = GXByteBuffer.___getValue(ch)
                     elif lastValue != -1:

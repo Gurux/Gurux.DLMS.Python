@@ -26,6 +26,13 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXAsn1ObjectIdentifier; obsolete spellings remain compatible."""
 
+from gurux_dlms.GXByteBuffer import GXByteBuffer
+from gurux_dlms.asn.enums.HashAlgorithm import HashAlgorithm
+from gurux_dlms.asn.enums.PkcsObjectIdentifier import PkcsObjectIdentifier
+from gurux_dlms.asn.enums.X509CertificateType import X509CertificateType
+from gurux_dlms.asn.enums.X509Name import X509Name
+from gurux_dlms.asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
@@ -33,12 +40,6 @@ from .._api_migration import (
     _deprecated_property,
 )
 
-from gurux_dlms.GXByteBuffer import GXByteBuffer
-from gurux_dlms.asn.enums.HashAlgorithm import HashAlgorithm
-from gurux_dlms.asn.enums.PkcsObjectIdentifier import PkcsObjectIdentifier
-from gurux_dlms.asn.enums.X509CertificateType import X509CertificateType
-from gurux_dlms.asn.enums.X509Name import X509Name
-from gurux_dlms.asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
 from .X509NameConverter import X509NameConverter
 from .HashAlgorithmConverter import HashAlgorithmConverter
 from .PkcsObjectIdentifierConverter import PkcsObjectIdentifierConverter

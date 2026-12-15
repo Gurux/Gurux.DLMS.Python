@@ -27,7 +27,6 @@
 """Typed fields for the GXDLMSActionSet COSEM structure."""
 
 from ._cosem_support import _CosemStructure, _alias
-from ..enums import DataType
 from .gxdlms_action_item import GXDLMSActionItem
 
 

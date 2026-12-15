@@ -26,6 +26,8 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSXmlPdu; obsolete spellings remain compatible."""
 
+import xml.etree.ElementTree as ET
+
 from ._api_migration import (
     _api_value,
     _canonical_api,
@@ -34,7 +36,6 @@ from ._api_migration import (
     _migrated_attribute,
 )
 
-import xml.etree.cElementTree as ET
 from .enums.Command import Command
 
 

@@ -27,7 +27,6 @@
 """COSEM interface class 162: G3PlcHybrid6LoWPANAdaptationLayerSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from .gxdlms_hybrid_blacklist_entry import GXDLMSHybridBlacklistEntry
 from .gxdlms_hybrid_routing_configuration import GXDLMSHybridRoutingConfiguration
@@ -124,9 +123,7 @@ class GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(
-            self, ObjectType.G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP, ln, sn
-        )
+        super().__init__(ObjectType.G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP, ln, sn)
         self.version = 1
         self.adp_routing_table = []
         self.adp_blacklist_table = []

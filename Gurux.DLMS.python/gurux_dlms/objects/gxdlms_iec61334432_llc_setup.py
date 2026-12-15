@@ -27,7 +27,6 @@
 """COSEM interface class 55: Iec61334_4_32LlcSetup."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from .gxdlms_llc_reply_status import GXDLMSLlcReplyStatus
 
@@ -64,7 +63,7 @@ class GXDLMSIec61334432LlcSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.IEC_61334_4_32_LLC_SETUP, ln, sn)
+        super().__init__(ObjectType.IEC_61334_4_32_LLC_SETUP, ln, sn)
         self.version = 1
         self.max_frame_length = 134
         self.reply_status_list = []

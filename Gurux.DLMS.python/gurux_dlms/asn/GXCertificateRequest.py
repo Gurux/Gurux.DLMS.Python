@@ -26,10 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXCertificateRequest; obsolete spellings remain compatible."""
 
-from .._api_migration import _canonical_api, _deprecated_property, _keyword_aliases
-
 from gurux_dlms.asn.enums.ExtendedKeyUsage import ExtendedKeyUsage
 from gurux_dlms.objects.enums.CertificateType import CertificateType
+
+from .._api_migration import _canonical_api, _deprecated_property, _keyword_aliases
 
 
 class GXCertificateRequest:

@@ -27,7 +27,6 @@
 """COSEM interface class 98: MplDiagnostic."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 
 
@@ -121,7 +120,7 @@ class GXDLMSMplDiagnostic(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.MPL_DIAGNOSTIC, ln, sn)
+        super().__init__(ObjectType.MPL_DIAGNOSTIC, ln, sn)
         self.version = 0
         self.proactive_forwarding = False
         self.z = 0

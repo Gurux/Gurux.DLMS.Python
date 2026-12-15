@@ -1027,7 +1027,8 @@ class _GXAPDU:
         tmp = bytearray(len_)
         buff.get(tmp)
         if len(tmp)!=7 or bytes(tmp[:6])!=bytes.fromhex('608574050801'):
-            if xml:return False
+            if xml:
+                return False
             raise GXDLMSException(AssociationResult.PERMANENT_REJECTED,SourceDiagnostic.NOT_SUPPORTED)
         name = tmp[6]
         if xml:
@@ -1190,7 +1191,11 @@ class _GXAPDU:
         value = _api_value(buff, "get_uint8", "getUInt8")()
         sb = _GXCommon.to_bit_string(value, 8 - unusedBits)
         if settings.is_server and xml is None:
-            if not value & 0x80:raise GXDLMSException(AssociationResult.PERMANENT_REJECTED,AcseServiceProvider.NO_COMMON_ACSE_VERSION)
+            if not value & 0x80:
+                raise GXDLMSException(
+                    AssociationResult.PERMANENT_REJECTED,
+                    AcseServiceProvider.NO_COMMON_ACSE_VERSION,
+                )
             sb='1'
         _api_slot(settings, "protocol_version", "protocolVersion").value = sb
         if xml:
@@ -1809,7 +1814,8 @@ class _GXAPDU:
         _api_value(data, "set_uint8", "setUInt8")(Command.INITIATE_RESPONSE)
         #  Usage field for the response allowed component (not used)
         data.set_uint8(1 if settings.quality_of_service else 0)
-        if settings.quality_of_service:data.set_int8(settings.quality_of_service)
+        if settings.quality_of_service:
+            data.set_int8(settings.quality_of_service)
         #  DLMS Version Number
         _api_value(data, "set_uint8", "setUInt8")(6)
         _api_value(data, "set_uint8", "setUInt8")(0x5F)

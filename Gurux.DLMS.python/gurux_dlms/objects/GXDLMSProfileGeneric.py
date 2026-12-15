@@ -28,6 +28,8 @@
 
 from __future__ import print_function
 
+from datetime import timedelta, timezone
+
 from .._api_migration import (
     _api_slot,
     _api_value,
@@ -35,9 +37,6 @@ from .._api_migration import (
     _deprecated_method,
     _migrated_attribute,
 )
-
-
-from datetime import timedelta
 
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
@@ -51,7 +50,6 @@ from .GXDLMSCaptureObject import GXDLMSCaptureObject
 from .GXDLMSDemandRegister import GXDLMSDemandRegister
 from .GXDLMSRegister import GXDLMSRegister
 from ..ValueEventArgs import ValueEventArgs
-from ..internal._GXDataInfo import _GXDataInfo
 from ..internal._GXLocalizer import _GXLocalizer
 
 
@@ -107,6 +105,7 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
         if isinstance(client, (GXDLMSClient, GXDLMSSecureClient)):
             return client.method(self, 2, 0, DataType.INT8)
         self.__capture(client)
+        return None
 
     #
     # Add new capture object (column) to the profile generic.
@@ -355,14 +354,21 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
     )
     def get_selected_columns(self, selector, parameters):
         """Return the current selected columns value."""
-        if selector==0:return list(self.capture_objects)
-        if selector==1:return self.get_columns(parameters[3])
-        if selector==2:
-            first=int(parameters[2] or 1) if len(parameters)>2 else 1
-            last=int(parameters[3] or len(self.capture_objects)) if len(parameters)>3 else len(self.capture_objects)
-            if first<1 or last<first or last>len(self.capture_objects):raise ValueError('Invalid capture column range')
-            return list(self.capture_objects[first-1:last])
-        raise ValueError('Invalid selector')
+        if selector == 0:
+            return list(self.capture_objects)
+        if selector == 1:
+            return self.get_columns(parameters[3])
+        if selector == 2:
+            first = int(parameters[2] or 1) if len(parameters) > 2 else 1
+            last = (
+                int(parameters[3] or len(self.capture_objects))
+                if len(parameters) > 3
+                else len(self.capture_objects)
+            )
+            if not 1 <= first <= last <= len(self.capture_objects):
+                raise ValueError("Invalid capture column range")
+            return list(self.capture_objects[first - 1 : last])
+        raise ValueError("Invalid selector")
 
     getSelectedColumns = _deprecated_method(
         get_selected_columns, "getSelectedColumns", "get_selected_columns"
@@ -371,26 +377,46 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
     def __getProfileGenericData(self, settings, e):
         # pylint: disable=bad-option-value,chained-comparison
         """Return the protocol representation of profile generic data."""
-        if e.selector==0 or e.parameters is None:return self.get_data(settings,e,self.buffer,None)
-        arr=e.parameters
-        columns=self.get_selected_columns(e.selector,arr)
-        if e.selector==2:
-            first=max(1,int(arr[0]));last=int(arr[1] or len(self.buffer))
-            if last<first:table=[]
-            else:table=self.buffer[first-1:min(last,len(self.buffer))]
-        elif e.selector==1:
-            descriptor=arr[0]
-            matches=[i for i,(o,c) in enumerate(self.capture_objects) if int(o.object_type)==int(descriptor[0]) and o.logical_name==_GXCommon.to_logical_name(descriptor[1]) and c.attribute_index==descriptor[2] and c.data_index==descriptor[3]]
-            if len(matches)!=1:raise ValueError('Unknown restricting object')
+        if e.selector == 0 or e.parameters is None:
+            return self.get_data(settings, e, self.buffer, None)
+        arr = e.parameters
+        columns = self.get_selected_columns(e.selector, arr)
+        if e.selector == 2:
+            first = max(1, int(arr[0]))
+            last = int(arr[1] or len(self.buffer))
+            if last < first:
+                table = []
+            else:
+                table = self.buffer[first - 1 : min(last, len(self.buffer))]
+        elif e.selector == 1:
+            descriptor = arr[0]
+            matches = [
+                i
+                for i, (o, c) in enumerate(self.capture_objects)
+                if int(o.object_type) == int(descriptor[0])
+                and o.logical_name == _GXCommon.to_logical_name(descriptor[1])
+                and c.attribute_index == descriptor[2]
+                and c.data_index == descriptor[3]
+            ]
+            if len(matches) != 1:
+                raise ValueError("Unknown restricting object")
+
             def instant(value):
-                if isinstance(value,(bytes,bytearray)):value=_GXCommon.change_type(settings,value,DataType.DATETIME)
-                if isinstance(value,GXDateTime):value=value.value
-                if value.tzinfo is None:value=value.replace(tzinfo=__import__('datetime').timezone.utc)
+                if isinstance(value, (bytes, bytearray)):
+                    value = _GXCommon.change_type(settings, value, DataType.DATETIME)
+                if isinstance(value, GXDateTime):
+                    value = value.value
+                if value.tzinfo is None:
+                    value = value.replace(tzinfo=timezone.utc)
                 return value.timestamp()
-            start,end=instant(arr[1]),instant(arr[2])
-            table=[row for row in self.buffer if start<=instant(row[matches[0]])<=end]
-        else:raise ValueError('Invalid selector')
-        return self.get_data(settings,e,table,columns)
+
+            start, end = instant(arr[1]), instant(arr[2])
+            table = [
+                row for row in self.buffer if start <= instant(row[matches[0]]) <= end
+            ]
+        else:
+            raise ValueError("Invalid selector")
+        return self.get_data(settings, e, table, columns)
 
     @_canonical_api("getNames", "get_names", "instance", {}, "method")
     def get_names(self):
@@ -574,8 +600,9 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                 self.entries_in_use = e.value
         elif e.index == 8:
             self.profile_entries = int(e.value or 0)
-            if self.profile_entries and len(self.buffer)>self.profile_entries:self.buffer=self.buffer[-self.profile_entries:]
-            self.entries_in_use=len(self.buffer)
+            if self.profile_entries and len(self.buffer) > self.profile_entries:
+                self.buffer = self.buffer[-self.profile_entries :]
+            self.entries_in_use = len(self.buffer)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 

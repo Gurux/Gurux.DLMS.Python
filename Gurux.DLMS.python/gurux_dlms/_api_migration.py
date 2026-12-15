@@ -36,6 +36,7 @@ import functools
 import inspect
 import threading
 import warnings
+from abc import ABCMeta
 
 _DISPATCH = threading.local()
 """Per-thread guards preventing recursion through legacy super() overrides."""
@@ -46,7 +47,7 @@ _FIELD_MISSING = object()
 
 def _obsolete_message(old_name, new_name):
     """Return a developer-facing diagnostic identifying the replacement API."""
-    return "{0} is obsolete; use {1} instead.".format(old_name, new_name)
+    return f"{old_name} is obsolete; use {new_name} instead."
 
 
 def _remap_keywords(values, aliases):
@@ -56,7 +57,7 @@ def _remap_keywords(values, aliases):
         if old_name in values and old_name != new_name:
             if new_name in values:
                 raise TypeError(
-                    "Both {0} and {1} were supplied.".format(old_name, new_name)
+                    f"Both {old_name} and {new_name} were supplied."
                 )
             values[new_name] = values.pop(old_name)
     return values
@@ -218,7 +219,7 @@ def _deprecated_method(canonical, old_name, new_name, aliases=None):
     )
     call.__name__ = old_name
     call.__qualname__ = function.__qualname__.rsplit(".", 1)[0] + "." + old_name
-    call.__doc__ = "Deprecated: use {0}. {1}".format(new_name, message)
+    call.__doc__ = f"Deprecated: use {new_name}. {message}"
     call.__deprecated__ = message
     call.__canonical_name__ = new_name
     call.__isabstractmethod__ = bool(getattr(function, "__legacy_abstract__", False))
@@ -228,9 +229,14 @@ def _deprecated_method(canonical, old_name, new_name, aliases=None):
 class _ObsoleteProperty(property):
     """A property alias exposing the same obsolete metadata as its accessors."""
 
+    __deprecated__ = None
+    __canonical_name__ = None
+
 
 class _ObsoleteClassField(_ObsoleteProperty):
     """An obsolete field alias preserving reads of its original class default."""
+
+    __class_field_alias__ = None
 
     def __get__(self, instance, owner=None):
         """Preserve class-level reads of fields that originally had class defaults."""
@@ -274,7 +280,7 @@ def _deprecated_property(canonical, old_name, new_name):
         get if canonical is None or canonical.fget else None,
         set_ if canonical is None or canonical.fset else None,
         delete if canonical is not None and canonical.fdel else None,
-        doc="Deprecated: use {0}. {1}".format(new_name, message),
+        doc=f"Deprecated: use {new_name}. {message}",
     )
     result.__deprecated__ = message
     result.__canonical_name__ = new_name
@@ -473,8 +479,6 @@ def _interface_base():
     that use their own compatible metaclass. A cooperative subclass hook supplies
     obsolete aliases before ABCMeta computes the remaining abstract methods.
     """
-    from abc import ABCMeta
-
     def initialize_subclass(cls, **kwargs):
         """Complete canonical-only implementations without altering legacy subclasses."""
         parent_hook = getattr(super(root, cls), "__init_subclass__", None)

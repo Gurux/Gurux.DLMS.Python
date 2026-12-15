@@ -26,6 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXPkcs10; obsolete spellings remain compatible."""
 
+import base64
+import re
+import urllib.request
+
 from .._api_migration import (
     _api_value,
     _canonical_api,
@@ -34,9 +38,6 @@ from .._api_migration import (
     _keyword_aliases,
 )
 
-import base64
-import re
-import urllib.request
 from .enums.CertificateVersion import CertificateVersion
 from .enums.HashAlgorithm import HashAlgorithm
 from .enums.PkcsObjectIdentifier import PkcsObjectIdentifier

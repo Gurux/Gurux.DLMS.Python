@@ -27,7 +27,6 @@
 """COSEM interface class 116: IEC6205541Attributes."""
 
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType
 from .gxdlms_meter_primary_account_number import GXDLMSMeterPrimaryAccountNumber
 
@@ -82,7 +81,7 @@ class GXDLMSIEC6205541Attributes(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.IEC_6205541_ATTRIBUTES, ln, sn)
+        super().__init__(ObjectType.IEC_6205541_ATTRIBUTES, ln, sn)
         self.version = 0
         self.meter_pan = GXDLMSMeterPrimaryAccountNumber()
         self.commodity = ""

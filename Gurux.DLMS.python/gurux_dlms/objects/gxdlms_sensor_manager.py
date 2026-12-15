@@ -26,8 +26,9 @@
 # --------------------------------------------------------------------------
 """COSEM interface class 67: SensorManager."""
 
+import datetime
+
 from ._cosem_support import _CosemObject, _alias
-from .GXDLMSObject import GXDLMSObject
 from ..enums import DataType, ObjectType, ErrorCode
 from .gxdlms_action_set import GXDLMSActionSet
 from .gxdlms_monitored_value import GXDLMSMonitoredValue
@@ -112,7 +113,7 @@ class GXDLMSSensorManager(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        GXDLMSObject.__init__(self, ObjectType.SENSOR_MANAGER, ln, sn)
+        super().__init__(ObjectType.SENSOR_MANAGER, ln, sn)
         self.version = 0
         self.serial_number = bytearray()
         self.metrological_identification = bytearray()
@@ -156,11 +157,7 @@ class GXDLMSSensorManager(_CosemObject):
     def invoke(self, settings, e):
         """Restore the configured raw value and timestamp, as in the reference."""
         if e.index == 1:
-            import datetime
-
             self.raw_value = self.default_raw_value
             self.capture_time = GXDateTime(datetime.datetime.now())
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
-        return None
-
