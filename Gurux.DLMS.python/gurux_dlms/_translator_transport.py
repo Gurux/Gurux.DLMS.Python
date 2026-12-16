@@ -36,7 +36,7 @@ from html import escape
 from typing import Any, Dict, Optional, Tuple
 
 from .GXByteBuffer import GXByteBuffer
-from .enums import InterfaceType, TranslatorOutputType
+from .enums import Command, InterfaceType, TranslatorOutputType
 
 
 def _view(buffer: Any) -> Tuple[bytes, int]:
@@ -153,7 +153,8 @@ def _hdlc(data: bytes) -> Tuple[int, bytes, Dict[str, Any]]:
             raise ValueError("Invalid HDLC header checksum")
         cursor += 2
     payload = data[cursor:payload_end]
-    if payload[:3] in (b"\xe6\xe6\x00", b"\xe6\xe7\x00"):
+    has_llc = payload[:3] in (b"\xe6\xe6\x00", b"\xe6\xe7\x00")
+    if has_llc:
         payload = payload[3:]
     return (
         end,
@@ -162,6 +163,7 @@ def _hdlc(data: bytes) -> Tuple[int, bytes, Dict[str, Any]]:
             "source_address": addresses[1],
             "target_address": addresses[0],
             "frame_id": control,
+            "has_llc": has_llc,
             "more_data": bool(data[1] & 8),
             "frame_length": end if payload_end == cursor else end - 3,
         },
@@ -515,6 +517,47 @@ def _coap_fields(metadata):
     return fields
 
 
+def hdlc_sequence_comment(control: int) -> str:
+    """Return the sequence fields carried by an HDLC I- or S-frame."""
+    if control & 3 == 3:
+        return ""
+    if control & 1:
+        label = ("RR", "RNR", "REJ", "SREJ")[(control >> 2) & 3]
+    else:
+        label = f"N(S): {(control >> 1) & 7}"
+    return f"{label} N(R): {control >> 5}"
+
+
+def _hdlc_comments(translator, metadata):
+    """Track retransmissions independently for each end of the HDLC link."""
+    control = metadata["frame_id"]
+    source = metadata["source_address"]
+    last = translator._hdlc_last_information
+    if control in (0x93, 0x73):
+        last.clear()
+    if control & 3 == 3:
+        label = {
+            0x93: "SNRM frame.",
+            0x73: "UA frame.",
+            0x53: "Disconnect Request frame.",
+            0x1F: "Disconnect mode.",
+            0x13: "Notification frame.",
+        }.get(control, "U frame.")
+        return f"<!-- {label} -->\r\n"
+    text = ""
+    if not control & 1:
+        if last.get(source) == control:
+            text = "<!-- Repeated I frame. -->\r\n"
+        elif source not in last and control in (0x10, 0x30):
+            label = "AARQ" if control == 0x10 else "AARE"
+            text = f"<!-- {label} frame. -->\r\n"
+        # A translator follows a single two-party link.
+        if len(last) == 2 and source not in last:
+            last.clear()
+        last[source] = control
+    return text + f"<!-- {hdlc_sequence_comment(control)} -->\r\n"
+
+
 def _frame_xml(translator, interface, metadata, payload, output):
     """Wrap the translated payload in the selected transport's XML envelope."""
     names = {
@@ -545,6 +588,8 @@ def _frame_xml(translator, interface, metadata, payload, output):
     elif interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E):
         fields = _line("TargetAddress", format(metadata["target_address"], "X"))
         fields += _line("SourceAddress", format(metadata["source_address"], "X"))
+        if getattr(translator, "comments", False):
+            fields += _hdlc_comments(translator, metadata)
         fields += _line("FrameType", format(metadata["frame_id"], "X"))
     else:
         fields = _line("SourceAddress", format(metadata["source_address"], "X"))
@@ -565,7 +610,7 @@ def _frame_xml(translator, interface, metadata, payload, output):
     body = (
         output
         if interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
-        and (not payload or metadata["more_data"])
+        and (not payload or metadata["more_data"] or metadata.get("raw_fragment"))
         else "<PDU>\r\n" + output + "</PDU>\r\n"
     )
     return f'<{name} len="{length}"{namespace} >\r\n{fields}{body}</{name}>\r\n'
@@ -609,7 +654,15 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
         offset = metadata["block_number"] * metadata["block_size"]
         if offset != len(pending.get(key, b"")):
             raise ValueError("Out-of-order CoAP block")
-    if complete and metadata["more_data"]:
+    hdlc = interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
+    control = metadata.get("frame_id", 0)
+    if hdlc and not payload and control & 3 == 1:
+        translator._hdlc_next_frame = not complete
+        output = "" if complete else _line("Command", "NextFrame")
+    elif hdlc and payload and translator._hdlc_next_frame and not complete:
+        metadata["raw_fragment"] = True
+        output = _line("NextFrame", payload.hex().upper())
+    elif complete and metadata["more_data"]:
         pending.setdefault(key, bytearray()).extend(payload)
         output = ""
     elif metadata["more_data"] or (
@@ -620,25 +673,33 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
             payload.hex().upper(),
         )
     else:
-        if complete and key in pending:
+        assembled = complete and key in pending
+        if assembled:
             payload = bytes(pending.pop(key)) + payload
         declaration = getattr(translator, "omit_xml_declaration", False)
         try:
             translator.omit_xml_declaration = True
-            output = (
-                _control_xml(translator, metadata.get("frame_id"), payload)
-                if interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
-                and metadata.get("frame_id", 0) & 1
-                else translator.pdu_to_xml(payload) if payload else ""
-            )
+            if hdlc and control & 1:
+                output = _control_xml(translator, control, payload)
+                msg.command = control
+            elif payload:
+                try:
+                    output = translator.pdu_to_xml(payload)
+                except (ValueError, EOFError):
+                    # An isolated final I-frame can start mid-APDU. Preserve its
+                    # bytes without relaxing validation of a known APDU start.
+                    if not hdlc or assembled or metadata["has_llc"]:
+                        raise
+                    if payload[0] == Command.WRITE_REQUEST:
+                        output = translator._hdlc_write_request_xml(payload)
+                    else:
+                        metadata["raw_fragment"] = True
+                        output = _line("NextFrame", payload.hex().upper())
+            else:
+                output = ""
         finally:
             translator.omit_xml_declaration = declaration
-        if (
-            interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
-            and metadata.get("frame_id", 0) & 1
-        ):
-            msg.command = metadata["frame_id"]
-        elif payload:
+        if payload and not (hdlc and control & 1) and not metadata.get("raw_fragment"):
             msg.command = payload[0]
             if payload[0] in (0x60, 0x61):
                 msg.system_title = _association_title(payload)
@@ -646,6 +707,9 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
         result = output
     else:
         result = _frame_xml(translator, interface, metadata, payload, output)
+    if hdlc and payload:
+        # The last segment is identified by the preceding frame's segmentation bit.
+        translator._hdlc_next_frame = metadata["more_data"] and not complete
     msg.message.position = end
     msg.interface_type = interface
     msg.xml = result
@@ -655,3 +719,5 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
 def clear_transport(translator: Any) -> None:
     """Discard buffered segmented transport payloads when the translator resets."""
     getattr(translator, "_transport_frames", {}).clear()
+    translator._hdlc_last_information.clear()
+    translator._hdlc_next_frame = False

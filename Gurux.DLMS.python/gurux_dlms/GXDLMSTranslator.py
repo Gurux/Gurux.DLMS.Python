@@ -92,7 +92,13 @@ from .objects.enums.SecuritySuite import SecuritySuite
 from .IGXCryptoNotifier import IGXCryptoNotifier
 from .GXDLMSTranslatorMessage import GXDLMSTranslatorMessage
 from .plc.enums import PlcSourceAddress, PlcDestinationAddress
-from ._translator_transport import extract_frame, identify, clear_transport, translate_transport
+from ._translator_transport import (
+    clear_transport,
+    extract_frame,
+    hdlc_sequence_comment,
+    identify,
+    translate_transport,
+)
 from ._translator_pdu import pdu_to_xml, xml_to_pdu
 from .ecdsa.GXEcdsa import GXEcdsa
 from .GXCryptoKeyParameter import GXCryptoKeyParameter
@@ -136,6 +142,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         # Is string serialized as hex.  {@link messageToXml} {@link PduOnly}
         self.show_string_as_hex = False
         # Sending data in multiple frames.
+        self._hdlc_last_information = {}
+        self._hdlc_next_frame = False
         self.multiple_frames = False
         # If only PDUs are shown and PDU is received on parts.
         self.pdu_frames = GXByteBuffer()
@@ -542,13 +550,10 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             _api_value(xml, "append_comment", "appendComment")("SNRM frame.")
         elif frame_ == 0x73:
             _api_value(xml, "append_comment", "appendComment")("UA frame.")
-        elif (frame_ & HdlcFrameType.S_FRAME) == HdlcFrameType.S_FRAME:
-            #  If S -frame.
-            _api_value(xml, "append_comment", "appendComment")("S frame.")
-        elif (frame_ & 1) == HdlcFrameType.U_FRAME:
+        elif (frame_ & 3) == HdlcFrameType.U_FRAME:
             #  Handle U-frame.
             _api_value(xml, "append_comment", "appendComment")("U frame.")
-        else:
+        elif not frame_ & 1:
             #  I-frame.
             if frame_ == 0x10:
                 _api_value(xml, "append_comment", "appendComment")("AARQ frame.")
@@ -556,6 +561,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 _api_value(xml, "append_comment", "appendComment")("AARE frame.")
             else:
                 _api_value(xml, "append_comment", "appendComment")("I frame.")
+        comment = hdlc_sequence_comment(frame_)
+        if comment:
+            _api_value(xml, "append_comment", "appendComment")(comment)
 
     checkFrame = _deprecated_method(check_frame, "checkFrame", "check_frame")
 
@@ -1210,6 +1218,19 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 raise GXDLMSException("Invalid UA response.")
 
     getUa = _deprecated_method(get_ua, "getUa", "get_ua")
+
+    def _hdlc_write_request_xml(self, payload):
+        """Render a partial short-name write using the native command handler."""
+        data = GXByteBuffer(payload)
+        data.get_uint8()  # Command.
+        xml = GXDLMSTranslatorStructure(
+            self.output_type, self.omit_xml_name_space, self.hex,
+            self.show_string_as_hex, self.comments, self.tags,
+        )
+        settings = GXDLMSSettings(True, self)
+        settings.standard = self.standard
+        GXDLMSSNCommandHandler.handle_write_request(settings, None, data, None, xml)
+        return str(xml)
 
     #
     # Convert bytes to XML.
