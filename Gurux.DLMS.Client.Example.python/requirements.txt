@@ -1,4 +1,5 @@
-gurux-common==1.0.13
-gurux-dlms==1.0.204
-gurux-net==1.0.22
-gurux-serial==1.0.21
+gurux-common>=2.0.2
+gurux-dlms>=1.0.208
+gurux-net>=2.0.2
+gurux-serial>=2.0.2
+gurux-dlms-device-access>=1.0.0

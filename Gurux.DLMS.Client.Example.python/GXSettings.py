@@ -31,429 +31,317 @@
 #  This code is licensed under the GNU General Public License v2.
 #  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 # ---------------------------------------------------------------------------
-from gurux_dlms.enums import InterfaceType, Authentication, Security, Standard
-from gurux_dlms.objects.enums import SecuritySuite
-from gurux_dlms import GXDLMSClient
-from gurux_dlms.GXByteBuffer import GXByteBuffer
-from gurux_dlms.objects import GXDLMSObject
+"""Command line settings for the DeviceAccess sample."""
+
+import re
+from dataclasses import dataclass
+from enum import IntEnum
+from types import SimpleNamespace
+
 from gurux_common.enums import TraceLevel
-from gurux_common.io import Parity, StopBits, BaudRate
-from gurux_net.enums import NetworkType
+from gurux_common.io import Parity, StopBits
+from gurux_dlms import GXDLMSGateway
+from gurux_dlms.enums import (
+    Authentication,
+    Compression,
+    Conformance,
+    InterfaceType,
+    Security,
+    ServiceClass,
+    Standard,
+)
+from gurux_dlms.objects.enums import SecuritySuite
+from gurux_dlms.plc.enums import PlcHdlcSourceAddress, PlcSourceAddress
+from gurux_dlms.secure import GXDLMSSecureClient
 from gurux_net import GXNet
-from gurux_serial.GXSerial import GXSerial
-from GXCmdParameter import GXCmdParameter
-from GXDLMSSecureClient2 import GXDLMSSecureClient2
+from gurux_net.enums import NetworkType
+from gurux_serial import GXSerial
 
 
-class GXSettings:
-    #
-    # Constructor.
-    #
-    def __init__(self):
-        self.media = None
-        self.trace = TraceLevel.INFO
-        self.invocationCounter = None
-        self.client = GXDLMSSecureClient2(True)
-        #  Objects to read.
-        self.readObjects = []
-        self.outputFile = None
-        # Client and server certificates are exported from the meter.
-        self.exportSecuritySetupLN = None
-        # Generate new client and server certificates and import them to the server.
-        self.generateSecuritySetupLN = None
+class Signing(IntEnum):
+    NONE = 0
+    EPHEMERAL_UNIFIED_MODEL = 1
+    ONE_PASS_DIFFIE_HELLMAN = 2
+    STATIC_UNIFIED_MODEL = 3
+    GENERAL_SIGNING = 4
 
-    #
-    # Show help.
-    #
-    @classmethod
-    def showHelp(cls):
-        print("GuruxDlmsSample reads data from the DLMS/COSEM device.")
-        print(
-            "GuruxDlmsSample -h [Meter IP Address] -p [Meter Port No] -c 16 -s 1 -r SN"
-        )
-        print(" -h \t host name or IP address.")
-        print(" -p \t port number or name (Example: 1000).")
-        print(" -S \t serial port. (Example: COM1 or COM1:9600:8None1)")
-        print(
-            " -a \t Authentication (None, Low, High, HighMd5, HighSha1, HighGMac, HighSha256)."
-        )
-        print(" -i \t Used communication interface. Ex. -i WRAPPER.")
-        print(
-            " -P \t ASCII password for authentication. Use 0x prefix if hex value is used. Ex. 0x00000000."
-        )
-        print(" -c \t Client address. (Default: 16)")
-        print(" -s \t Server address. (Default: 1)")
-        print(" -n \t Server address as serial number.")
-        print(" -l \t Logical Server address.")
-        print(
-            " -r [sn, ln]\t Short name or Logical Name (default) referencing is used."
-        )
-        print(" -w WRAPPER profile is used. HDLC is default.")
-        print(" -t [Error, Warning, Info, Verbose] Trace messages.")
-        print(
-            ' -g "0.0.1.0.0.255:1; 0.0.1.0.0.255:2" Get selected object(s) with given attribute index.'
-        )
-        print(
-            " -C Security Level. (None, Authentication, Encrypted, AuthenticationEncryption)"
-        )
-        print(" -v Invocation counter data object Logical Name. Ex. 0.0.43.1.0.255")
-        print(" -I \t Auto increase invoke ID")
-        print(
-            " -o \t Cache association view to make reading faster. Ex. -o C:\\device.xml"
-        )
-        print(
-            " -T \t System title that is used with chiphering. Ex. -T 4775727578313233"
-        )
-        print(
-            " -M \t Meter system title that is used with chiphering. Ex -T 4775727578313233"
-        )
-        print(
-            " -A \t Authentication key that is used with chiphering. Ex. -A D0D1D2D3D4D5D6D7D8D9DADBDCDDDEDF"
-        )
-        print(
-            " -B \t Block cipher key that is used with chiphering. Ex. -B 000102030405060708090A0B0C0D0E0F"
-        )
-        print(
-            " -D \t Dedicated key that is used with chiphering. Ex. -D 00112233445566778899AABBCCDDEEFF"
-        )
-        print(
-            " -d \t Used DLMS standard. Ex. -d India (DLMS, India, Italy, Saudi_Arabia, IDIS)"
-        )
-        print(" -W \t General Block Transfer window size.")
-        print(" -w \t HDLC Window size. Default is 1")
-        print(" -f \t HDLC Frame size. Default is 128")
-        print(
-            " -L \t Manufacturer ID (Flag ID) is used to use manufacturer depending functionality. -L LGZ"
-        )
-        print("Example:")
-        print("Read LG device using TCP/IP connection.")
-        print(
-            "GuruxDlmsSample -r SN -c 16 -s 1 -h [Meter IP Address] -p [Meter Port No]"
-        )
-        print("Read LG device using serial port connection.")
-        print("GuruxDlmsSample -r SN -c 16 -s 1 -sp COM1 -i")
-        print("Read Indian device using serial port connection.")
-        print("GuruxDlmsSample -S COM1 -c 16 -s 1 -a Low -P [password]")
-        print("------------------------------------------------------")
-        print("Available serial ports:")
-        print(GXSerial.getPortNames())
 
-    # Returns command line parameters.
-    #
-    # @param args
-    #            Command line parameters.
-    # @param optstring
-    #            Expected option tags.
-    # @return List of command line parameters
-    #
-    @classmethod
-    def __getParameters(cls, args, optstring):
-        list_ = list()
-        skipNext = False
-        for index in range(1, len(args)):
-            if skipNext:
-                skipNext = False
-            else:
-                if args[index][0] != "-" and args[index][0] != "/":
-                    raise ValueError("Invalid parameter: " + args[index])
-                try:
-                    pos = optstring.index(args[index][1])
-                except Exception:
-                    raise ValueError("Invalid parameter: " + args[index])
-                c = GXCmdParameter()
-                c.tag = args[index][1]
-                list_.append(c)
-                if pos < len(optstring) - 1 and optstring[1 + pos] == ":":
-                    skipNext = True
-                    if len(args) <= index:
-                        c.missing = True
-                    c.value = args[1 + index]
-        return list_
+def number(tag, value, low, high):
+    if not re.fullmatch(r"[0-9]+", str(value)) or not low <= int(value) <= high:
+        raise ValueError(f"-{tag} expects {low} to {high}")
+    return int(value)
 
-    def getParameters(self, args):
-        parameters = GXSettings.__getParameters(
-            args, "h:p:c:s:r:i:It:a:p:P:g:S:n:C:v:o:T:A:B:D:d:l:W:w:f:L:M:N:E:V:"
-        )
-        modeEDefaultValues = True
-        for it in parameters:
-            if it.tag == "r":
-                if it.value == "sn":
-                    self.client.useLogicalNameReferencing = False
-                elif it.value == "ln":
-                    self.client.useLogicalNameReferencing = True
-                else:
-                    raise ValueError("Invalid reference option.")
-            elif it.tag == "h":
-                #  Host address.
-                if not self.media:
-                    self.media = GXNet(NetworkType.TCP, it.value, 0)
-                else:
-                    self.media.hostName = it.value
-            elif it.tag == "t":
-                #  Trace.
-                if it.value.lower() == "Off".lower():
-                    self.trace = TraceLevel.OFF
-                elif it.value.lower() == "Error".lower():
-                    self.trace = TraceLevel.ERROR
-                elif it.value.lower() == "Warning".lower():
-                    self.trace = TraceLevel.WARNING
-                elif it.value.lower() == "Info".lower():
-                    self.trace = TraceLevel.INFO
-                elif it.value.lower() == "Verbose".lower():
-                    self.trace = TraceLevel.VERBOSE
-                else:
-                    raise ValueError(
-                        "Invalid trace level(Off, Error, Warning, Info, Verbose)."
-                    )
-            elif it.tag == "p":
-                #  Port.
-                if not self.media:
-                    self.media = GXNet(NetworkType.TCP, None, int(it.value))
-                else:
-                    self.media.port = int(it.value)
-            elif it.tag == "P":
-                #  Password
-                if it.value.startswith("0x"):
-                    self.client.password = GXByteBuffer.hexToBytes(it.value[2:])
-                else:
-                    self.client.password = it.value
-            elif it.tag == "i":
-                if it.value.lower() == "HDLC".lower():
-                    self.client.interfaceType = InterfaceType.HDLC
-                elif it.value.lower() == "WRAPPER".lower():
-                    self.client.interfaceType = InterfaceType.WRAPPER
-                elif it.value.lower() == "HdlcWithModeE".lower():
-                    self.client.interfaceType = InterfaceType.HDLC_WITH_MODE_E
-                elif it.value.lower() == "Plc".lower():
-                    self.client.interfaceType = InterfaceType.PLC
-                elif it.value.lower() == "PlcHdlc".lower():
-                    self.client.interfaceType = InterfaceType.PLC_HDLC
-                else:
-                    raise ValueError(
-                        "Invalid interface type option."
-                        + it.value
-                        + " (HDLC, WRAPPER, HdlcWithModeE, Plc, PlcHdlc)"
-                    )
-                if (
-                    modeEDefaultValues
-                    and self.client.interfaceType == InterfaceType.HDLC_WITH_MODE_E
-                    and isinstance(self.media, GXSerial)
-                ):
-                    self.media.baudRate = BaudRate.BAUD_RATE_300
-                    self.media.dataBits = 7
-                    self.media.parity = Parity.EVEN
-                    self.media.stopbits = StopBits.ONE
-            elif it.tag == "I":
-                # AutoIncreaseInvokeID.
-                self.client.autoIncreaseInvokeID = True
-            elif it.tag == "v":
-                self.invocationCounter = it.value
-                GXDLMSObject.validateLogicalName(self.invocationCounter)
-            elif it.tag == "g":
-                #  Get (read) selected objects.
-                for o in it.value.split(";"):
-                    tmp = o.split(":")
-                    if len(tmp) != 2:
-                        raise ValueError("Invalid Logical name or attribute index.")
-                    self.readObjects.append((tmp[0].strip(), int(tmp[1].strip())))
-            elif it.tag == "S":  # Serial Port
-                self.media = GXSerial(None)
-                tmp = it.value.split(":")
-                self.media.port = tmp[0]
-                if len(tmp) > 1:
-                    modeEDefaultValues = False
-                    self.media.baudRate = int(tmp[1])
-                    self.media.dataBits = int(tmp[2][0:1])
-                    self.media.parity = Parity[tmp[2][1 : len(tmp[2]) - 1].upper()]
-                    self.media.stopBits = int(tmp[2][len(tmp[2]) - 1 :]) - 1
-                else:
-                    if self.client.interfaceType == InterfaceType.HDLC_WITH_MODE_E:
-                        self.media.baudRate = BaudRate.BAUD_RATE_300
-                        self.media.dataBits = 7
-                        self.media.parity = Parity.EVEN
-                        self.media.stopbits = StopBits.ONE
-                    else:
-                        self.media.baudRate = BaudRate.BAUD_RATE_9600
-                        self.media.dataBits = 8
-                        self.media.parity = Parity.NONE
-                        self.media.stopbits = StopBits.ONE
-            elif it.tag == "a":
-                try:
-                    if it.value.lower() == "None".lower():
-                        self.client.authentication = Authentication.NONE
-                    elif it.value.lower() == "Low".lower():
-                        self.client.authentication = Authentication.LOW
-                    elif it.value.lower() == "High".lower():
-                        self.client.authentication = Authentication.HIGH
-                    elif it.value.lower() == "HighMd5".lower():
-                        self.client.authentication = Authentication.HIGH_MD5
-                    elif it.value.lower() == "HighSha1".lower():
-                        self.client.authentication = Authentication.HIGH_SHA1
-                    elif it.value.lower() == "HighGMac".lower():
-                        self.client.authentication = Authentication.HIGH_GMAC
-                    elif it.value.lower() == "HighSha256".lower():
-                        self.client.authentication = Authentication.HIGH_SHA256
-                    elif it.value.lower() == "HighEcdsa".lower():
-                        self.client.authentication = Authentication.HIGH_ECDSA
-                    else:
-                        raise ValueError(
-                            "Invalid Ciphering option: '"
-                            + it.value
-                            + "'. (None, Authentication, Encryption, AuthenticationEncryption)"
-                        )
-                except Exception:
-                    raise ValueError(
-                        "Invalid Authentication option: '"
-                        + it.value
-                        + "'. (None, Low, High, HighMd5, HighSha1, HighGMac, HighSha256)"
-                    )
-            elif it.tag == "C":
-                if it.value.lower() == "None".lower():
-                    self.client.ciphering.security = Security.NONE
-                elif it.value.lower() == "Authentication".lower():
-                    self.client.ciphering.security = Security.AUTHENTICATION
-                elif it.value.lower() == "Encryption".lower():
-                    self.client.ciphering.security = Security.ENCRYPTION
-                elif it.value.lower() == "AuthenticationEncryption".lower():
-                    self.client.ciphering.security = Security.AUTHENTICATION_ENCRYPTION
-                else:
-                    raise ValueError(
-                        "Invalid Ciphering option: '"
-                        + it.value
-                        + "'. (None, Authentication, Encryption, AuthenticationEncryption)"
-                    )
-            elif it.tag == "V":
-                if it.value.lower() == "Suite0".lower():
-                    self.client.ciphering.securitySuite = SecuritySuite.SUITE_0
-                elif it.value.lower() == "Suite1".lower():
-                    self.client.ciphering.securitySuite = SecuritySuite.SUITE_1
-                elif it.value.lower() == "Suite2".lower():
-                    self.client.ciphering.securitySuite = SecuritySuite.SUITE_2
-                else:
-                    raise ValueError(
-                        "Invalid Ciphering option: '"
-                        + it.value
-                        + "'. (Suite0, Suite1, Suite2)"
-                    )
-            elif it.tag == "T":
-                self.client.ciphering.systemTitle = GXByteBuffer.hexToBytes(it.value)
-            elif it.tag == "M":
-                self.client.serverSystemTitle = GXByteBuffer.hexToBytes(it.value)
-            elif it.tag == "A":
-                self.client.ciphering.authenticationKey = GXByteBuffer.hexToBytes(
-                    it.value
+
+def enum_value(tag, value, enum):
+    for name, item in enum.__members__.items():
+        if value.strip().lower().replace("_", "") in (
+            name.lower().replace("_", ""),
+            str(item.value),
+        ):
+            return item
+    raise ValueError(f"-{tag} expects one of {', '.join(enum.__members__)}")
+
+
+def logical_name(tag, value):
+    fields = value.strip().split(".")
+    if len(fields) != 6:
+        raise ValueError(f"-{tag} expects six dot-separated bytes")
+    return ".".join(str(number(tag, part, 0, 255)) for part in fields)
+
+
+def hex_bytes(tag, value, length=None):
+    value = "".join(value.split()).lower().removeprefix("0x")
+    if not value or len(value) % 2 or not re.fullmatch("[a-f0-9]+", value):
+        raise ValueError(f"-{tag} expects hexadecimal bytes")
+    if length and len(value) != 2 * length:
+        raise ValueError(f"-{tag} expects {length} bytes")
+    return bytearray.fromhex(value)
+
+
+def ascii_or_hex(tag, value):
+    if value.lower().startswith("0x"):
+        return hex_bytes(tag, value)
+    return bytearray(value, "ascii")
+
+
+def serial_media(value, optical):
+    parts = value.split(":")
+    if len(parts) == 1:
+        return GXSerial(value, 300, 7, Parity.EVEN) if optical else GXSerial(value)
+    if len(parts) != 3 or not parts[0] or len(parts[2]) < 3:
+        raise ValueError("-S expects PORT[:BAUD:FRAMING]")
+    port, baud, frame = parts
+    return GXSerial(
+        port,
+        number("S", baud, 1, 2147483647),
+        number("S", frame[0], 5, 8),
+        enum_value("S", frame[1:-1], Parity),
+        StopBits.ONE if number("S", frame[-1], 1, 2) == 1 else StopBits.TWO,
+    )
+
+
+def conformance(value):
+    if value.isdecimal():
+        return Conformance(number("O", value, 0, 0xFFFFFF))
+    flags = Conformance.NONE
+    for name in value.split(","):
+        flags |= enum_value("O", name, Conformance)
+    return flags
+
+
+def parse_arguments(args):
+    """Collect options in command-line order, including repeated -g entries."""
+    read_objects = []
+    options = {}
+    arguments = iter(args)
+    for option in arguments:
+        if (
+            len(option) != 2
+            or option[0] != "-"
+            or option[1] not in ("hpcsriItaPgSCnvoTABDdlFmEVGMKNWwfLbRuxOzZ")
+        ):
+            raise ValueError(f"Unknown option {option}")
+        tag = option[1]
+        value = True if tag in "Iu" else next(arguments, "")
+        if value is not True and (
+            not value.strip() or re.fullmatch("-[a-zA-Z]", value)
+        ):
+            raise ValueError(f"Missing value for {option}")
+        if tag == "g":
+            for entry in re.split("[;,]", value):
+                name, _, index = entry.partition(":")
+                read_objects.append(
+                    (logical_name(tag, name), number(tag, index, 1, 127))
                 )
-            elif it.tag == "B":
-                self.client.ciphering.blockCipherKey = GXByteBuffer.hexToBytes(it.value)
-            elif it.tag == "D":
-                self.client.ciphering.dedicatedKey = GXByteBuffer.hexToBytes(it.value)
-            elif it.tag == "F":
-                self.client.Ciphering.InvocationCounter = int(it.value)
-            elif it.tag == "N":
-                self.generateSecuritySetupLN = it.value
-            elif it.tag == "E":
-                self.exportSecuritySetupLN = it.value
-            elif it.tag == "o":
-                self.outputFile = it.value
-            elif it.tag == "d":
-                if it.value.lower() == "DLMS".lower():
-                    self.client.standard = Standard.DLMS
-                elif it.value.lower() == "India".lower():
-                    self.client.standard = Standard.INDIA
-                    self.client.useUtc2NormalTime = True
-                elif it.value.lower() == "Italy".lower():
-                    self.client.standard = Standard.ITALY
-                    self.client.useUtc2NormalTime = True
-                elif it.value.lower() == "SaudiArabia".lower():
-                    self.client.standard = Standard.SAUDI_ARABIA
-                    self.client.useUtc2NormalTime = True
-                elif it.value.lower() == "IDIS".lower():
-                    self.client.standard = Standard.IDIS
-                if self.client.standard in (
-                    Standard.ITALY,
-                    Standard.INDIA,
-                    Standard.SAUDI_ARABIA,
-                ):
-                    self.client.useUtc2NormalTime = True
-                else:
-                    raise ValueError(
-                        "Invalid DLMS standard option: '"
-                        + it.value
-                        + "'. (DLMS, India, Italy, SaudiArabia, IDIS)"
-                    )
-            elif it.tag == "c":
-                self.client.clientAddress = int(it.value)
-            elif it.tag == "s":
-                if self.client.serverAddress != 1:
-                    self.client.serverAddress = GXDLMSClient.getServerAddress(
-                        self.client.serverAddress, int(it.value)
-                    )
-                else:
-                    self.client.serverAddress = int(it.value)
-            elif it.tag == "l":
-                self.client.serverAddress = GXDLMSClient.getServerAddress(
-                    int(it.value), self.client.serverAddress
-                )
-            elif it.tag == "n":
-                self.client.serverAddress = (
-                    GXDLMSClient.getServerAddressFromSerialNumber(int(it.value))
-                )
-            elif it.tag == "W":
-                self.client.gbtWindowSize = int(it.value)
-            elif it.tag == "w":
-                self.client.hdlcSettings.windowSizeRX = (
-                    self.client.hdlcSettings.windowSizeTX
-                ) = int(it.value)
-            elif it.tag == "f":
-                self.client.hdlcSettings.maxInfoRX = (
-                    self.client.hdlcSettings.maxInfoTX
-                ) = int(it.value)
-            elif it.tag == "L":
-                self.client.manufacturerId = it.value
-            elif it.tag == "?":
-                if it.tag == "c":
-                    raise ValueError("Missing mandatory client option.")
-                if it.tag == "s":
-                    raise ValueError("Missing mandatory server option.")
-                if it.tag == "h":
-                    raise ValueError("Missing mandatory host name option.")
-                if it.tag == "p":
-                    raise ValueError("Missing mandatory port option.")
-                if it.tag == "r":
-                    raise ValueError("Missing mandatory reference option.")
-                if it.tag == "a":
-                    raise ValueError("Missing mandatory authentication option.")
-                if it.tag == "S":
-                    raise ValueError("Missing mandatory Serial port option.\n")
-                if it.tag == "t":
-                    raise ValueError("Missing mandatory trace option.\n")
-                if it.tag == "g":
-                    raise ValueError("Missing mandatory OBIS code option.")
-                if it.tag == "C":
-                    raise ValueError("Missing mandatory Ciphering option.")
-                if it.tag == "v":
-                    raise ValueError(
-                        "Missing mandatory invocation counter logical name option."
-                    )
-                if it.tag == "T":
-                    raise ValueError("Missing mandatory system title option.")
-                if it.tag == "M":
-                    raise ValueError("Missing mandatory meter system title option.")
-                if it.tag == "A":
-                    raise ValueError("Missing mandatory authentication key option.")
-                if it.tag == "B":
-                    raise ValueError("Missing mandatory block cipher key option.")
-                if it.tag == "D":
-                    raise ValueError("Missing mandatory dedicated key option.")
-                if it.tag == "d":
-                    raise ValueError("Missing mandatory DLMS standard option.")
-                self.showHelp()
-                return 1
-            else:
-                self.showHelp()
-                return 1
+        options[tag] = value
+    return options, read_objects
 
-        if not self.media:
-            GXSettings.showHelp()
-            return 1
-        return 0
+
+@dataclass(eq=False, repr=False)
+class _ReadOptions:
+    """Options for the reader, association cache and certificate operations."""
+
+    trace: TraceLevel
+    wait_time: int
+    startup_delay: int
+    output_file: str | None
+    invocation_counter: str | None
+    export: str | None
+    generate: str | None
+
+
+class GXSettings(_ReadOptions):
+    """Parse the same case-sensitive short options as the .NET example."""
+
+    def __init__(self, args):
+        options, self.read_objects = parse_arguments(args)
+        super().__init__(
+            trace=enum_value("t", options.get("t", "Info"), TraceLevel),
+            wait_time=number("x", options.get("x", 5000), 1, 2147483647),
+            startup_delay=number("z", options.get("z", 1000), 0, 2147483647),
+            output_file=options.get("o"),
+            invocation_counter=logical_name("v", options["v"]) if "v" in options else None,
+            export=logical_name("E", options["E"]) if "E" in options else None,
+            generate=logical_name("N", options["N"]) if "N" in options else None,
+        )
+        if self.export and self.generate:
+            raise ValueError("-E and -N are mutually exclusive")
+
+        reference = options.get("r", "ln").lower()
+        if reference not in ("sn", "ln"):
+            raise ValueError("-r expects sn or ln")
+        client = self.client = GXDLMSSecureClient(reference == "ln")
+        interface = client.interface_type = enum_value(
+            "i", options.get("i", "HDLC"), InterfaceType
+        )
+        coap = interface == InterfaceType.COAP
+        if "S" in options:
+            if options.keys() & {"h", "p", "u"}:
+                raise ValueError("Cannot combine serial and network options")
+            self.media = serial_media(
+                options["S"], interface == InterfaceType.HDLC_WITH_MODE_E
+            )
+        else:
+            if not {"h", "p"} <= options.keys():
+                raise ValueError("Specify -h HOST -p PORT or -S PORT")
+            protocol = NetworkType.UDP if coap or "u" in options else NetworkType.TCP
+            self.media = GXNet(
+                protocol, options["h"], number("p", options["p"], 1, 65535)
+            )
+
+        self._configure_client(options)
+        self._security(options)
+
+    @property
+    def signing(self):
+        """Return the signing mode configured on the secure client."""
+        return self.client.ciphering.signing
+
+    @property
+    def unconfirmed(self):
+        """Whether to send broadcast requests without waiting for replies."""
+        return (
+            self.client.settings.broadcast
+            and self.client.service_class == ServiceClass.UN_CONFIRMED
+        )
+
+    def _configure_client(self, options):
+        client = self.client
+        interface = client.interface_type
+        wrapper = interface == InterfaceType.WRAPPER
+        coap = interface == InterfaceType.COAP
+        client.client_address = number(
+            "c", options.get("c", 16), 1, 65535 if wrapper else 255 if coap else 127
+        )
+        server = 1
+        for tag, value in options.items():
+            if tag == "s":
+                server = number(tag, value, 0, 0xFFFFFFF)
+            elif tag == "n":
+                server = client.get_server_address_from_serial_number(
+                    number(tag, value, 0, 2147483647)
+                )
+        if "l" in options:
+            server = client.get_server_address(
+                number("l", options["l"], 0, 16383), number("s", server, 0, 16383)
+            )
+        client.server_address = number(
+            "s", server, 0, 65535 if wrapper else 255 if coap else 0xFFFFFFF
+        )
+        client.auto_increase_invoke_id = "I" in options
+        client.standard = enum_value("d", options.get("d", "DLMS"), Standard)
+        client.use_utc2_normal_time = client.standard in (
+            Standard.ITALY,
+            Standard.INDIA,
+            Standard.SAUDI_ARABIA,
+        )
+        client.manufacturer_id = options.get("L")
+        if "G" in options:
+            network, _, address = options["G"].partition(":")
+            if not address.strip():
+                raise ValueError("-G expects ID:ADDRESS")
+            gateway = GXDLMSGateway()
+            gateway.network_id = number("G", network, 0, 255)
+            gateway.physical_device_address = ascii_or_hex("G", address)
+            client.gateway = gateway
+        if "m" in options or interface in (InterfaceType.PLC, InterfaceType.PLC_HDLC):
+            destination = number("m", options.get("m", 0xFFF), 0, 65535)
+            if not hasattr(client.settings, "plc"):
+                # The two PLC frame encoders use different attribute casing.
+                source = (
+                    PlcSourceAddress.INITIATOR
+                    if interface == InterfaceType.PLC
+                    else PlcHdlcSourceAddress.INITIATOR
+                )
+                client.settings.plc = SimpleNamespace(
+                    macSourceAddress=source, MacSourceAddress=source
+                )
+            client.settings.plc.MacDestinationAddress = destination
+            client.settings.plc.macDestinationAddress = destination
+        if "R" in options:
+            client.service_class = enum_value("R", options["R"], ServiceClass)
+        client.settings.broadcast = "R" in options
+        if "O" in options:
+            client.proposed_conformance = conformance(options["O"])
+        if "Z" in options:
+            if options["Z"].lower() != "v44":
+                raise ValueError("-Z expects v44")
+            client.compression_options.algorithm = Compression.V44
+        if "W" in options:
+            client.set_gbt_window_size(number("W", options["W"], 1, 63))
+        hdlc = client.hdlc_settings
+        if "w" in options:
+            hdlc.window_size_rx = hdlc.window_size_tx = number("w", options["w"], 1, 7)
+        if "f" in options:
+            hdlc.max_info_rx = hdlc.max_info_tx = number("f", options["f"], 32, 2030)
+
+    def _security(self, options):
+        client = self.client
+        client.authentication = enum_value(
+            "a", options.get("a", "None"), Authentication
+        )
+        if "P" in options:
+            client.password = ascii_or_hex("P", options["P"])
+        cipher = client.ciphering
+        cipher.security = enum_value("C", options.get("C", "None"), Security)
+        client.use_protected_release = bool(cipher.security)
+        cipher.security_suite = enum_value(
+            "V", options.get("V", "Suite0"), SecuritySuite
+        )
+        cipher.signing = enum_value("K", options.get("K", "None"), Signing)
+        if self.signing not in (Signing.NONE, Signing.GENERAL_SIGNING):
+            raise ValueError("-K expects None or GeneralSigning")
+        if self.signing and cipher.security_suite == SecuritySuite.SUITE_0:
+            raise ValueError("GeneralSigning requires -V Suite1 or Suite2")
+        if (self.signing or client.settings.broadcast) and not hasattr(
+            cipher, "broadcast_block_cipher_key"
+        ):
+            raise ValueError("Signing and broadcast require gurux-dlms 1.0.207 or later")
+        if client.settings.broadcast and cipher.security:
+            if "b" not in options:
+                raise ValueError("Protected broadcast requires -b")
+            if "D" in options:
+                raise ValueError("Protected broadcast cannot use -D")
+        if "K" in options:
+            client.proposed_conformance |= Conformance.GENERAL_PROTECTION
+        if "T" in options:
+            cipher.system_title = hex_bytes("T", options["T"], 8)
+        if "M" in options:
+            client.server_system_title = hex_bytes("M", options["M"], 8)
+        if "F" in options:
+            cipher.invocation_counter = number("F", options["F"], 0, 0xFFFFFFFF)
+        length = 32 if cipher.security_suite == SecuritySuite.SUITE_2 else 16
+        for tag, attribute in (
+            ("A", "authentication_key"),
+            ("B", "block_cipher_key"),
+            ("b", "broadcast_block_cipher_key"),
+            ("D", "dedicated_key"),
+        ):
+            if tag in options:
+                setattr(cipher, attribute, hex_bytes(tag, options[tag], length))
+            if (
+                tag in "AB"
+                and (cipher.security or client.authentication == Authentication.HIGH_GMAC)
+                and len(getattr(cipher, attribute) or b"") != length
+            ):
+                raise ValueError(f"-{tag} requires {length} bytes")

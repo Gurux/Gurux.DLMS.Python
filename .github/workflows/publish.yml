@@ -17,6 +17,8 @@ jobs:
   build:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Build and verify distributions
+        id: package
         working-directory: Gurux.DLMS.python
         run: |
           python -m pip install build twine
@@ -32,6 +35,7 @@ jobs:
           python -m twine check dist/*
           python -m pip install dist/*.whl
           python -I -c "from gurux_dlms import GXDLMSClient"
+          python -I -c "from importlib.metadata import version; print('version=' + version('gurux-dlms'))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: distributions
@@ -50,3 +54,63 @@ jobs:
           name: distributions
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  tag:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag the published commit
+        env:
+          TAG: v${{ needs.build.outputs.version }}
+        run: |
+          ref="refs/tags/$TAG"
+          if git ls-remote --exit-code --tags origin "$ref"; then
+            git fetch origin "$ref:$ref"
+            if [ "$(git rev-parse "$ref^{commit}")" != "$GITHUB_SHA" ]; then
+              echo "::error::$TAG already points to another commit"
+              exit 1
+            fi
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$GITHUB_SHA" -m "Release $TAG"
+          git push origin "$ref"
+      - name: Prepare the next patch version
+        env:
+          RELEASE: ${{ needs.build.outputs.version }}
+          VERSION_FILE: Gurux.DLMS.python/setup.py
+        run: |
+          git fetch origin "$GITHUB_REF"
+          git switch --detach FETCH_HEAD
+          next=$(python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          release = os.environ["RELEASE"]
+          if not re.fullmatch(r"\d+\.\d+\.\d+", release):
+              raise SystemExit(f"Expected a major.minor.patch version, got {release}")
+          prefix, patch = release.rsplit(".", 1)
+          upcoming = f"{prefix}.{int(patch) + 1}"
+          path = Path(os.environ["VERSION_FILE"])
+          source = path.read_text(encoding="utf-8")
+          match = re.search(r'(?m)^[ \t]*version\s*=\s*"([^"]+)"', source)
+          if not match:
+              raise SystemExit(f"Could not find version in {path}")
+          if match[1] == release:
+              path.write_text(source[:match.start(1)] + upcoming + source[match.end(1):], encoding="utf-8")
+              print(upcoming)
+          PY
+          )
+          if [ -z "$next" ]; then
+            echo "Version already changed since $RELEASE, skipping update."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Prepare version $next [skip ci]" -- "$VERSION_FILE"
+          git push origin "HEAD:$GITHUB_REF"

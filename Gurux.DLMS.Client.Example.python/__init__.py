@@ -31,7 +31,6 @@
 #  This code is licensed under the GNU General Public License v2.
 #  Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 # ---------------------------------------------------------------------------
-from .GXCmdParameter import GXCmdParameter
 from .GXSettings import GXSettings
-from .GXDLMSReader import GXDLMSReader
-from .GXDLMSSecureClient2 import GXDLMSSecureClient2
+
+__all__ = ["GXSettings"]
