@@ -1764,7 +1764,7 @@ class _GXCommon:
                 ms /= 10000
             _api_value(buff, "set_uint8", "setUInt8")(int(ms))
         #  devitation not used.
-        if skip & DateTimeSkips.DEVITATION != DateTimeSkips.NONE:
+        if skip & DateTimeSkips.DEVITATION != DateTimeSkips.NONE or dt.value.utcoffset() is None:
             _api_value(buff, "set_uint16", "setUInt16")(0x8000)
         else:
             #  Add devitation.

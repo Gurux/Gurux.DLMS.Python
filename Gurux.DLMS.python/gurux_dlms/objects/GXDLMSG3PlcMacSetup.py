@@ -1186,10 +1186,10 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
                 it.tmrValidTime = _api_value(
                     reader, "read_element_content_as_int", "readElementContentAsInt"
                 )("TMRValidTime")
-                it.NeighbourValidTime = _api_value(
+                it.neighbour_valid_time = _api_value(
                     reader, "read_element_content_as_int", "readElementContentAsInt"
                 )("NeighbourValidTime")
-                self.__neighbourTable.Add(it)
+                self.__neighbourTable.append(it)
             _api_value(reader, "read_end_element", "readEndElement")("NeighbourTable")
 
     def __loadMacPosTable(self, reader):
@@ -1211,7 +1211,7 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
                 _api_slot(it, "valid_time", "validTime").value = _api_value(
                     reader, "read_element_content_as_int", "readElementContentAsInt"
                 )("ValidTime")
-                self.__macPosTable.Add(it)
+                self.__macPosTable.append(it)
             _api_value(reader, "read_end_element", "readEndElement")("MacPosTable")
 
     def load(self, reader):
@@ -1332,7 +1332,7 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
                     "TxCoeff", _api_value(it, "tx_coeff", "txCoeff")
                 )
                 _api_value(writer, "write_element_string", "writeElementString")(
-                    "Lqi", it.Lqi
+                    "Lqi", it.lqi
                 )
                 _api_value(writer, "write_element_string", "writeElementString")(
                     "PhaseDifferential",

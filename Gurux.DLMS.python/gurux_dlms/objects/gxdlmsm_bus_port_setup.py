@@ -75,7 +75,7 @@ class GXDLMSMBusPortSetup(_CosemObject):
         ("PrimaryAddress", "primary_address", "named", None),
         ("IdentificationNumber", "identification_number", "named", None),
         ("ManufacturerId", "manufacturer_id", "named", None),
-        ("Version", "m_bus_version", "named", None),
+        ("MBusVersion", "m_bus_version", "named", None),
         ("DeviceType", "device_type", "named", None),
         ("MaxPduSize", "max_pdu_size", "named", None),
         ("ListeningWindow", "listening_window", "named", None),

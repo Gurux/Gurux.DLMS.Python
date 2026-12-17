@@ -564,7 +564,6 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     index = reader.read_element_content_as_int("Index")
                     item.element = GXDLMSTargetObject(obj, index)
                     reader.read_end_element("Target")
-                reader.read_end_element("Item")
                 self.elements.append(item)
 
             reader.read_end_element("Elements")

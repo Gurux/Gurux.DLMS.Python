@@ -553,9 +553,9 @@ def _read_xml_value(element):
     if data_type == DataType.NONE:
         return None if text is None else text
     if data_type == DataType.BOOLEAN:
-        if text not in ("0", "1"):
+        if text not in ("0", "1", "True", "False", "true", "false"):
             raise ValueError(_GXLocalizer.gettext("A boolean value is required."))
-        return text == "1"
+        return text in ("1", "True", "true")
     if data_type in (DataType.STRING, DataType.STRING_UTF8, DataType.BITSTRING):
         return _native(data_type, text or "")
     if data_type == DataType.OCTET_STRING:

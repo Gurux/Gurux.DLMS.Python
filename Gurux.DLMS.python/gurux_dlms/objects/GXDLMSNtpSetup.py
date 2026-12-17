@@ -287,15 +287,15 @@ class GXDLMSNtpSetup(GXDLMSObject, IGXDLMSBase):
             _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
             # Add count
             _GXCommon.set_object_count(len(self.keys), bb)
-            for it in self.keys:
+            for key_id, key in self.keys.items():
                 _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
                 # Count
                 _api_value(bb, "set_uint8", "setUInt8")(2)
                 _api_value(bb, "set_uint8", "setUInt8")(DataType.UINT32)
-                _api_value(bb, "set_uint32", "setUInt32")(it.key)
+                _api_value(bb, "set_uint32", "setUInt32")(key_id)
                 _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-                _GXCommon.set_object_count(len(it.value), bb)
-                bb.set(it.value)
+                _GXCommon.set_object_count(len(key), bb)
+                bb.set(key)
             ret = bb.array()
         elif e.index == 7:
             ret = self.client_key
@@ -395,13 +395,13 @@ class GXDLMSNtpSetup(GXDLMSObject, IGXDLMSBase):
             "Authentication", int(self.authentication)
         )
         _api_value(writer, "write_start_element", "writeStartElement")("Keys")
-        for it in self.keys:
+        for key_id, key in self.keys.items():
             _api_value(writer, "write_start_element", "writeStartElement")("Item")
             _api_value(writer, "write_element_string", "writeElementString")(
-                "ID", str(it.key)
+                "ID", str(key_id)
             )
             _api_value(writer, "write_element_string", "writeElementString")(
-                "Key", GXByteBuffer.hex(it.value, False)
+                "Key", GXByteBuffer.hex(key, False)
             )
             _api_value(writer, "write_end_element", "writeEndElement")()
         _api_value(writer, "write_end_element", "writeEndElement")()

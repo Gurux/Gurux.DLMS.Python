@@ -167,6 +167,7 @@ class GXDLMSObjectCollection(list):
                     except Exception:
                         # pylint:disable=raise-missing-from
                         raise ValueError("Invalid object type: " + target + ".")
+                    object_element = current_element
                     obj = _GXObjectFactory.create_object(type_)
                     obj.version = 0
                     reader.objects.append(obj)
@@ -253,6 +254,15 @@ class GXDLMSObjectCollection(list):
                     # pylint:disable=broad-except
                     try:
                         obj.load(reader)
+                        # Preserve trailing fields added by newer XML schemas.
+                        # Only direct children can be extensions.
+                        remaining = list(object_element)
+                        if reader.current_element in remaining:
+                            obj._xml_extensions = remaining[remaining.index(reader.current_element):]
+                            for field in obj._xml_extensions:
+                                for _ in field.iter():
+                                    if not reader.is_eof():
+                                        reader.get_next()
                     except Exception as ex:
                         raise ValueError(
                             _GXLocalizer.gettext(
@@ -277,7 +287,8 @@ class GXDLMSObjectCollection(list):
             ):
                 break
         for obj in reader.objects:
-            getattr(obj, "post_load", _api_value(obj, "post_load", "postLoad"))(reader)
+            if hasattr(obj, "post_load") or hasattr(obj, "postLoad"):
+                _api_value(obj, "post_load", "postLoad")(reader)
         return reader.objects
 
     def save(self, name, settings=None):
@@ -322,7 +333,7 @@ class GXDLMSObjectCollection(list):
                 ET.SubElement(node, "Description").text = it.description
 
             # Add access rights.
-            if lnVersion < 3:
+            if lnVersion < 3 or it.object_type == ObjectType.ASSOCIATION_SHORT_NAME:
                 sb = ""
                 pos = 1
                 while (
@@ -390,6 +401,9 @@ class GXDLMSObjectCollection(list):
                 writer.objects = []
                 writer.objects.append(node)
                 it.save(writer)
+                for field in getattr(it, "_xml_extensions", ()):
+                    if node.find(field.tag) is None:
+                        node.append(field)
 
         str_ = minidom.parseString(
             ET.tostring(objects, encoding="utf-8", method="xml")

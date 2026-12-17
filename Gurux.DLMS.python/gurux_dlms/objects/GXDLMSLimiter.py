@@ -434,6 +434,7 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
                     _api_slot(
                         self.monitored_value, "logical_name", "logicalName"
                     ).value = ln
+            self.monitored_attribute_index = reader.read_element_content_as_int("Index")
             _api_value(reader, "read_end_element", "readEndElement")("MonitoredValue")
         self.threshold_active = _api_value(
             reader, "read_element_content_as_object", "readElementContentAsObject"
@@ -544,6 +545,7 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
             _api_value(writer, "write_element_string", "writeElementString")(
                 "LN", _api_value(self.monitored_value, "logical_name", "logicalName")
             )
+            writer.write_element_string("Index", self.monitored_attribute_index)
             _api_value(writer, "write_end_element", "writeEndElement")()
         _api_value(writer, "write_element_object", "writeElementObject")(
             "ThresholdActive",
@@ -636,7 +638,7 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
                 _api_value(self.monitored_value, "object_type", "objectType"),
                 _api_value(self.monitored_value, "logical_name", "logicalName"),
             )
-            if target != self.monitored_value:
+            if target is not None and target != self.monitored_value:
                 self.monitored_value = target
 
     postLoad = _deprecated_method(post_load, "postLoad", "post_load")

@@ -50,7 +50,7 @@ class GXDLMSSFSKReportingSystemList(_CosemObject):
     _MAX_VERSION = 0
     """Highest supported interface version."""
 
-    _XML_FIELDS = (("ReportingSystemList", "reporting_system_list", "named", None),)
+    _XML_FIELDS = (("ReportingSystems", "reporting_system_list", "named", None),)
     """Reference XML tags, canonical field paths and serialization modes."""
 
     def __init__(self, ln: str = "0.0.26.6.0.255", sn: int = 0) -> None:

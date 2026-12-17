@@ -474,6 +474,29 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
     )
     def load_unit_charge_active(cls, reader, name, charge):
         """Execute the load unit charge active operation using the supplied protocol state."""
+        from .._GXObjectFactory import _GXObjectFactory
+
+        if not reader.is_start_element(name, True):
+            return
+        charge.charge_per_unit_scaling.commodity_scale = reader.read_element_content_as_int("Scale")
+        charge.charge_per_unit_scaling.price_scale = reader.read_element_content_as_int("PriceScale")
+        kind = ObjectType(reader.read_element_content_as_int("Type"))
+        ln = reader.read_element_content_as_string("Ln")
+        charge.commodity.target = None
+        if kind != ObjectType.NONE:
+            target = reader.objects.find_by_ln(kind, ln)
+            if target is None:
+                target = _GXObjectFactory.create_object(kind)
+                target.logical_name = ln
+            charge.commodity.target = target
+        charge.commodity.index = reader.read_element_content_as_int("Index")
+        charge.charge_tables = []
+        if reader.is_start_element("ChargeTables", True):
+            while reader.is_start_element("Item", True):
+                item = GXChargeTable()
+                item.index = GXByteBuffer.hex_to_bytes(reader.read_element_content_as_string("Index"))
+                item.charge_per_unit = reader.read_element_content_as_int("ChargePerUnit")
+                charge.charge_tables.append(item)
 
     loadUnitChargeActive = _deprecated_method(
         load_unit_charge_active, "loadUnitChargeActive", "load_unit_charge_active"
@@ -530,6 +553,23 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
     )
     def save_unit_charge_active(cls, writer, name, charge):
         """Execute the save unit charge active operation using the supplied protocol state."""
+        if charge is None:
+            return
+        writer.write_start_element(name)
+        writer.write_element_string("Scale", charge.charge_per_unit_scaling.commodity_scale)
+        writer.write_element_string("PriceScale", charge.charge_per_unit_scaling.price_scale)
+        target = charge.commodity.target
+        writer.write_element_string("Type", int(target.object_type) if target else 0)
+        writer.write_element_string("Ln", target.logical_name if target else "0.0.0.0.0.0")
+        writer.write_element_string("Index", charge.commodity.index)
+        writer.write_start_element("ChargeTables")
+        for item in charge.charge_tables or ():
+            writer.write_start_element("Item")
+            writer.write_element_string("Index", GXByteBuffer.hex(item.index, False))
+            writer.write_element_string("ChargePerUnit", item.charge_per_unit)
+            writer.write_end_element()
+        writer.write_end_element()
+        writer.write_end_element()
 
     saveUnitChargeActive = _deprecated_method(
         save_unit_charge_active, "saveUnitChargeActive", "save_unit_charge_active"

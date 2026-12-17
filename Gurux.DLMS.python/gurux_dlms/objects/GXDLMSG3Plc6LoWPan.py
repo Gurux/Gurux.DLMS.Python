@@ -1222,7 +1222,7 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
                 "Item", True
             ):
                 it = GXDLMSRoutingTable()
-                self.__routingTable.Add(it)
+                self.__routingTable.append(it)
                 _api_slot(it, "destination_address", "destinationAddress").value = (
                     _api_value(
                         reader, "read_element_content_as_int", "readElementContentAsInt"
@@ -1255,7 +1255,7 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
                 "Item", True
             ):
                 it = GXDLMSContextInformationTable()
-                self.__contextInformationTable.Add(it)
+                self.__contextInformationTable.append(it)
                 it.cid = _api_value(
                     reader,
                     "read_element_content_as_string",
@@ -1528,7 +1528,7 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             for it in self.__contextInformationTable:
                 _api_value(writer, "write_start_element", "writeStartElement")("Item")
                 _api_value(writer, "write_element_string", "writeElementString")(
-                    "CID", it.CID
+                    "CID", it.cid
                 )
                 _api_value(writer, "write_element_string", "writeElementString")(
                     "Context", GXByteBuffer.hex(it.context)

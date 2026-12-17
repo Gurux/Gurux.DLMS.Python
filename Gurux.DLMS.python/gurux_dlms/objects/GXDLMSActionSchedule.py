@@ -301,7 +301,7 @@ class GXDLMSActionSchedule(GXDLMSObject, IGXDLMSBase):
         )
         ln = _api_value(
             reader, "read_element_content_as_string", "readElementContentAsString"
-        )("LN")
+        )("TargetLN" if reader.name() == "TargetLN" else "LN")
         if ot != ObjectType.NONE and ln:
             self.target = _api_value(reader.objects, "find_by_ln", "findByLN")(ot, ln)
             #  if object is not load yet.
@@ -320,12 +320,15 @@ class GXDLMSActionSchedule(GXDLMSObject, IGXDLMSBase):
             while _api_value(reader, "is_start_element", "isStartElement")(
                 "Time", False
             ):
+                last = reader.is_eof()
                 it = _api_value(
                     reader,
                     "read_element_content_as_date_time",
                     "readElementContentAsDateTime",
                 )("Time")
                 self.execution_time.append(it)
+                if last:
+                    break
             _api_value(reader, "read_end_element", "readEndElement")("ExecutionTime")
 
     def save(self, writer):
@@ -335,7 +338,7 @@ class GXDLMSActionSchedule(GXDLMSObject, IGXDLMSBase):
                 "ObjectType", int(_api_value(self.target, "object_type", "objectType"))
             )
             _api_value(writer, "write_element_string", "writeElementString")(
-                "LN", self.target.logical_name if self.target else "0.0.0.0.0.0"
+                "TargetLN", self.target.logical_name if self.target else "0.0.0.0.0.0"
             )
         _api_value(writer, "write_element_string", "writeElementString")(
             "ExecutedScriptSelector", self.executed_script_selector

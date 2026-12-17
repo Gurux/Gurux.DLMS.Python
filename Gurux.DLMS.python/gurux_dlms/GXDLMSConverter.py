@@ -439,7 +439,7 @@ class GXDLMSConverter:
         elif ot == ObjectType.IEC_LOCAL_PORT_SETUP:
             ret = "IecLocalPortSetup"
         elif ot == ObjectType.IEC_TWISTED_PAIR_SETUP:
-            ret = "IEC_TWISTED_PAIR_SETUP"
+            ret = "IecTwistedPairSetup"
         elif ot == ObjectType.IP4_SETUP:
             ret = "Ip4Setup"
         elif ot == ObjectType.MBUS_SLAVE_PORT_SETUP:
@@ -507,7 +507,7 @@ class GXDLMSConverter:
         elif ot == ObjectType.PARAMETER_MONITOR:
             ret = "ParameterMonitor"
         elif ot == ObjectType.TOKEN_GATEWAY:
-            ret = "Token"
+            ret = "TokenGateway"
         elif ot == ObjectType.IEC_6205541_ATTRIBUTES:
             ret = "IEC6205541Attributes"
         elif ot == ObjectType.ARRAY_MANAGER:
@@ -559,7 +559,7 @@ class GXDLMSConverter:
         elif ot == ObjectType.COMMUNICATION_PORT_PROTECTION:
             ret = "CommunicationPortProtection"
         elif ot == ObjectType.LTE_MONITORING:
-            ret = "GXDLMSLteMonitoring"
+            ret = "LteMonitoring"
         elif ot == ObjectType.COAP_SETUP:
             ret = "CoAPSetup"
         elif ot == ObjectType.COAP_DIAGNOSTIC:
@@ -617,7 +617,7 @@ class GXDLMSConverter:
             "IECOpticalPortSetup",
         ):
             ot = ObjectType.IEC_LOCAL_PORT_SETUP
-        elif value == "IEC_TWISTED_PAIR_SETUP":
+        elif value in ("IEC_TWISTED_PAIR_SETUP", "IecTwistedPairSetup"):
             ot = ObjectType.IEC_TWISTED_PAIR_SETUP
         elif value == "Ip4Setup":
             ot = ObjectType.IP4_SETUP
@@ -737,7 +737,7 @@ class GXDLMSConverter:
             ot = ObjectType.G3_PLC6_LO_WPAN
         elif value == "CommunicationPortProtection":
             ot = ObjectType.COMMUNICATION_PORT_PROTECTION
-        elif value == "GXDLMSLteMonitoring":
+        elif value in ("GXDLMSLteMonitoring", "LteMonitoring"):
             ot = ObjectType.LTE_MONITORING
         elif value == "CoAPSetup":
             ot = ObjectType.COAP_SETUP

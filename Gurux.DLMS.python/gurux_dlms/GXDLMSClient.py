@@ -2287,6 +2287,28 @@ class GXDLMSClient(object):
 
     createObject = _deprecated_method(create_object, "createObject", "create_object")
 
+    def data_notification_confirm(self, notify):
+        """Acknowledge a complete confirmed data notification (Push Setup v2)."""
+        if (
+            notify is None
+            or not self.use_logical_name_referencing
+            or not notify.complete
+            or notify.more_data != RequestTypes.NONE
+            or notify.error
+            or notify.command != Command.DATA_NOTIFICATION
+            or not notify.invoke_id & 0x40000000
+        ):
+            raise ValueError("Expected a complete confirmed data notification.")
+        if notify.ciphered_command != Command.NONE and (
+            self.settings.cipher is None or not self.settings.cipher.security
+        ):
+            raise ValueError("Protected notification requires a protected confirmation.")
+        p = GXDLMSLNParameters(
+            self.settings, notify.invoke_id & 0x40FFFFFF,
+            Command.DATA_NOTIFICATION_CONFIRM, 0, None, None, 0xFF
+        )
+        return GXDLMS.get_ln_messages(p)
+
     @_canonical_api("receiverReady", "receiver_ready", "instance", {}, "method")
     def receiver_ready(self, type_):
         """Execute the receiver ready operation using the supplied protocol state."""

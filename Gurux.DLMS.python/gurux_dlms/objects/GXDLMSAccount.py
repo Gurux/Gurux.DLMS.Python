@@ -575,7 +575,7 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("loadReferences", "load_references", "class", {}, "method")
     def load_references(cls, reader, name, list_):
         """Execute the load references operation using the supplied protocol state."""
-        list_ = []
+        list_.clear()
         if _api_value(reader, "is_start_element", "isStartElement")(name, True):
             while _api_value(reader, "is_start_element", "isStartElement")(
                 "Item", True
@@ -603,7 +603,7 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     )
     def load_credit_charge_configurations(cls, reader, list_):
         """Execute the load credit charge configurations operation using the supplied protocol state."""
-        list_ = []
+        list_.clear()
         if _api_value(reader, "is_start_element", "isStartElement")(
             "CreditChargeConfigurations", True
         ):
@@ -649,7 +649,7 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     )
     def load_token_gateway_configurations(cls, reader, list_):
         """Execute the load token gateway configurations operation using the supplied protocol state."""
-        list_ = []
+        list_.clear()
         if _api_value(reader, "is_start_element", "isStartElement")(
             "TokenGatewayConfigurations", True
         ):

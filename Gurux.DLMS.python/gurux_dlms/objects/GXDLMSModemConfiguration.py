@@ -309,9 +309,9 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
             _api_value(reader, "read_end_element", "readEndElement")(
                 "InitialisationStrings"
             )
-        self.modem_profile = _api_value(
+        self.modem_profile = (_api_value(
             reader, "read_element_content_as_string", "readElementContentAsString"
-        )("ModemProfile", "").split(";")
+        )("ModemProfile", "") or "").split(";")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""

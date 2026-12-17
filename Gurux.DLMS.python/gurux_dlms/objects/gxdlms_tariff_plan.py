@@ -63,7 +63,7 @@ class GXDLMSTariffPlan(_CosemObject):
     _XML_FIELDS = (
         ("Name", "calendar_name", "named", None),
         ("Enabled", "enabled", "named", None),
-        ("Plan", "plan", "named", None),
+        ("Plan", "plan", "typed", None),
         ("ActivationTime", "activation_time", "named", None),
     )
     """Reference XML tags, canonical field paths and serialization modes."""

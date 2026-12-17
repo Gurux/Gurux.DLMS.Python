@@ -548,7 +548,7 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
         if isinstance(self.__port, GXDLMSData):
             self.__port = _api_value(reader.objects, "find_by_ln", "findByLN")(
                 ObjectType.NONE, self.__port.logical_name
-            )
+            ) or self.__port
 
     postLoad = _deprecated_method(post_load, "postLoad", "post_load")
 

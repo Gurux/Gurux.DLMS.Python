@@ -315,7 +315,7 @@ class GXDLMS:
             cmd = Command.GLO_SET_RESPONSE
         elif command == Command.METHOD_RESPONSE:
             cmd = Command.GLO_METHOD_RESPONSE
-        elif command == Command.DATA_NOTIFICATION:
+        elif command in (Command.DATA_NOTIFICATION, Command.DATA_NOTIFICATION_CONFIRM):
             cmd = Command.GENERAL_GLO_CIPHERING
         elif command == Command.RELEASE_REQUEST:
             cmd = Command.RELEASE_REQUEST
@@ -353,7 +353,7 @@ class GXDLMS:
             cmd = Command.DED_SET_RESPONSE
         elif command == Command.METHOD_RESPONSE:
             cmd = Command.DED_METHOD_RESPONSE
-        elif command == Command.DATA_NOTIFICATION:
+        elif command in (Command.DATA_NOTIFICATION, Command.DATA_NOTIFICATION_CONFIRM):
             cmd = Command.GENERAL_DED_CIPHERING
         elif command == Command.RELEASE_REQUEST:
             cmd = Command.RELEASE_REQUEST
@@ -480,6 +480,7 @@ class GXDLMS:
             if p.command in (
                 Command.EVENT_NOTIFICATION,
                 Command.DATA_NOTIFICATION,
+                Command.DATA_NOTIFICATION_CONFIRM,
                 Command.ACCESS_REQUEST,
                 Command.ACCESS_RESPONSE,
             ):
@@ -3859,6 +3860,13 @@ class GXDLMS:
                 Command.DED_CONFIRMED_SERVICE_ERROR,
             ):
                 GXDLMS.handle_glo_ded_response(settings, data, index)
+            elif cmd == Command.DATA_NOTIFICATION_CONFIRM:
+                if data.more_data == RequestTypes.NONE:
+                    data.invoke_id = data.data.get_uint32()
+                    length = data.data.get_uint8()
+                    if length not in (0, 12) or data.data.available() != length:
+                        raise ValueError("Invalid notification confirmation.")
+                    data.data.position += length
             elif cmd == Command.DATA_NOTIFICATION:
                 GXDLMS.handle_data_notification(settings, data)
             elif cmd == Command.EVENT_NOTIFICATION:
@@ -4480,6 +4488,8 @@ class GXDLMS:
                     data, "more_data", "moreData"
                 )
                 notify.command = data.command
+                notify.invoke_id = data.invoke_id
+                notify.ciphered_command = data.ciphered_command
                 data.command = Command.NONE
                 notify.time = data.time
                 data.time = None

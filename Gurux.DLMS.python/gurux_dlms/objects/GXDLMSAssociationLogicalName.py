@@ -1088,6 +1088,14 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
+        # Association access entries belong to this association only.
+        self._xml_object_list = None
+        if reader.name() == "ObjectList":
+            self._xml_object_list = reader.current_element
+            for _ in self._xml_object_list.iter():
+                if reader.is_eof():
+                    return
+                reader.get_next()
         self.client_sap = _api_value(
             reader, "read_element_content_as_int", "readElementContentAsInt"
         )("ClientSAP")
@@ -1196,7 +1204,7 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
         if _api_value(reader, "is_start_element", "isStartElement")(
             "AuthenticationMechanismName", True
         ):
-            self.authentication_mechanism_name.JointIsoCtt = _api_value(
+            self.authentication_mechanism_name.joint_iso_ctt = _api_value(
                 reader, "read_element_content_as_int", "readElementContentAsInt"
             )("JointIsoCtt")
             self.authentication_mechanism_name.country = _api_value(
@@ -1258,6 +1266,8 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
+        if getattr(self, "_xml_object_list", None) is not None:
+            writer.get_target().append(self._xml_object_list)
         _api_value(writer, "write_element_string", "writeElementString")(
             "ClientSAP", self.client_sap
         )

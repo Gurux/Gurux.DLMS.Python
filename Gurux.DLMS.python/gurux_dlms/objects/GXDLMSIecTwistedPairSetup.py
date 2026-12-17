@@ -58,7 +58,7 @@ class GXDLMSIecTwistedPairSetup(GXDLMSObject, IGXDLMSBase):
         ln : Logical Name of the object.
         sn : Short Name of the object.
         """
-        GXDLMSObject.__init__(self, ObjectType.IEC_HDLC_SETUP, ln, sn)
+        GXDLMSObject.__init__(self, ObjectType.IEC_TWISTED_PAIR_SETUP, ln, sn)
         # Working mode.
         self.mode = IecTwistedPairSetupMode.INACTIVE
         # Communication speed.
@@ -254,11 +254,11 @@ class GXDLMSIecTwistedPairSetup(GXDLMSObject, IGXDLMSBase):
             "Speed", self.speed
         )
         _api_value(writer, "write_element_string", "writeElementString")(
-            "LN", GXByteBuffer.hex(self.primary_addresses)
+            "PrimaryAddresses", GXByteBuffer.hex(self.primary_addresses)
         )
         if self.tabis:
             _api_value(writer, "write_element_string", "writeElementString")(
-                "LN", GXByteBuffer.hex(self.tabis)
+                "Tabis", GXByteBuffer.hex(self.tabis)
             )
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

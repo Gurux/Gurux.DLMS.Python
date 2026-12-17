@@ -35,6 +35,11 @@ from .._api_migration import (
 )
 
 
+import datetime
+import math
+import time
+from ..GXDateTime import GXDateTime
+from ..enums import Command, Priority
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
 from ..enums import ErrorCode
@@ -88,7 +93,62 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
         self.push_protection_parameters = []
         self.push_operation_method = PushOperationMethod.UNCONFIRMED_FAILURE
         self.confirmation_parameters = GXPushConfirmationParameter()
+        self._pending_push = None
         self.last_confirmation_date_time = None
+
+    @property
+    def confirmation_pending(self):
+        return self._pending_push is not None
+
+    def handle_push_confirmation(self, reply):
+        """Complete a pending confirmed push once, on its own transport."""
+        state = self._pending_push
+        if (not state or not reply.complete or reply.error or reply.more_data
+                or reply.command != Command.DATA_NOTIFICATION_CONFIRM
+                or (reply.invoke_id & 0x40FFFFFF) != (state["id"] & 0x40FFFFFF)
+                or (state["protected"] and not reply.ciphered_command)):
+            return False
+        self.last_confirmation_date_time = GXDateTime(datetime.datetime.now())
+        self._pending_push = None
+        return True
+
+    def _confirmed_frames(self, settings, date=None, body=None, timeout=0):
+        from ..GXDLMS import GXDLMS
+        from ..GXDLMSLNParameters import GXDLMSLNParameters
+
+        state = self._pending_push
+        protected = bool(settings.cipher and settings.cipher.security)
+        if body is not None:
+            if state or not settings.get_use_logical_name_referencing():
+                raise ValueError("Confirmed push pending or logical names disabled.")
+            flags = 0xC0000000 if settings.priority == Priority.HIGH else 0x40000000
+            state = dict(id=flags | (settings.long_invoke_id & 0xFFFFFF),
+                         date=date, body=bytes(body), protected=protected, retries=0)
+        else:
+            if not state or time.monotonic() - state["start"] < timeout:
+                return []
+            if state["retries"] >= self.number_of_retries:
+                self._pending_push = None
+                return []
+            delay = self.repetition_delay2
+            wait = float(delay.min)
+            for _ in range(state["retries"]):
+                wait = min(delay.max, wait * delay.exponent / 100)
+            if time.monotonic() - state["start"] < timeout + math.ceil(min(delay.max, wait)):
+                return []
+            if protected != state["protected"]:
+                raise ValueError("Push protection changed.")
+        p = GXDLMSLNParameters(settings, state["id"], Command.DATA_NOTIFICATION,
+                               0, None, GXByteBuffer(state["body"]), 0xFF)
+        p.time = GXDateTime(state["date"]) if state["date"] is not None else None
+        frames = GXDLMS.get_ln_messages(p)
+        if body is None:
+            state["retries"] += 1
+        else:
+            settings.long_invoke_id = (settings.long_invoke_id + 1) & 0xFFFFFF
+        state["start"] = time.monotonic()
+        self._pending_push = state
+        return frames
 
     @_canonical_api("getValues", "get_values", "instance", {}, "method")
     def get_values(self):
@@ -1292,11 +1352,8 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                             )
                         ),
                     )
-                    _api_value(writer, "write_start_element", "writeStartElement")(
-                        "IdentifiedKey"
-                    )
                     _api_value(writer, "write_element_string", "writeElementString")(
-                        "KeyType",
+                        "IdentifiedKey",
                         int(
                             _api_value(
                                 _api_value(
@@ -1309,12 +1366,8 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                             )
                         ),
                     )
-                    _api_value(writer, "write_end_element", "writeEndElement")()
-                    _api_value(writer, "write_start_element", "writeStartElement")(
-                        "WrappedKey"
-                    )
                     _api_value(writer, "write_element_string", "writeElementString")(
-                        "KeyType",
+                        "WrappedKeyType",
                         int(
                             _api_value(
                                 _api_value(
@@ -1328,7 +1381,7 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                         ),
                     )
                     _api_value(writer, "write_element_string", "writeElementString")(
-                        "Key",
+                        "WrappedKey",
                         GXByteBuffer.hex(
                             _api_value(
                                 _api_value(it, "key_info", "keyInfo"),
@@ -1338,12 +1391,8 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                             False,
                         ),
                     )
-                    _api_value(writer, "write_end_element", "writeEndElement")()
-                    _api_value(writer, "write_start_element", "writeStartElement")(
-                        "AgreedKey"
-                    )
                     _api_value(writer, "write_element_string", "writeElementString")(
-                        "Parameters",
+                        "WrappedKeyParameters",
                         GXByteBuffer.hex(
                             _api_value(
                                 _api_value(it, "key_info", "keyInfo"),
@@ -1354,7 +1403,7 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                         ),
                     )
                     _api_value(writer, "write_element_string", "writeElementString")(
-                        "Data",
+                        "AgreedKeyData",
                         GXByteBuffer.hex(
                             _api_value(
                                 _api_value(it, "key_info", "keyInfo"),
@@ -1364,7 +1413,6 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                             False,
                         ),
                     )
-                    _api_value(writer, "write_end_element", "writeEndElement")()
                     _api_value(writer, "write_end_element", "writeEndElement")()
                 _api_value(writer, "write_end_element", "writeEndElement")()
             if self.version > 1:

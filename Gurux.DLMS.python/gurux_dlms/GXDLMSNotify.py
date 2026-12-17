@@ -454,7 +454,19 @@ class GXDLMSNotify(object):
                 self.add_data(
                     k, _api_value(v, "attribute_index", "attributeIndex"), buff
                 )
-        return self.generate_data_notification_messages(date, buff)
+        if push.version >= 2 and push.push_operation_method == 2:
+            return push._confirmed_frames(self.settings, date, buff.array())
+        from .enums.ServiceClass import ServiceClass
+        previous = self.settings.service_class
+        try:
+            self.settings.service_class = ServiceClass.UN_CONFIRMED
+            return self.generate_data_notification_messages(date, buff)
+        finally:
+            self.settings.service_class = previous
+
+    def retry_push(self, push, timeout_seconds):
+        """Poll from the original transport loop and send any returned frames."""
+        return push._confirmed_frames(self.settings, timeout=timeout_seconds)
 
     generatePushSetupMessages = _deprecated_method(
         generate_push_setup_messages,

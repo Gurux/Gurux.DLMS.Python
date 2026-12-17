@@ -28,6 +28,7 @@
 
 from abc import ABCMeta, abstractmethod
 import datetime
+from typing import Optional
 import logging
 
 from ._api_migration import (
@@ -122,9 +123,22 @@ class GXDLMSServer(object):
         _api_slot(self.settings, "interface_type", "interfaceType").value = (
             interface_type
         )
+        from weakref import WeakKeyDictionary
+        self._execution_times = WeakKeyDictionary()
+        self._last_connection_info = None
         self.hdlc = None
         self.wrapper = None
         self.reset()
+
+    def run(self, now: datetime.datetime) -> Optional[datetime.timedelta]:
+        """Run due server tasks synchronously at the given timezone-aware datetime.
+
+        Schedules use UTC. Return the delay from now to the next task,
+        or None if none is pending.
+        Serialize calls with request handling. Callback exceptions propagate.
+        """
+        from ._ServerScheduler import run
+        return run(self, now)
 
     @_canonical_api("getItems", "get_items", "instance", {}, "method")
     def get_items(self):
@@ -721,7 +735,19 @@ class GXDLMSServer(object):
         )
         for k, v in _api_value(push, "push_object_list", "pushObjectList"):
             self.add_data(k, _api_value(v, "attribute_index", "attributeIndex"), buff)
-        return self.generate_data_notification_messages(date, buff)
+        if push.version >= 2 and push.push_operation_method == 2:
+            return push._confirmed_frames(self.settings, date, buff.array())
+        from .enums.ServiceClass import ServiceClass
+        previous = self.settings.service_class
+        try:
+            self.settings.service_class = ServiceClass.UN_CONFIRMED
+            return self.generate_data_notification_messages(date, buff)
+        finally:
+            self.settings.service_class = previous
+
+    def retry_push(self, push, timeout_seconds):
+        """Poll from the original transport loop and send any returned frames."""
+        return push._confirmed_frames(self.settings, timeout=timeout_seconds)
 
     generatePushSetupMessages = _deprecated_method(
         generate_push_setup_messages,
@@ -1398,6 +1424,7 @@ class GXDLMSServer(object):
             return
         if not self.initialized:
             raise ValueError("Server not Initialized.")
+        self._last_connection_info = sr.connection_info
         is_hdlc = self.settings.interface_type in (
             InterfaceType.HDLC,
             InterfaceType.HDLC_WITH_MODE_E,
@@ -1503,6 +1530,14 @@ class GXDLMSServer(object):
                             self.reply_data,
                         )
                     )
+                    return
+                if (self.info.complete and self.info.command == Command.DATA_NOTIFICATION_CONFIRM
+                        and not self.info.more_data):
+                    for obj in self.settings.objects:
+                        if obj.object_type == ObjectType.PUSH_SETUP and obj.handle_push_confirmation(self.info):
+                            break
+                    self.info.clear()
+                    sr.reply = None
                     return
                 if self.info.command == Command.NONE:
                     if self.transaction:
