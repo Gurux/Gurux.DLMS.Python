@@ -106,13 +106,12 @@ class GXEcdsa:
         if self.__privateKey is None:
             raise ValueError("Invalid private key.")
         if self.__privateKey.scheme == Ecc.P256:
-            h = hashlib.sha256()
+            digest = hashlib.sha256(bytes(data)).digest()
         elif self.__privateKey.scheme == Ecc.P384:
-            h = hashlib.sha384()
+            digest = hashlib.sha384(bytes(data)).digest()
         else:
             raise ValueError("Invalid private key scheme.")
-        h.update(data)
-        msg = int.from_bytes(h.digest(), byteorder="big")
+        msg = int.from_bytes(digest, byteorder="big")
         k = int.from_bytes(
             self.__getRandomNumber(self.__privateKey.scheme), byteorder="big"
         )
@@ -215,13 +214,12 @@ class GXEcdsa:
         self.validate(self.__publicKey)
 
         if self.__publicKey.scheme == Ecc.P256:
-            h = hashlib.sha256()
+            digest = hashlib.sha256(bytes(data)).digest()
         elif self.__publicKey.scheme == Ecc.P384:
-            h = hashlib.sha384()
+            digest = hashlib.sha384(bytes(data)).digest()
         else:
             raise ValueError("Invalid private key scheme.")
-        h.update(data)
-        msg = int.from_bytes(h.digest(), byteorder="big")
+        msg = int.from_bytes(digest, byteorder="big")
         size = self.__schemeSize(self.__publicKey.scheme)
         if len(signature) != 2 * size:
             return False

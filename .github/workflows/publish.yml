@@ -3,7 +3,10 @@ name: Publish gurux-dlms to PyPI
 on:
   push:
     branches: [master]
-    paths: [Gurux.DLMS.python/setup.py]
+    paths:
+      - Gurux.DLMS.python/gurux_dlms/**
+      - Gurux.DLMS.python/setup.py
+      - Gurux.DLMS.python/MANIFEST.in
   workflow_dispatch:
 
 permissions:

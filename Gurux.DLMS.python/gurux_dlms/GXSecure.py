@@ -24,9 +24,10 @@
 #
 # SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
 # --------------------------------------------------------------------------
+
 """Public protocol APIs for GXSecure; obsolete spellings remain compatible."""
 
-import random
+import os
 import hashlib
 
 from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
@@ -99,17 +100,11 @@ class GXSecure:
             challenge.set(secret)
         d = challenge.array()
         if settings.authentication == Authentication.HIGH_MD5:
-            md = hashlib.md5()
-            md.update(d)
-            d = md.digest()
+            d = hashlib.md5(bytes(d)).digest()
         elif settings.authentication == Authentication.HIGH_SHA1:
-            md = hashlib.sha1()
-            md.update(d)
-            d = md.digest()
+            d = hashlib.sha1(bytes(d)).digest()
         elif settings.authentication == Authentication.HIGH_SHA256:
-            md = hashlib.sha256()
-            md.update(d)
-            d = md.digest()
+            d = hashlib.sha256(bytes(d)).digest()
         elif settings.authentication == Authentication.HIGH_GMAC:
             #  SC is always Security.Authentication.
             p = AesGcmParameter(
@@ -190,11 +185,7 @@ class GXSecure:
         #  For this reason challenge size is 16 bytes at the moment.
         """* Generates challenge. * * @param authentication * Used authentication. * @return Generated challenge."""
         len_ = 16
-        result = [None] * len_
-        pos = 0
-        while pos != len_:
-            result[pos] = random.randint(0, 255)
-            pos += 1
+        result = list(os.urandom(len_))
         return result
 
     generateChallenge = _deprecated_method(

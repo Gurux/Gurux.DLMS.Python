@@ -572,6 +572,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     #
     @classmethod
     def __getLogicalAndPhysicalAddress(cls, value):
+        """Split the encoded server address into logical and physical components."""
         if value > 0x3FFF:
             logical = int(value >> 14)
             physical = int(value & 0x3FFF)
