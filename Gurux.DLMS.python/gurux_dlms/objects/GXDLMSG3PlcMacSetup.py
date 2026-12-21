@@ -58,6 +58,9 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     """
 
     def __init__(self, ln="0.0.29.1.0.255", sn=0):
+        self.mac_pos_recent_entry_threshold = 120
+        self.mac_pos_recent_entries = 1
+        self.mac_preamble_length = 8
         GXDLMSObject.__init__(self, ObjectType.G3_PLC_MAC_SETUP, ln, sn)
         self.version = 3
         self.__keyTable = []
@@ -267,6 +270,8 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
         if self.version > 2:
             if all_ or self.can_read(26):
                 attributes.append(26)
+        if self.version >= 4:
+            attributes.extend(i for i in range(27, 30) if all_ or self.can_read(i))
         return attributes
 
     getAttributeIndexToRead = _deprecated_method(
@@ -314,7 +319,9 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     )
     def get_attribute_count(self):
         """Return the number of attributes supported by this object version."""
-        if self.version == 3:
+        if self.version >= 4:
+            return 29
+        if self.version >= 3:
             return 26
         if self.version == 2:
             return 25
@@ -327,7 +334,7 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
     def get_method_count(self):
         """Return the number of methods supported by this object version."""
-        if self.version == 3:
+        if self.version >= 3:
             return 2
         return 1
 
@@ -338,6 +345,13 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getValue", "get_value", "instance", {}, "method")
     def get_value(self, settings, e):
         """Read the requested COSEM attribute and report invalid access in the event."""
+        if self.version >= 4:
+            if e.index == 27:
+                return self.mac_pos_recent_entry_threshold
+            if e.index == 28:
+                return self.mac_pos_recent_entries
+            if e.index == 29:
+                return self.mac_preamble_length
         if e.index == 1:
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
@@ -411,6 +425,16 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("setValue", "set_value", "instance", {}, "method")
     def set_value(self, settings, e):
         """Assign a decoded COSEM attribute and report invalid access in the event."""
+        if self.version >= 4:
+            if e.index == 27:
+                self.mac_pos_recent_entry_threshold = int(e.value)
+                return
+            if e.index == 28:
+                self.mac_pos_recent_entries = int(e.value)
+                return
+            if e.index == 29:
+                self.mac_preamble_length = int(e.value)
+                return
         if e.index == 1:
             self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
@@ -926,7 +950,11 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
             self.__macTransmitAtten,
             self.__macPosTable,
             self.__macDuplicateDetectionTtl,
-        )
+        ) + ((
+            self.mac_pos_recent_entry_threshold,
+            self.mac_pos_recent_entries,
+            self.mac_preamble_length,
+        ) if self.version >= 4 else ())
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -1036,7 +1064,11 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("MAC transmit atten"),
             _GXLocalizer.gettext("MAC pos table"),
             _GXLocalizer.gettext("MAC duplicate detection ttl"),
-        )
+        ) + ((
+            _GXLocalizer.gettext("Mac pos recent entry threshold"),
+            _GXLocalizer.gettext("Mac pos recent entries"),
+            _GXLocalizer.gettext("Mac preamble length"),
+        ) if self.version >= 4 else ())
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -1055,6 +1087,13 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
     def get_data_type(self, index):
         """Return the DLMS wire type of the requested attribute or value."""
+        if self.version >= 4:
+            if index == 27:
+                return DataType.UINT8
+            if index == 28:
+                return DataType.UINT16
+            if index == 29:
+                return DataType.UINT8
         if index == 1:
             ret = DataType.OCTET_STRING
         elif index == 2:

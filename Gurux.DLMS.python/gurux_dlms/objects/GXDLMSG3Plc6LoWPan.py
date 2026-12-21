@@ -66,6 +66,23 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
                 ln: Logical Name of the object.
                 sn: Short Name of the object.
         """
+        self.delay_low_lqi = 0
+        self.delay_high_lqi = 0
+        self.rreq_jitter_low_lqi = 52
+        self.rreq_jitter_high_lqi = 120
+        self.trickle_data_enabled = False
+        self.trickle_lqi_threshold_low = 80
+        self.trickle_step = 1
+        self.trickle_imin = 1200
+        self.trickle_max_ki = 3
+        self.trickle_adaptive_imin = True
+        self.trickle_adaptive_ki = False
+        self.cluster_trickle_enabled = False
+        self.cluster_min_lqi = 90
+        self.cluster_trickle_k = 3
+        self.cluster_rreq_route_cost_deviation = 4
+        self.cluster_trickle_i = 0
+        self.trickle_lqi_threshold_high = 90
         GXDLMSObject.__init__(self, ObjectType.G3_PLC6_LO_WPAN, ln, sn)
         self.version = 3
         self.__blacklistTable = []
@@ -556,6 +573,8 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
                     # HighLQI
                     if all_ or self.can_read(23):
                         attributes.append(23)
+        if self.version >= 4:
+            attributes.extend(i for i in range(24, 41) if all_ or self.can_read(i))
         return attributes
 
     getAttributeIndexToRead = _deprecated_method(
@@ -569,6 +588,8 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
     )
     def get_attribute_count(self):
         """Return the number of attributes supported by this object version."""
+        if self.version >= 4:
+            return 40
         if self.version == 0:
             return 16
         if self.version == 1:
@@ -600,6 +621,41 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
 
         Returns:
             Value of the attribute index."""
+        if self.version >= 4:
+            if e.index == 24:
+                return self.delay_low_lqi
+            if e.index == 25:
+                return self.delay_high_lqi
+            if e.index == 26:
+                return self.rreq_jitter_low_lqi
+            if e.index == 27:
+                return self.rreq_jitter_high_lqi
+            if e.index == 28:
+                return self.trickle_data_enabled
+            if e.index == 29:
+                return self.trickle_lqi_threshold_low
+            if e.index == 30:
+                return self.trickle_step
+            if e.index == 31:
+                return self.trickle_imin
+            if e.index == 32:
+                return self.trickle_max_ki
+            if e.index == 33:
+                return self.trickle_adaptive_imin
+            if e.index == 34:
+                return self.trickle_adaptive_ki
+            if e.index == 35:
+                return self.cluster_trickle_enabled
+            if e.index == 36:
+                return self.cluster_min_lqi
+            if e.index == 37:
+                return self.cluster_trickle_k
+            if e.index == 38:
+                return self.cluster_rreq_route_cost_deviation
+            if e.index == 39:
+                return self.cluster_trickle_i
+            if e.index == 40:
+                return self.trickle_lqi_threshold_high
         if e.index == 1:
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
@@ -856,6 +912,58 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("setValue", "set_value", "instance", {}, "method")
     def set_value(self, settings, e):
         """Assign a decoded COSEM attribute and report invalid access in the event."""
+        if self.version >= 4:
+            if e.index == 24:
+                self.delay_low_lqi = int(e.value)
+                return
+            if e.index == 25:
+                self.delay_high_lqi = int(e.value)
+                return
+            if e.index == 26:
+                self.rreq_jitter_low_lqi = int(e.value)
+                return
+            if e.index == 27:
+                self.rreq_jitter_high_lqi = int(e.value)
+                return
+            if e.index == 28:
+                self.trickle_data_enabled = bool(e.value)
+                return
+            if e.index == 29:
+                self.trickle_lqi_threshold_low = int(e.value)
+                return
+            if e.index == 30:
+                self.trickle_step = int(e.value)
+                return
+            if e.index == 31:
+                self.trickle_imin = int(e.value)
+                return
+            if e.index == 32:
+                self.trickle_max_ki = int(e.value)
+                return
+            if e.index == 33:
+                self.trickle_adaptive_imin = bool(e.value)
+                return
+            if e.index == 34:
+                self.trickle_adaptive_ki = bool(e.value)
+                return
+            if e.index == 35:
+                self.cluster_trickle_enabled = bool(e.value)
+                return
+            if e.index == 36:
+                self.cluster_min_lqi = int(e.value)
+                return
+            if e.index == 37:
+                self.cluster_trickle_k = int(e.value)
+                return
+            if e.index == 38:
+                self.cluster_rreq_route_cost_deviation = int(e.value)
+                return
+            if e.index == 39:
+                self.cluster_trickle_i = int(e.value)
+                return
+            if e.index == 40:
+                self.trickle_lqi_threshold_high = int(e.value)
+                return
         if e.index == 1:
             self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
@@ -1002,7 +1110,25 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             self.__destinationAddress,
             self.__lowLQI,
             self.__highLQI,
-        )
+        ) + ((
+            self.delay_low_lqi,
+            self.delay_high_lqi,
+            self.rreq_jitter_low_lqi,
+            self.rreq_jitter_high_lqi,
+            self.trickle_data_enabled,
+            self.trickle_lqi_threshold_low,
+            self.trickle_step,
+            self.trickle_imin,
+            self.trickle_max_ki,
+            self.trickle_adaptive_imin,
+            self.trickle_adaptive_ki,
+            self.cluster_trickle_enabled,
+            self.cluster_min_lqi,
+            self.cluster_trickle_k,
+            self.cluster_rreq_route_cost_deviation,
+            self.cluster_trickle_i,
+            self.trickle_lqi_threshold_high,
+        ) if self.version >= 4 else ())
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -1033,7 +1159,25 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Destination address"),
             _GXLocalizer.gettext("Low lqi"),
             _GXLocalizer.gettext("High lqi"),
-        )
+        ) + ((
+            _GXLocalizer.gettext("Delay low lqi"),
+            _GXLocalizer.gettext("Delay high lqi"),
+            _GXLocalizer.gettext("Rreq jitter low lqi"),
+            _GXLocalizer.gettext("Rreq jitter high lqi"),
+            _GXLocalizer.gettext("Trickle data enabled"),
+            _GXLocalizer.gettext("Trickle lqi threshold low"),
+            _GXLocalizer.gettext("Trickle step"),
+            _GXLocalizer.gettext("Trickle imin"),
+            _GXLocalizer.gettext("Trickle max ki"),
+            _GXLocalizer.gettext("Trickle adaptive imin"),
+            _GXLocalizer.gettext("Trickle adaptive ki"),
+            _GXLocalizer.gettext("Cluster trickle enabled"),
+            _GXLocalizer.gettext("Cluster min lqi"),
+            _GXLocalizer.gettext("Cluster trickle k"),
+            _GXLocalizer.gettext("Cluster rreq route cost deviation"),
+            _GXLocalizer.gettext("Cluster trickle i"),
+            _GXLocalizer.gettext("Trickle lqi threshold high"),
+        ) if self.version >= 4 else ())
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -1047,6 +1191,41 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
         Returns:
             Device data type of the object."""
         # LN.
+        if self.version >= 4:
+            if index == 24:
+                return DataType.UINT16
+            if index == 25:
+                return DataType.UINT16
+            if index == 26:
+                return DataType.UINT8
+            if index == 27:
+                return DataType.UINT8
+            if index == 28:
+                return DataType.BOOLEAN
+            if index == 29:
+                return DataType.UINT8
+            if index == 30:
+                return DataType.UINT8
+            if index == 31:
+                return DataType.UINT16
+            if index == 32:
+                return DataType.UINT8
+            if index == 33:
+                return DataType.BOOLEAN
+            if index == 34:
+                return DataType.BOOLEAN
+            if index == 35:
+                return DataType.BOOLEAN
+            if index == 36:
+                return DataType.UINT8
+            if index == 37:
+                return DataType.UINT8
+            if index == 38:
+                return DataType.UINT8
+            if index == 39:
+                return DataType.UINT16
+            if index == 40:
+                return DataType.UINT8
         if index == 1:
             return DataType.OCTET_STRING
         # MaxHops

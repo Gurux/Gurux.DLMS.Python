@@ -90,6 +90,18 @@ class GXDLMSDisconnectControl(GXDLMSObject, IGXDLMSBase):
         remote_reconnect, "remoteReconnect", "remote_reconnect"
     )
 
+    def manual_disconnect(self, client):
+        """Build the version 2 manual disconnect request."""
+        if self.version < 2:
+            raise ValueError("Manual actions require Disconnect Control version 2.")
+        return client.method(self, 3, int(0), DataType.INT8)
+
+    def manual_reconnect(self, client):
+        """Build the version 2 manual reconnect request."""
+        if self.version < 2:
+            raise ValueError("Manual actions require Disconnect Control version 2.")
+        return client.method(self, 4, int(0), DataType.INT8)
+
     @_canonical_api("getValues", "get_values", "instance", {}, "method")
     def get_values(self):
         """Return native COSEM attribute values in protocol index order."""
@@ -146,7 +158,7 @@ class GXDLMSDisconnectControl(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
     def get_method_count(self):
         """Return the number of methods supported by this object version."""
-        return 2
+        return 4 if self.version >= 2 else 2
 
     getMethodCount = _deprecated_method(
         get_method_count, "getMethodCount", "get_method_count"
@@ -170,7 +182,8 @@ class GXDLMSDisconnectControl(GXDLMSObject, IGXDLMSBase):
         return (
             _GXLocalizer.gettext("Remote disconnect"),
             _GXLocalizer.gettext("Remote reconnect"),
-        )
+        ) + ((_GXLocalizer.gettext("Manual disconnect"),
+              _GXLocalizer.gettext("Manual reconnect")) if self.version >= 2 else ())
 
     getMethodNames = _deprecated_method(
         get_method_names, "getMethodNames", "get_method_names"
@@ -267,3 +280,24 @@ class GXDLMSDisconnectControl(GXDLMSObject, IGXDLMSBase):
     control_state, controlState = _migrated_attribute("controlState", "control_state")
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
     output_state, outputState = _migrated_attribute("outputState", "output_state")
+
+    def invoke(self, settings, e):
+        """Apply the version 2 state machine without performing hardware I/O."""
+        if self.version < 2 or e.index not in (1, 2, 3, 4):
+            e.error = ErrorCode.READ_WRITE_DENIED
+            return
+        mode, state = self.control_mode, self.control_state
+        if not mode:
+            state = 1
+        elif e.index == 1:
+            state = 0
+        elif e.index == 2 and state == 0:
+            state = 1 if mode in (2, 4, 7) else 2
+        elif e.index == 2 and state == 2 and mode == 7:
+            state = 1
+        elif e.index == 3 and state == 1 and mode in (1, 2, 5):
+            state = 2
+        elif e.index == 4 and state == 2:
+            state = 1
+        self.control_state = ControlState(state)
+        self.output_state = state == 1

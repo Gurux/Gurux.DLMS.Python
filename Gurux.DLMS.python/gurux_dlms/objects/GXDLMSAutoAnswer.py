@@ -35,6 +35,7 @@ from .._api_migration import (
 
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
+from ..GXArray import GXArray
 from ..enums import ErrorCode
 from ..internal._GXCommon import _GXCommon
 from ..GXByteBuffer import GXByteBuffer
@@ -57,6 +58,7 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
         ln : Logical Name of the object.
         sn : Short Name of the object.
         """
+        self.allowed_callers = GXArray()
         GXDLMSObject.__init__(self, ObjectType.AUTO_ANSWER, ln, sn)
         self.listening_window = []
         self.mode = AutoAnswerMode.NONE
@@ -78,7 +80,9 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
                 self.number_of_rings_in_listening_window,
                 self.number_of_rings_out_listening_window,
             ],
-        ]
+        ] + ([
+            self.allowed_callers,
+        ] if self.version >= 2 else [])
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -115,6 +119,8 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
         #  NumberOfRingsInListeningWindow is static and read only once.
         if all_ or not self.is_read(6):
             attributes.append(6)
+        if self.version >= 2:
+            attributes.extend(i for i in range(7, 8) if all_ or self.can_read(i))
         return attributes
 
     getAttributeIndexToRead = _deprecated_method(
@@ -196,6 +202,9 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
     def get_value(self, settings, e):
         # pylint: disable=bad-option-value,redefined-variable-type
         """Read the requested COSEM attribute and report invalid access in the event."""
+        if self.version >= 2:
+            if e.index == 7:
+                return self.allowed_callers
         if e.index == 1:
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
@@ -247,6 +256,11 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("setValue", "set_value", "instance", {}, "method")
     def set_value(self, settings, e):
         """Assign a decoded COSEM attribute and report invalid access in the event."""
+        if self.version >= 2:
+            if e.index == 7:
+                self.allowed_callers = GXArray()
+                self.allowed_callers.extend(e.value or [])
+                return
         if e.index == 1:
             self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:

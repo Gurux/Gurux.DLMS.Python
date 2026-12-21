@@ -37,6 +37,7 @@ from .._api_migration import (
 
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
+from ..GXStructure import GXStructure
 from ..enums import ErrorCode
 from ..internal._GXCommon import _GXCommon
 from ..GXByteBuffer import GXByteBuffer
@@ -60,6 +61,10 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
         sn : Short Name of the object.
         """
         # pylint: disable=super-with-arguments
+        self.parameter_list_name = bytearray()
+        self.hash_algorithm_id = 0
+        self.parameter_value_digest = bytearray()
+        self.parameter_values = GXStructure()
         super(GXDLMSParameterMonitor, self).__init__(
             ObjectType.PARAMETER_MONITOR, ln, sn
         )
@@ -75,7 +80,12 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
             self.changed_parameter,
             self.capture_time,
             self.parameters,
-        ]
+        ] + ([
+            self.parameter_list_name,
+            self.hash_algorithm_id,
+            self.parameter_value_digest,
+            self.parameter_values,
+        ] if self.version >= 1 else [])
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -209,6 +219,8 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
             attributes.append(3)
         if all_ or self.can_read(4):
             attributes.append(4)
+        if self.version >= 1:
+            attributes.extend(i for i in range(5, 9) if all_ or self.can_read(i))
         return attributes
 
     getAttributeIndexToRead = _deprecated_method(
@@ -222,6 +234,8 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
     )
     def get_attribute_count(self):
         """Return the number of attributes supported by this object version."""
+        if self.version >= 1:
+            return 8
         return 4
 
     getAttributeCount = _deprecated_method(
@@ -245,7 +259,12 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Changed parameter"),
             _GXLocalizer.gettext("Capture time"),
             _GXLocalizer.gettext("Parameters"),
-        )
+        ) + ((
+            _GXLocalizer.gettext("Parameter list name"),
+            _GXLocalizer.gettext("Hash algorithm id"),
+            _GXLocalizer.gettext("Parameter value digest"),
+            _GXLocalizer.gettext("Parameter values"),
+        ) if self.version >= 1 else ())
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -264,6 +283,15 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
     def get_data_type(self, index):
         """Return the DLMS wire type of the requested attribute or value."""
+        if self.version >= 1:
+            if index == 5:
+                return DataType.OCTET_STRING
+            if index == 6:
+                return DataType.ENUM
+            if index == 7:
+                return DataType.OCTET_STRING
+            if index == 8:
+                return DataType.STRUCTURE
         if index == 1:
             ret = DataType.OCTET_STRING
         elif index == 2:
@@ -282,6 +310,15 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
     def get_value(self, settings, e):
         # pylint: disable=bad-option-value,redefined-variable-type
         """Read the requested COSEM attribute and report invalid access in the event."""
+        if self.version >= 1:
+            if e.index == 5:
+                return self.parameter_list_name
+            if e.index == 6:
+                return self.hash_algorithm_id
+            if e.index == 7:
+                return self.parameter_value_digest
+            if e.index == 8:
+                return self.parameter_values
         if e.index == 1:
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
@@ -373,6 +410,20 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
     def set_value(self, settings, e):
         # pylint: disable=import-outside-toplevel
         """Assign a decoded COSEM attribute and report invalid access in the event."""
+        if self.version >= 1:
+            if e.index == 5:
+                self.parameter_list_name = bytearray(e.value or b"")
+                return
+            if e.index == 6:
+                self.hash_algorithm_id = int(e.value)
+                return
+            if e.index == 7:
+                self.parameter_value_digest = bytearray(e.value or b"")
+                return
+            if e.index == 8:
+                self.parameter_values = GXStructure()
+                self.parameter_values.extend(e.value or [])
+                return
         from .._GXObjectFactory import _GXObjectFactory
 
         if e.index == 1:

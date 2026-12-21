@@ -49,7 +49,17 @@ class GXDLMSCompactData(_CosemObject):
     DeprecationWarning. See the migration guide for interface aliases.
     """
 
-    _ATTRIBUTES = (
+    @property
+    def _ATTRIBUTES(self):
+        """Version 1 uses the five-field capture definition with restriction."""
+        if self.version == 0:
+            return self._BASE_ATTRIBUTES
+        return (self._BASE_ATTRIBUTES[0],
+                ("capture_objects", "CaptureObjects", "protected_objects"),
+                *self._BASE_ATTRIBUTES[2:])
+
+
+    _BASE_ATTRIBUTES = (
         ("buffer", "Buffer", DataType.OCTET_STRING),
         ("capture_objects", "CaptureObjects", "capture_objects"),
         ("template_id", "TemplateId", DataType.UINT8),

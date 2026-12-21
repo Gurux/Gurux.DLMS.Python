@@ -504,10 +504,10 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                     _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
                     _api_value(buff, "set_uint8", "setUInt8")(2)
                     _GXCommon.set_data(
-                        settings, buff, DataType.UINT16, v.restriction.from_
+                        settings, buff, DataType.UINT32 if self.version >= 3 else DataType.UINT16, v.restriction.from_
                     )
                     _GXCommon.set_data(
-                        settings, buff, DataType.UINT16, v.restriction.to
+                        settings, buff, DataType.UINT32 if self.version >= 3 else DataType.UINT16, v.restriction.to
                     )
                 if self.version > 1:
                     if v.columns:
@@ -791,7 +791,7 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                 _api_slot(co, "attribute_index", "attributeIndex").value = it[2]
                 _api_slot(co, "data_index", "dataIndex").value = it[3]
                 self.push_object_list.append((obj, co))
-                if self.version > 1:
+                if self.version >= 1:
                     restriction = it[4]
                     co.restriction.type = RestrictionType(restriction[0])
                     if co.restriction.type == RestrictionType.NONE:
@@ -800,10 +800,10 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                         RestrictionType.DATE,
                         RestrictionType.ENTRY,
                     ):
-                        co.restriction.from_ = restriction[1]
-                        co.restriction.to = restriction[2]
+                        co.restriction.from_, co.restriction.to = restriction[1]
                     else:
                         raise ValueError("Invalid restriction type.")
+                if self.version >= 2:
                     for c in it[5]:
                         tp = ObjectType(c[0])
                         ln = _GXCommon.to_logical_name(c[1])
@@ -813,7 +813,7 @@ class GXDLMSPushSetup(GXDLMSObject, IGXDLMSBase):
                         if obj is None:
                             obj = _GXObjectFactory.create_object(tp)
                             _api_slot(obj, "logical_name", "logicalName").value = ln
-                        co.columns.append((obj, co))
+                        co.columns.append((obj, GXDLMSCaptureObject(c[2], c[3])))
 
     def __getPushProtectionParameters(self, e):
         """Return the protocol representation of push protection parameters."""

@@ -35,6 +35,7 @@ from .._api_migration import (
 
 from .GXDLMSObject import GXDLMSObject
 from .IGXDLMSBase import IGXDLMSBase
+from ..GXArray import GXArray
 from ..enums import ErrorCode
 from ..internal._GXCommon import _GXCommon
 from ..GXByteBuffer import GXByteBuffer
@@ -58,6 +59,8 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
         sn : Short Name of the object.
         """
         # pylint: disable=super-with-arguments
+        self.configuration_extension = 0
+        self.invocation_status = GXArray()
         super(GXDLMSMBusClient, self).__init__(ObjectType.MBUS_CLIENT, ln, sn)
         self.capture_definition = []
         self.m_bus_port_reference = None
@@ -173,6 +176,19 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
 
     transferKey = _deprecated_method(transfer_key, "transferKey", "transfer_key")
 
+    def transfer_security_information(self, client, command):
+        """Build a version 2 M-Bus SITP transfer request."""
+        if self.version < 2 or not isinstance(command, (bytes, bytearray)):
+            raise ValueError("Invalid M-Bus version or command.")
+        return client.method(self, 9, command, DataType.OCTET_STRING)
+
+    def invocations_reset(self, client, selection):
+        """Reset all (0), successful (1), failed (2) or pending (3) invocations."""
+        if self.version < 2 or selection not in (0, 1, 2, 3):
+            raise ValueError("Invalid M-Bus version or selection.")
+        return client.method(self, 10, selection, DataType.INT8)
+
+
     @_canonical_api("getValues", "get_values", "instance", {}, "method")
     def get_values(self):
         """Return native COSEM attribute values in protocol index order."""
@@ -206,7 +222,10 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             self.alarm,
             self.configuration,
             self.encryption_key_status,
-        ]
+        ] + ([
+            self.configuration_extension,
+            self.invocation_status,
+        ] if self.version >= 2 else [])
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -266,6 +285,8 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             #  Alarm
             if all_ or self.can_read(14):
                 attributes.append(14)
+        if self.version >= 2:
+            attributes.extend(i for i in range(15, 17) if all_ or self.can_read(i))
         return attributes
 
     getAttributeIndexToRead = _deprecated_method(
@@ -282,6 +303,8 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     )
     def get_attribute_count(self):
         """Return the number of attributes supported by this object version."""
+        if self.version >= 2:
+            return 16
         if self.version != 0:
             return 14
         return 12
@@ -296,6 +319,8 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getMethodCount", "get_method_count", "instance", {}, "method")
     def get_method_count(self):
         """Return the number of methods supported by this object version."""
+        if self.version >= 2:
+            return 10
         return 8
 
     getMethodCount = _deprecated_method(
@@ -318,7 +343,7 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Access number"),
             _GXLocalizer.gettext("Status"),
             _GXLocalizer.gettext("Alarm"),
-        )
+        ) + ((_GXLocalizer.gettext("Configuration"), _GXLocalizer.gettext("Encryption key status")) if self.version else ()) + ((_GXLocalizer.gettext("Configuration extension"), _GXLocalizer.gettext("Invocation status")) if self.version >= 2 else ())
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -334,7 +359,10 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Data send"),
             _GXLocalizer.gettext("Set encryption key"),
             _GXLocalizer.gettext("Transfer key"),
-        )
+        ) + ((
+            _GXLocalizer.gettext("Transfer security information"),
+            _GXLocalizer.gettext("Invocations reset"),
+        ) if self.version >= 2 else ())
 
     getMethodNames = _deprecated_method(
         get_method_names, "getMethodNames", "get_method_names"
@@ -343,6 +371,11 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("getDataType", "get_data_type", "instance", {}, "method")
     def get_data_type(self, index):
         """Return the DLMS wire type of the requested attribute or value."""
+        if self.version >= 2:
+            if index == 15:
+                return DataType.UINT8
+            if index == 16:
+                return DataType.ARRAY
         if index == 1:
             ret = DataType.OCTET_STRING
         elif index == 2:
@@ -384,6 +417,11 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     def get_value(self, settings, e):
         # pylint: disable=bad-option-value,redefined-variable-type
         """Read the requested COSEM attribute and report invalid access in the event."""
+        if self.version >= 2:
+            if e.index == 15:
+                return self.configuration_extension
+            if e.index == 16:
+                return self.invocation_status
         if e.index == 1:
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
@@ -438,6 +476,14 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("setValue", "set_value", "instance", {}, "method")
     def set_value(self, settings, e):
         """Assign a decoded COSEM attribute and report invalid access in the event."""
+        if self.version >= 2:
+            if e.index == 15:
+                self.configuration_extension = int(e.value)
+                return
+            if e.index == 16:
+                self.invocation_status = GXArray()
+                self.invocation_status.extend(e.value or [])
+                return
         if e.index == 1:
             self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
