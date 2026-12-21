@@ -433,13 +433,10 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             for k, v in self.capture_definition:
                 _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
                 _api_value(buff, "set_uint8", "setUInt8")(2)
-                _GXCommon.set_data(settings, buff, DataType.UINT8, k)
-                if not v:
-                    _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, None)
-                else:
-                    _GXCommon.set_data(
-                        settings, buff, DataType.OCTET_STRING, v.encode()
-                    )
+                for block in (k, v):
+                    if isinstance(block, str):
+                        block = bytes.fromhex(block)
+                    _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, block)
             ret = buff
         elif e.index == 4:
             ret = self.capture_period
@@ -492,15 +489,14 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             self.capture_definition = []
             if e.value:
                 for it in e.value:
+                    if not isinstance(it, (list, tuple)) or len(it) != 2 or not all(
+                        isinstance(block, (bytes, bytearray)) for block in it
+                    ):
+                        self.capture_definition.clear()
+                        e.error = ErrorCode.UNMATCHED_TYPE
+                        return
                     self.capture_definition.append(
-                        (
-                            _GXCommon.change_type(
-                                settings, it[0], DataType.OCTET_STRING
-                            ),
-                            _GXCommon.change_type(
-                                settings, it[1], DataType.OCTET_STRING
-                            ),
-                        )
+                        (it[0].hex(" ").upper(), it[1].hex(" ").upper())
                     )
         elif e.index == 4:
             self.capture_period = e.value

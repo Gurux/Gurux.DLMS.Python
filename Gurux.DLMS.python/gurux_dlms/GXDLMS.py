@@ -409,6 +409,22 @@ class GXDLMS:
             ).available()
         if ciphering:
             len_ += GXDLMS._protection_size(p.settings.cipher)
+        # GET includes a result choice. Block responses also encode the A-XDR data length.
+        if (
+            p.command == Command.GET_RESPONSE
+            and p.status == 0
+            and not (_api_value(p.settings, "negotiated_conformance", "negotiatedConformance")
+                     & Conformance.GENERAL_BLOCK_TRANSFER)
+        ):
+            limit = _api_value(p.settings, "max_pdu_size", "maxPduSize")
+            if len(reply) + 3 + len_ > limit:
+                _api_slot(p, "multiple_blocks", "multipleBlocks").value = True
+            if _api_value(p, "multiple_blocks", "multipleBlocks"):
+                _api_slot(p, "last_block", "lastBlock").value = (
+                    p.settings.index == p.settings.count
+                    and len(reply) + 8 + len_ + _GXCommon.get_object_count_size_in_bytes(len_) <= limit
+                )
+            return
         if not _api_value(p, "multiple_blocks", "multipleBlocks"):
             #  Add command type and invoke and priority.
             _api_slot(p, "multiple_blocks", "multipleBlocks").value = 2 + len(
@@ -661,6 +677,8 @@ class GXDLMS:
                 else:
                     len_ = 0
                 totalLength = len_ + len(reply)
+                if p.command == Command.GET_RESPONSE and p.status == 0:
+                    totalLength += _GXCommon.get_object_count_size_in_bytes(len_)
                 if ciphering:
                     totalLength += GXDLMS._protection_size(p.settings.cipher)
                 if totalLength > _api_value(p.settings, "max_pdu_size", "maxPduSize"):

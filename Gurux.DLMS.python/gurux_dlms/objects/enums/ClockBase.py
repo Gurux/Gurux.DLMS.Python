@@ -62,7 +62,8 @@ class ClockBase(GXIntEnum):
     #
     # Global Positioning System.
     #
-    GPSS = 4
+    GPS = 4
+    GPSS = GPS  # Compatibility with releases using the old spelling.
 
     #
     # Radio controlled.
