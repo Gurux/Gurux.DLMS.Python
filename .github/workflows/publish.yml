@@ -34,6 +34,8 @@ jobs:
         working-directory: Gurux.DLMS.python
         run: |
           python -m pip install build twine
+          # Build the stable release from the current development version.
+          sed -Ei 's/^([[:space:]]*version[[:space:]]*=[[:space:]]*"[0-9]+\.[0-9]+\.[0-9]+)\.dev0"/\1"/' setup.py
           python -m build
           python -m twine check dist/*
           python -m pip install dist/*.whl
@@ -82,7 +84,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" "$GITHUB_SHA" -m "Release $TAG"
           git push origin "$ref"
-      - name: Prepare the next patch version
+      - name: Prepare the next development version
         env:
           RELEASE: ${{ needs.build.outputs.version }}
           VERSION_FILE: Gurux.DLMS.python/setup.py
@@ -98,13 +100,13 @@ jobs:
           if not re.fullmatch(r"\d+\.\d+\.\d+", release):
               raise SystemExit(f"Expected a major.minor.patch version, got {release}")
           prefix, patch = release.rsplit(".", 1)
-          upcoming = f"{prefix}.{int(patch) + 1}"
+          upcoming = f"{prefix}.{int(patch) + 1}.dev0"
           path = Path(os.environ["VERSION_FILE"])
           source = path.read_text(encoding="utf-8")
           match = re.search(r'(?m)^[ \t]*version\s*=\s*"([^"]+)"', source)
           if not match:
               raise SystemExit(f"Could not find version in {path}")
-          if match[1] == release:
+          if match[1] in (release, release + ".dev0"):
               path.write_text(source[:match.start(1)] + upcoming + source[match.end(1):], encoding="utf-8")
               print(upcoming)
           PY
