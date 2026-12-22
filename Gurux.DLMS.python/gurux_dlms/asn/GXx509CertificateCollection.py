@@ -29,7 +29,7 @@
 from os import listdir
 from os.path import isfile, join
 
-from .._api_migration import _api_value, _canonical_api, _deprecated_method
+from .._api_migration import _canonical_api, _deprecated_method
 
 from .enums.KeyUsage import KeyUsage
 from .GXAsn1Converter import GXAsn1Converter
@@ -52,7 +52,7 @@ class GXx509CertificateCollection(list):
                 Certificate found or null, if the certificate is not found.
         """
         for it in self:
-            if _api_value(it, "public_key", "publicKey") == key:
+            if it.public_key == key:
                 return it
         return None
 
@@ -73,10 +73,7 @@ class GXx509CertificateCollection(list):
         Returns:
             Certificate found or null, if the certificate is not found."""
         for it in self:
-            if (
-                _api_value(it, "serial_number", "serialNumber") == serial_number
-                and it.issuer == issuer
-            ):
+            if it.serial_number == serial_number and it.issuer == issuer:
                 return it
         return None
 
@@ -119,7 +116,7 @@ class GXx509CertificateCollection(list):
             Found certificates."""
         certificates = []
         for it in self:
-            if _api_value(it, "key_usage", "keyUsage") == usage:
+            if it.key_usage == usage:
                 certificates.append(it)
         return certificates
 
@@ -146,7 +143,7 @@ class GXx509CertificateCollection(list):
         for it in self:
             if (
                 usage == KeyUsage.NONE
-                or (_api_value(it, "key_usage", "keyUsage") and usage) != 0
+                or (it.key_usage and usage) != 0
                 and it.subject.contains(common_name)
             ):
                 return it

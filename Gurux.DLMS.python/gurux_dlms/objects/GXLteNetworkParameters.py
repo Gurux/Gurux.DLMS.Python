@@ -29,6 +29,7 @@
 from .._api_migration import _canonical_api, _deprecated_property
 
 
+# pylint: disable=too-many-instance-attributes
 class GXLteNetworkParameters:
     """
     Network parameters for the LTE network

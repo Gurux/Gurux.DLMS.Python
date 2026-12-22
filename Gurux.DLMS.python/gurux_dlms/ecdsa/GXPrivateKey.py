@@ -27,7 +27,6 @@
 """Public protocol APIs for GXPrivateKey; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -155,7 +154,8 @@ class GXPrivateKey:
             raise ValueError("Invalid EC private key.")
         value = cls.from_raw_bytes(seq[1])
         curve = (
-            X9ObjectIdentifier.PRIME256V1 if value.scheme == Ecc.P256
+            X9ObjectIdentifier.PRIME256V1
+            if value.scheme == Ecc.P256
             else X9ObjectIdentifier.SECP384R1
         )
         if str(seq[2][0]) != X9ObjectIdentifierConverter.get_string(curve):
@@ -238,9 +238,7 @@ class GXPrivateKey:
         d.append(d1)
         d2 = GXAsn1Context()
         d2.index = 1
-        d2.append(
-            GXBitString(_api_value(self.get_public_key(), "raw_value", "rawValue"), 0)
-        )
+        d2.append(GXBitString(self.get_public_key().raw_value, 0))
         d.append(d2)
         return _GXCommon.to_base64(GXAsn1Converter.to_byte_array(d))
 
@@ -296,9 +294,7 @@ class GXPrivateKey:
 
     def __eq__(self, other):
         """Compare protocol values using the established equality rules."""
-        return isinstance(other, GXPrivateKey) and self.__rawValue == _api_value(
-            other, "raw_value", "rawValue"
-        )
+        return isinstance(other, GXPrivateKey) and self.__rawValue == other.raw_value
 
     def __str__(self):
         """Return the existing textual representation of this protocol value."""

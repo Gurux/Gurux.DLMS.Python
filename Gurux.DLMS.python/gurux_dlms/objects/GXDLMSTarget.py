@@ -29,6 +29,7 @@
 from .._api_migration import _keyword_aliases, _migrated_attribute
 
 
+# pylint: disable=too-few-public-methods
 class GXDLMSTarget:
     """Protocol state and operations for GXDLMSTarget."""
 

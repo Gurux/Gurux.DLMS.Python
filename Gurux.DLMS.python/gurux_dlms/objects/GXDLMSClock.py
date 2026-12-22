@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSClock; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -167,8 +166,8 @@ class GXDLMSClock(GXDLMSObject, IGXDLMSBase):
     ):
         """Execute the preset adjusting time operation using the supplied protocol state."""
         buff = GXByteBuffer(44)
-        _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(buff, "set_uint8", "setUInt8")(3)
+        buff.set_uint8(DataType.STRUCTURE)
+        buff.set_uint8(3)
         _GXCommon.set_data(None, buff, DataType.OCTET_STRING, preset_time)
         _GXCommon.set_data(None, buff, DataType.OCTET_STRING, validity_interval_start)
         _GXCommon.set_data(None, buff, DataType.OCTET_STRING, validity_interval_end)
@@ -420,64 +419,25 @@ class GXDLMSClock(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("Time")
-        self.time_zone = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TimeZone")
-        self.status = ClockStatus(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Status")
-        )
-        self.begin = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("Begin")
-        self.end = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("End")
-        self.deviation = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Deviation")
-        self.enabled = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Enabled")
-            != 0
-        )
-        self.clock_base = ClockBase(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ClockBase")
-        )
+        self.time = reader.read_element_content_as_date_time("Time")
+        self.time_zone = reader.read_element_content_as_int("TimeZone")
+        self.status = ClockStatus(reader.read_element_content_as_int("Status"))
+        self.begin = reader.read_element_content_as_date_time("Begin")
+        self.end = reader.read_element_content_as_date_time("End")
+        self.deviation = reader.read_element_content_as_int("Deviation")
+        self.enabled = reader.read_element_content_as_int("Enabled") != 0
+        self.clock_base = ClockBase(reader.read_element_content_as_int("ClockBase"))
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Time", self.time
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TimeZone", self.time_zone
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Status", int(self.status)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Begin", self.begin
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "End", self.end
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Deviation", self.deviation
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Enabled", self.enabled
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ClockBase", int(self.clock_base)
-        )
+        writer.write_element_string("Time", self.time)
+        writer.write_element_string("TimeZone", self.time_zone)
+        writer.write_element_string("Status", int(self.status))
+        writer.write_element_string("Begin", self.begin)
+        writer.write_element_string("End", self.end)
+        writer.write_element_string("Deviation", self.deviation)
+        writer.write_element_string("Enabled", self.enabled)
+        writer.write_element_string("ClockBase", int(self.clock_base))
 
     clock_base, clockBase = _migrated_attribute("clockBase", "clock_base")
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

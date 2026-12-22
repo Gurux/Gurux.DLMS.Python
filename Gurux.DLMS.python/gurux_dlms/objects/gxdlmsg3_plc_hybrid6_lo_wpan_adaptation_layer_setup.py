@@ -33,6 +33,7 @@ from .gxdlms_hybrid_routing_configuration import GXDLMSHybridRoutingConfiguratio
 from .gxdlms_hybrid_routing_table import GXDLMSHybridRoutingTable
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup(_CosemObject):
     """Implement G3PlcHybrid6LoWPANAdaptationLayerSetup attributes and protocol serialization.
 
@@ -123,7 +124,9 @@ class GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup(_CosemObject):
             ln: Six-component OBIS logical name, or None for an unassigned name.
             sn: Base address for short-name referencing; zero for logical names.
         """
-        super().__init__(ObjectType.G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP, ln, sn)
+        super().__init__(
+            ObjectType.G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP, ln, sn
+        )
         self.version = 1
         self.adp_routing_table = []
         self.adp_blacklist_table = []

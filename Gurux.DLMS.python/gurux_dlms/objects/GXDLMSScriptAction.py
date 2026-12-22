@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSScriptAction; obsolete spellings remain compatible."""
 
-from .._api_migration import _api_value, _migrated_attribute
+from .._api_migration import _migrated_attribute
 
 from .enums import ScriptActionType
 from ..enums import ObjectType
@@ -63,9 +63,9 @@ class GXDLMSScriptAction:
             return (
                 self.type_.__str__()
                 + " "
-                + str(_api_value(self.target, "object_type", "objectType"))
+                + str(self.target.object_type)
                 + " "
-                + _api_value(self.target, "logical_name", "logicalName")
+                + self.target.logical_name
                 + " "
                 + str(self.index)
                 + " "

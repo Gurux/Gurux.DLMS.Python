@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSAutoConnect; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -221,13 +220,13 @@ class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
             ret = self.repetition_delay
         elif e.index == 5:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             #  Add count
             _GXCommon.set_object_count(len(self.calling_window), data)
             for k, v in self.calling_window:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                data.set_uint8(DataType.STRUCTURE)
                 #  Count
-                _api_value(data, "set_uint8", "setUInt8")(2)
+                data.set_uint8(2)
                 #  Start time
                 _GXCommon.set_data(settings, data, DataType.OCTET_STRING, k)
                 #  End time
@@ -235,7 +234,7 @@ class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
             ret = data.array()
         elif e.index == 6:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.destinations:
                 #  Add count
                 _GXCommon.set_object_count(0, data)
@@ -289,69 +288,35 @@ class GXDLMSAutoConnect(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.mode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Mode")
-        self.repetitions = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Repetitions")
-        self.repetition_delay = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("RepetitionDelay")
+        self.mode = reader.read_element_content_as_int("Mode")
+        self.repetitions = reader.read_element_content_as_int("Repetitions")
+        self.repetition_delay = reader.read_element_content_as_int("RepetitionDelay")
         self.calling_window = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "CallingWindow", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                start = _api_value(
-                    reader,
-                    "read_element_content_as_date_time",
-                    "readElementContentAsDateTime",
-                )("Start")
-                end = _api_value(
-                    reader,
-                    "read_element_content_as_date_time",
-                    "readElementContentAsDateTime",
-                )("End")
+        if reader.is_start_element("CallingWindow", True):
+            while reader.is_start_element("Item", True):
+                start = reader.read_element_content_as_date_time("Start")
+                end = reader.read_element_content_as_date_time("End")
                 self.calling_window.append((start, end))
-            _api_value(reader, "read_end_element", "readEndElement")("CallingWindow")
-        str_ = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Destinations", "")
+            reader.read_end_element("CallingWindow")
+        str_ = reader.read_element_content_as_string("Destinations", "")
         if str_:
             self.destinations = str_.split(";")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Mode", int(self.mode)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Repetitions", self.repetitions
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "RepetitionDelay", self.repetition_delay
-        )
+        writer.write_element_string("Mode", int(self.mode))
+        writer.write_element_string("Repetitions", self.repetitions)
+        writer.write_element_string("RepetitionDelay", self.repetition_delay)
         if self.calling_window:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "CallingWindow"
-            )
+            writer.write_start_element("CallingWindow")
             for k, v in self.calling_window:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Start", k
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "End", v
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("Start", k)
+                writer.write_element_string("End", v)
+                writer.write_end_element()
+            writer.write_end_element()
         if self.destinations:
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Destinations", ";".join(self.destinations)
-            )
+            writer.write_element_string("Destinations", ";".join(self.destinations))
 
     calling_window, callingWindow = _migrated_attribute(
         "callingWindow", "calling_window"

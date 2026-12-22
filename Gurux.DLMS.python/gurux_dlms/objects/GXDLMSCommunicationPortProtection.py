@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSCommunicationPortProtection; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -198,9 +197,7 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
             if self.__port is None:
                 ret = _GXCommon.logical_name_to_bytes(None)
             else:
-                ret = _GXCommon.logical_name_to_bytes(
-                    _api_value(self.__port, "logical_name", "logicalName")
-                )
+                ret = _GXCommon.logical_name_to_bytes(self.__port.logical_name)
         elif e.index == 8:
             ret = self.__protectionStatus
         elif e.index == 9:
@@ -231,9 +228,7 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
             self.__maxLockoutTime = int(e.value) & 0xFFFFFFFF
         elif e.index == 7:
             ln = _GXCommon.to_logical_name(e.value)
-            self.__port = _api_value(settings.objects, "find_by_ln", "findByLN")(
-                ObjectType.NONE, ln
-            )
+            self.__port = settings.objects.find_by_ln(ObjectType.NONE, ln)
         elif e.index == 8:
             self.__protectionStatus = ProtectionStatus(int(e.value) & 0xFF)
         elif e.index == 9:
@@ -465,80 +460,50 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
     def load(self, reader):
         """See IGXDLMSBase.load."""
         self.__protectionMode = ProtectionMode(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ProtectionMode")
+            reader.read_element_content_as_int("ProtectionMode")
         )
-        self.__allowedFailedAttempts = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AllowedFailedAttempts")
-        self.__initialLockoutTime = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("InitialLockoutTime")
-        self.__steepnessFactor = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("SteepnessFactor")
-        self.__maxLockoutTime = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("MaxLockoutTime")
-        port = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Port")
+        self.__allowedFailedAttempts = reader.read_element_content_as_int(
+            "AllowedFailedAttempts"
+        )
+        self.__initialLockoutTime = reader.read_element_content_as_long(
+            "InitialLockoutTime"
+        )
+        self.__steepnessFactor = reader.read_element_content_as_int("SteepnessFactor")
+        self.__maxLockoutTime = reader.read_element_content_as_long("MaxLockoutTime")
+        port = reader.read_element_content_as_string("Port")
         if not port:
             self.__port = None
         else:
-            self.__port = _api_value(reader.objects, "find_by_ln", "findByLN")(
-                ObjectType.NONE, port
-            )
+            self.__port = reader.objects.find_by_ln(ObjectType.NONE, port)
             # Keep the logical name until post_load can resolve the port.
             if self.__port is None:
                 self.__port = GXDLMSData(port)
 
         self.__protectionStatus = ProtectionStatus(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ProtectionStatus")
+            reader.read_element_content_as_int("ProtectionStatus")
         )
-        self.__failedAttempts = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("FailedAttempts")
-        self.__cumulativeFailedAttempts = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("CumulativeFailedAttempts")
+        self.__failedAttempts = reader.read_element_content_as_long("FailedAttempts")
+        self.__cumulativeFailedAttempts = reader.read_element_content_as_long(
+            "CumulativeFailedAttempts"
+        )
 
     def save(self, writer):
         """See IGXDLMSBase.save."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ProtectionMode", int(self.__protectionMode)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("ProtectionMode", int(self.__protectionMode))
+        writer.write_element_string(
             "AllowedFailedAttempts", self.__allowedFailedAttempts
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "InitialLockoutTime", self.__initialLockoutTime
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SteepnessFactor", self.__steepnessFactor
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxLockoutTime", self.__maxLockoutTime
-        )
+        writer.write_element_string("InitialLockoutTime", self.__initialLockoutTime)
+        writer.write_element_string("SteepnessFactor", self.__steepnessFactor)
+        writer.write_element_string("MaxLockoutTime", self.__maxLockoutTime)
         if self.__port is None:
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Port", "", 7
-            )
+            writer.write_element_string("Port", "", 7)
         else:
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Port", self.__port.logical_name, 7
-            )
+            writer.write_element_string("Port", self.__port.logical_name, 7)
 
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ProtectionStatus", int(self.__protectionStatus), 8
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "FailedAttempts", self.__failedAttempts, 9
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("ProtectionStatus", int(self.__protectionStatus), 8)
+        writer.write_element_string("FailedAttempts", self.__failedAttempts, 9)
+        writer.write_element_string(
             "CumulativeFailedAttempts", self.__cumulativeFailedAttempts, 10
         )
 
@@ -546,9 +511,10 @@ class GXDLMSCommunicationPortProtection(GXDLMSObject, IGXDLMSBase):
     def post_load(self, reader):
         """See IGXDLMSBase.postLoad."""
         if isinstance(self.__port, GXDLMSData):
-            self.__port = _api_value(reader.objects, "find_by_ln", "findByLN")(
-                ObjectType.NONE, self.__port.logical_name
-            ) or self.__port
+            self.__port = (
+                reader.objects.find_by_ln(ObjectType.NONE, self.__port.logical_name)
+                or self.__port
+            )
 
     postLoad = _deprecated_method(post_load, "postLoad", "post_load")
 

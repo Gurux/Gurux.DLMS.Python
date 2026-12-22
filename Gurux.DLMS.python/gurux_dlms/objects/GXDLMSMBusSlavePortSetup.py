@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSMBusSlavePortSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -235,33 +234,17 @@ class GXDLMSMBusSlavePortSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.default_baud = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("DefaultBaud")
-        self.available_baud = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AvailableBaud")
-        self.address_state = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AddressState")
-        self.bus_address = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BusAddress")
+        self.default_baud = reader.read_element_content_as_int("DefaultBaud")
+        self.available_baud = reader.read_element_content_as_int("AvailableBaud")
+        self.address_state = reader.read_element_content_as_int("AddressState")
+        self.bus_address = reader.read_element_content_as_int("BusAddress")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DefaultBaud", int(self.default_baud)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AvailableBaud", int(self.available_baud)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AddressState", int(self.address_state)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BusAddress", self.bus_address
-        )
+        writer.write_element_string("DefaultBaud", int(self.default_baud))
+        writer.write_element_string("AvailableBaud", int(self.available_baud))
+        writer.write_element_string("AddressState", int(self.address_state))
+        writer.write_element_string("BusAddress", self.bus_address)
 
     address_state, addressState = _migrated_attribute("addressState", "address_state")
     available_baud, availableBaud = _migrated_attribute(

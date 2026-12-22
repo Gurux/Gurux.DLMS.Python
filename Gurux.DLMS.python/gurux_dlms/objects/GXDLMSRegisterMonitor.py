@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSRegisterMonitor; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -173,93 +171,71 @@ class GXDLMSRegisterMonitor(GXDLMSObject, IGXDLMSBase):
             return self.thresholds
         if e.index == 3:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(3)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(3)
             #  ClassID
             _GXCommon.set_data(
                 settings,
                 bb,
                 DataType.UINT16,
-                _api_value(self.monitored_value, "object_type", "objectType"),
+                self.monitored_value.object_type,
             )
             #  LN.
             _GXCommon.set_data(
                 settings,
                 bb,
                 DataType.OCTET_STRING,
-                _GXCommon.logical_name_to_bytes(
-                    _api_value(self.monitored_value, "logical_name", "logicalName")
-                ),
+                _GXCommon.logical_name_to_bytes(self.monitored_value.logical_name),
             )
             #  Attribute index.
             _GXCommon.set_data(
                 settings,
                 bb,
                 DataType.INT8,
-                _api_value(self.monitored_value, "attribute_index", "attributeIndex"),
+                self.monitored_value.attribute_index,
             )
             return bb
         if e.index == 4:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if not self.actions:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
-                _api_value(bb, "set_uint8", "setUInt8")(len(self.actions))
+                bb.set_uint8(len(self.actions))
                 for it in self.actions:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(2)
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(2)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(2)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(2)
                     #  LN
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.OCTET_STRING,
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(
-                                _api_value(it, "action_up", "actionUp"),
-                                "logical_name",
-                                "logicalName",
-                            )
-                        ),
+                        _GXCommon.logical_name_to_bytes(it.action_up.logical_name),
                     )
                     #  ScriptSelector
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(
-                            _api_value(it, "action_up", "actionUp"),
-                            "script_selector",
-                            "scriptSelector",
-                        ),
+                        it.action_up.script_selector,
                     )
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(2)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(2)
                     #  LN
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.OCTET_STRING,
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(
-                                _api_value(it, "action_down", "actionDown"),
-                                "logical_name",
-                                "logicalName",
-                            )
-                        ),
+                        _GXCommon.logical_name_to_bytes(it.action_down.logical_name),
                     )
                     #  ScriptSelector
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(
-                            _api_value(it, "action_down", "actionDown"),
-                            "script_selector",
-                            "scriptSelector",
-                        ),
+                        it.action_down.script_selector,
                     )
             return bb
         e.error = ErrorCode.READ_WRITE_DENIED
@@ -280,42 +256,20 @@ class GXDLMSRegisterMonitor(GXDLMSObject, IGXDLMSBase):
         elif e.index == 3:
             if self.monitored_value is None:
                 self.monitored_value = GXDLMSMonitoredValue()
-            _api_slot(self.monitored_value, "object_type", "objectType").value = (
-                e.value[0]
-            )
-            _api_slot(self.monitored_value, "logical_name", "logicalName").value = (
-                _GXCommon.to_logical_name(e.value[1])
-            )
-            _api_slot(
-                self.monitored_value, "attribute_index", "attributeIndex"
-            ).value = e.value[2]
+            self.monitored_value.object_type = e.value[0]
+            self.monitored_value.logical_name = _GXCommon.to_logical_name(e.value[1])
+            self.monitored_value.attribute_index = e.value[2]
         elif e.index == 4:
             self.actions = []
             if e.value:
                 for as_ in e.value:
                     set_ = GXDLMSActionSet()
                     target = as_[0]
-                    _api_slot(
-                        _api_value(set_, "action_up", "actionUp"),
-                        "logical_name",
-                        "logicalName",
-                    ).value = _GXCommon.to_logical_name(target[0])
-                    _api_slot(
-                        _api_value(set_, "action_up", "actionUp"),
-                        "script_selector",
-                        "scriptSelector",
-                    ).value = target[1]
+                    set_.action_up.logical_name = _GXCommon.to_logical_name(target[0])
+                    set_.action_up.script_selector = target[1]
                     target = as_[1]
-                    _api_slot(
-                        _api_value(set_, "action_down", "actionDown"),
-                        "logical_name",
-                        "logicalName",
-                    ).value = _GXCommon.to_logical_name(target[0])
-                    _api_slot(
-                        _api_value(set_, "action_down", "actionDown"),
-                        "script_selector",
-                        "scriptSelector",
-                    ).value = target[1]
+                    set_.action_down.logical_name = _GXCommon.to_logical_name(target[0])
+                    set_.action_down.script_selector = target[1]
                     self.actions.append(set_)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
@@ -325,164 +279,90 @@ class GXDLMSRegisterMonitor(GXDLMSObject, IGXDLMSBase):
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         self.thresholds = []
-        if _api_value(reader, "is_start_element", "isStartElement")("Thresholds", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Value", False
-            ):
-                it = _api_value(
-                    reader,
-                    "read_element_content_as_object",
-                    "readElementContentAsObject",
-                )("Value", None)
+        if reader.is_start_element("Thresholds", True):
+            while reader.is_start_element("Value", False):
+                it = reader.read_element_content_as_object("Value", None)
                 self.thresholds.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")("Thresholds")
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "MonitoredValue", True
-        ):
-            _api_slot(self.monitored_value, "object_type", "objectType").value = (
-                ObjectType(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("ObjectType")
-                )
+            reader.read_end_element("Thresholds")
+        if reader.is_start_element("MonitoredValue", True):
+            self.monitored_value.object_type = ObjectType(
+                reader.read_element_content_as_int("ObjectType")
             )
-            _api_slot(self.monitored_value, "logical_name", "logicalName").value = (
-                _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("LN")
+            self.monitored_value.logical_name = reader.read_element_content_as_string(
+                "LN"
             )
-            _api_slot(
-                self.monitored_value, "attribute_index", "attributeIndex"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
+            self.monitored_value.attribute_index = reader.read_element_content_as_int(
                 "Index"
             )
-            _api_value(reader, "read_end_element", "readEndElement")("MonitoredValue")
+            reader.read_end_element("MonitoredValue")
         self.actions = []
-        if _api_value(reader, "is_start_element", "isStartElement")("Actions", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("Actions", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSActionSet()
                 self.actions.append(it)
-                if _api_value(reader, "is_start_element", "isStartElement")("Up", True):
-                    _api_slot(
-                        _api_value(it, "action_up", "actionUp"),
-                        "logical_name",
-                        "logicalName",
-                    ).value = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )(
+                if reader.is_start_element("Up", True):
+                    it.action_up.logical_name = reader.read_element_content_as_string(
                         "LN", None
                     )
-                    _api_slot(
-                        _api_value(it, "action_up", "actionUp"),
-                        "script_selector",
-                        "scriptSelector",
-                    ).value = _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )(
+                    it.action_up.script_selector = reader.read_element_content_as_int(
                         "Selector"
                     )
-                    _api_value(reader, "read_end_element", "readEndElement")("Up")
-                if _api_value(reader, "is_start_element", "isStartElement")(
-                    "Down", True
-                ):
-                    _api_slot(
-                        _api_value(it, "action_down", "actionDown"),
-                        "logical_name",
-                        "logicalName",
-                    ).value = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )(
+                    reader.read_end_element("Up")
+                if reader.is_start_element("Down", True):
+                    it.action_down.logical_name = reader.read_element_content_as_string(
                         "LN", None
                     )
-                    _api_slot(
-                        _api_value(it, "action_down", "actionDown"),
-                        "script_selector",
-                        "scriptSelector",
-                    ).value = _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )(
+                    it.action_down.script_selector = reader.read_element_content_as_int(
                         "Selector"
                     )
-                    _api_value(reader, "read_end_element", "readEndElement")("Down")
-            _api_value(reader, "read_end_element", "readEndElement")("Actions")
+                    reader.read_end_element("Down")
+            reader.read_end_element("Actions")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
         if self.thresholds:
-            _api_value(writer, "write_start_element", "writeStartElement")("Thresholds")
+            writer.write_start_element("Thresholds")
             for it in self.thresholds:
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Value", it
-                )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_object("Value", it)
+            writer.write_end_element()
         if self.monitored_value:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "MonitoredValue"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("MonitoredValue")
+            writer.write_element_string(
                 "ObjectType",
-                int(_api_value(self.monitored_value, "object_type", "objectType")),
+                int(self.monitored_value.object_type),
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "LN", _api_value(self.monitored_value, "logical_name", "logicalName")
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string("LN", self.monitored_value.logical_name)
+            writer.write_element_string(
                 "Index",
-                _api_value(self.monitored_value, "attribute_index", "attributeIndex"),
+                self.monitored_value.attribute_index,
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_end_element()
         if self.actions:
-            _api_value(writer, "write_start_element", "writeStartElement")("Actions")
+            writer.write_start_element("Actions")
             for it in self.actions:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_start_element", "writeStartElement")("Up")
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_start_element("Up")
+                writer.write_element_string(
                     "LN",
-                    _api_value(
-                        _api_value(it, "action_up", "actionUp"),
-                        "logical_name",
-                        "logicalName",
-                    ),
+                    it.action_up.logical_name,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "Selector",
-                    _api_value(
-                        _api_value(it, "action_up", "actionUp"),
-                        "script_selector",
-                        "scriptSelector",
-                    ),
+                    it.action_up.script_selector,
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-                _api_value(writer, "write_start_element", "writeStartElement")("Down")
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_end_element()
+                writer.write_start_element("Down")
+                writer.write_element_string(
                     "LN",
-                    _api_value(
-                        _api_value(it, "action_down", "actionDown"),
-                        "logical_name",
-                        "logicalName",
-                    ),
+                    it.action_down.logical_name,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "Selector",
-                    _api_value(
-                        _api_value(it, "action_down", "actionDown"),
-                        "script_selector",
-                        "scriptSelector",
-                    ),
+                    it.action_down.script_selector,
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_end_element()
+                writer.write_end_element()
+            writer.write_end_element()
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
     monitored_value, monitoredValue = _migrated_attribute(

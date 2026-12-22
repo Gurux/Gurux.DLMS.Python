@@ -32,6 +32,7 @@ from ..GXBitString import GXBitString
 from ..GXDateTime import GXDateTime
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSZigBeeActiveDevice(_CosemStructure):
     """Mutable protocol record; fields follow the .NET reference wire order."""
 

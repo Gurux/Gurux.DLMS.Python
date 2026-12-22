@@ -29,6 +29,7 @@
 from ._api_migration import _canonical_api, _deprecated_method, _migrated_attribute
 
 
+# pylint: disable=too-few-public-methods
 class GXServerReply:
     #
     # Constructor.

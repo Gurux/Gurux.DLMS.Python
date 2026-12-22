@@ -28,7 +28,7 @@
 
 from pkgutil import get_data
 
-from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+from ._api_migration import _canonical_api, _deprecated_method
 
 from .internal._GXLocalizer import _GXLocalizer
 
@@ -125,8 +125,8 @@ class GXDLMSConverter:
     @classmethod
     def __updateOBISCodeInfo(cls, codes, it, standard):
         """Apply matching OBIS descriptions and data-type information to an object."""
-        ln = _api_value(it, "logical_name", "logicalName")
-        list_ = codes.find(ln, _api_value(it, "object_type", "objectType"))
+        ln = it.logical_name
+        list_ = codes.find(ln, it.object_type)
         code_ = list_[0]
         if code_:
             if not it.description:
@@ -134,17 +134,13 @@ class GXDLMSConverter:
             # Update data type from DLMS standard.
             if standard != Standard.DLMS:
                 d = list_[len(list_) - 1]
-                _api_slot(code_, "data_type", "dataType").value = _api_value(
-                    d, "data_type", "dataType"
-                )
-            if not _api_value(code_, "ui_data_type", "uiDataType"):
-                if "10" in _api_value(code_, "data_type", "dataType"):
-                    _api_slot(code_, "ui_data_type", "uiDataType").value = "10"
-                elif "25" in _api_value(
-                    code_, "data_type", "dataType"
-                ) or "26" in _api_value(code_, "data_type", "dataType"):
-                    _api_slot(code_, "ui_data_type", "uiDataType").value = "25"
-                elif "9" in _api_value(code_, "data_type", "dataType"):
+                code_.data_type = d.data_type
+            if not code_.ui_data_type:
+                if "10" in code_.data_type:
+                    code_.ui_data_type = "10"
+                elif "25" in code_.data_type or "26" in code_.data_type:
+                    code_.ui_data_type = "25"
+                elif "9" in code_.data_type:
                     if (
                         GXStandardObisCodeCollection.equals_mask2(
                             "0.0-64.96.7.10-14.255", ln
@@ -180,57 +176,53 @@ class GXDLMSConverter:
                             "1.0-64.0.9.15.255", ln
                         )
                     ):
-                        _api_slot(code_, "ui_data_type", "uiDataType").value = "25"
+                        code_.ui_data_type = "25"
                     # Local time
                     elif GXStandardObisCodeCollection.equals_mask2(
                         "1.0-64.0.9.1.255", ln
                     ):
-                        _api_slot(code_, "ui_data_type", "uiDataType").value = "27"
+                        code_.ui_data_type = "27"
                     # Local date
                     elif GXStandardObisCodeCollection.equals_mask2(
                         "1.0-64.0.9.2.255", ln
                     ):
-                        _api_slot(code_, "ui_data_type", "uiDataType").value = "26"
+                        code_.ui_data_type = "26"
                     # Active firmware identifier
                     elif GXStandardObisCodeCollection.equals_mask2("1.0.0.2.0.255", ln):
-                        _api_slot(code_, "ui_data_type", "uiDataType").value = "10"
+                        code_.ui_data_type = "10"
                 # Unix time
-                elif _api_value(
-                    it, "object_type", "objectType"
-                ) == ObjectType.DATA and GXStandardObisCodeCollection.equals_mask2(
-                    "0.0.1.1.0.255", _api_value(it, "logical_name", "logicalName")
+                elif (
+                    it.object_type == ObjectType.DATA
+                    and GXStandardObisCodeCollection.equals_mask2(
+                        "0.0.1.1.0.255", it.logical_name
+                    )
                 ):
-                    _api_slot(code_, "ui_data_type", "uiDataType").value = "25"
+                    code_.ui_data_type = "25"
 
             if (
-                not _api_value(code_, "data_type", "dataType") == "*"
-                and not _api_value(code_, "data_type", "dataType") == ""
-                and "," not in _api_value(code_, "data_type", "dataType")
+                not code_.data_type == "*"
+                and not code_.data_type == ""
+                and "," not in code_.data_type
             ):
-                tp = int(_api_value(code_, "data_type", "dataType"))
-                if _api_value(it, "object_type", "objectType") in (
+                tp = int(code_.data_type)
+                if it.object_type in (
                     ObjectType.DATA,
                     ObjectType.REGISTER,
                     ObjectType.REGISTER_ACTIVATION,
                     ObjectType.EXTENDED_REGISTER,
                 ):
-                    _api_value(it, "set_data_type", "setDataType")(2, tp)
-            if _api_value(code_, "ui_data_type", "uiDataType"):
-                tp = int(_api_value(code_, "ui_data_type", "uiDataType"))
-                if _api_value(it, "object_type", "objectType") in (
+                    it.set_data_type(2, tp)
+            if code_.ui_data_type:
+                tp = int(code_.ui_data_type)
+                if it.object_type in (
                     ObjectType.DATA,
                     ObjectType.REGISTER,
                     ObjectType.REGISTER_ACTIVATION,
                     ObjectType.EXTENDED_REGISTER,
                 ):
-                    _api_value(it, "set_ui_data_type", "setUIDataType")(2, tp)
+                    it.set_ui_data_type(2, tp)
         else:
-            print(
-                "Unknown OBIS Code: "
-                + _api_value(it, "logical_name", "logicalName")
-                + " Type: "
-                + _api_value(it, "object_type", "objectType")
-            )
+            print("Unknown OBIS Code: " + it.logical_name + " Type: " + it.object_type)
 
     @_canonical_api(
         "updateOBISCodeInformation",
@@ -289,7 +281,7 @@ class GXDLMSConverter:
                     code_ = GXObisCode(ln, ot, 0, desc)
                     code_.version = version
                     if len(items) > 4:
-                        _api_slot(code_, "ui_data_type", "uiDataType").value = items[4]
+                        code_.ui_data_type = items[4]
                     codes.append(code_)
         return codes
 
@@ -298,14 +290,10 @@ class GXDLMSConverter:
         """Populate the OBIS collection using packaged standard definitions."""
         if standard != Standard.DLMS:
             for it in GXDLMSConverter.__getObjects(standard):
-                tmp = GXStandardObisCode(
-                    _api_value(it, "logical_name", "logicalName").split(".")
-                )
-                tmp.interfaces = str(_api_value(it, "object_type", "objectType"))
+                tmp = GXStandardObisCode(it.logical_name.split("."))
+                tmp.interfaces = str(it.object_type)
                 tmp.description = it.description
-                _api_slot(tmp, "ui_data_type", "uiDataType").value = _api_value(
-                    it, "ui_data_type", "uiDataType"
-                )
+                tmp.ui_data_type = it.ui_data_type
                 codes.append(tmp)
 
         str_ = cls.__load("OBISCodes.txt")

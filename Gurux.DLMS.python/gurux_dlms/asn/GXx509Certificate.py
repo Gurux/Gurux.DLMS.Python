@@ -30,7 +30,6 @@ import base64
 import os
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -195,20 +194,18 @@ class GXx509Certificate:
         """Returns the default file path."""
         from .GXAsn1Converter import GXAsn1Converter
 
-        if _api_value(cert, "key_usage", "keyUsage") == KeyUsage.DIGITAL_SIGNATURE:
+        if cert.key_usage == KeyUsage.DIGITAL_SIGNATURE:
             path = "D"
-        elif _api_value(cert, "key_usage", "keyUsage") == KeyUsage.KEY_AGREEMENT:
+        elif cert.key_usage == KeyUsage.KEY_AGREEMENT:
             path = "A"
-        elif _api_value(cert, "key_usage", "keyUsage") == (
-            KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT
-        ):
+        elif cert.key_usage == (KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT):
             path = "T"
         else:
             raise ValueError("Unknown certificate type.")
 
         st = GXAsn1Converter.hex_system_title_from_subject(cert.subject).strip()
         path += st + ".pem"
-        if _api_value(cert, "public_key", "publicKey").scheme == Ecc.P256:
+        if cert.public_key.scheme == Ecc.P256:
             path = os.path.join("Certificates", path)
         else:
             path = os.path.join("Certificates384", path)
@@ -675,10 +672,13 @@ class GXx509Certificate:
             or len(info[1].value) not in (65, 97)
         ):
             raise GXDLMSCertificateException("Invalid certificate public key.")
+        # pylint: disable-next=protected-access
         scheme = GXAsn1Converter._ec_scheme(info[0])
         key = GXPublicKey.from_raw_bytes(info[1].value)
         if key.scheme != scheme:
-            raise GXDLMSCertificateException("Public key does not match the named curve.")
+            raise GXDLMSCertificateException(
+                "Public key does not match the named curve."
+            )
         GXEcdsa.validate(key)
         return key
 
@@ -811,13 +811,9 @@ class GXx509Certificate:
 
                 elif cert_type == X509CertificateType.KEY_USAGE:
                     if isinstance(value, GXBitString):
-                        self.__keyUsage = KeyUsage(
-                            _api_value(value, "to_integer", "toInteger")()
-                        )
+                        self.__keyUsage = KeyUsage(value.to_integer())
                     else:
-                        self.__keyUsage = KeyUsage(
-                            _api_value(value[2], "to_integer", "toInteger")()
-                        )
+                        self.__keyUsage = KeyUsage(value[2].to_integer())
 
                 elif cert_type == X509CertificateType.EXTENDED_KEY_USAGE:
                     self.__extendedKeyUsage = ExtendedKeyUsage.NONE
@@ -914,7 +910,7 @@ class GXx509Certificate:
                 )
             )
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
+            bb.set_uint8(BerType.OCTET_STRING)
             _GXCommon.set_object_count(len(self.__subjectKeyIdentifier), bb)
             bb.set(self.__subjectKeyIdentifier)
             s1.append(bb.array())
@@ -962,11 +958,7 @@ class GXx509Certificate:
                     c4 = GXAsn1Context()
                     c4.constructed = False
                     c4.index = 2
-                    tmp5 = _api_value(
-                        self.authority_certification_serial_number,
-                        "to_byte_array",
-                        "toByteArray",
-                    )()
+                    tmp5 = self.authority_certification_serial_number.to_byte_array()
                     tmp5.reverse()
                     c4.append(tmp5)
                     c1.append(c4)
@@ -1041,7 +1033,7 @@ class GXx509Certificate:
         tmp2 = GXArray(
             (
                 tmp3,
-                GXBitString(_api_value(self.__publicKey, "raw_value", "rawValue"), 0),
+                GXBitString(self.__publicKey.raw_value, 0),
             )
         )
         if self.signature_parameters:
@@ -1052,9 +1044,11 @@ class GXx509Certificate:
         return GXArray(
             (
                 p,
-                GXAsn1Integer(self.__serialNumber.to_bytes(
-                    self.__serialNumber.bit_length() // 8 + 1, "big"
-                )),
+                GXAsn1Integer(
+                    self.__serialNumber.to_bytes(
+                        self.__serialNumber.bit_length() // 8 + 1, "big"
+                    )
+                ),
                 p2,
                 GXAsn1Converter.encode_subject(self.__issuer),
                 valid,
@@ -1100,7 +1094,8 @@ class GXx509Certificate:
         from .GXAsn1Converter import GXAsn1Converter
 
         self.signature_algorithm = (
-            HashAlgorithm.SHA256WITH_ECDSA if key.scheme == Ecc.P256
+            HashAlgorithm.SHA256WITH_ECDSA
+            if key.scheme == Ecc.P256
             else HashAlgorithm.SHA384WITH_ECDSA
         )
         self.public_key_algorithm = self.signature_algorithm
@@ -1138,7 +1133,7 @@ class GXx509Certificate:
         bb += str(self.public_key_algorithm)
         bb += os.linesep
         bb += "Key: "
-        bb += _api_value(self.public_key, "to_hex", "toHex")()
+        bb += self.public_key.to_hex()
         bb += os.linesep
         if self.public_key.scheme == Ecc.P256:
             bb += "ASN1 OID: prime256v1" + os.linesep
@@ -1214,9 +1209,10 @@ class GXx509Certificate:
 
     def __eq__(self, other):
         """Compare protocol values using the established equality rules."""
-        return isinstance(
-            other, GXx509Certificate
-        ) and self.serial_number == _api_value(other, "serial_number", "serialNumber")
+        return (
+            isinstance(other, GXx509Certificate)
+            and self.serial_number == other.serial_number
+        )
 
     # pylint: disable=import-outside-toplevel,protected-access
     @_canonical_api("isCertified", "is_certified", "instance", {}, "method")
@@ -1244,7 +1240,7 @@ class GXx509Certificate:
         signature = GXAsn1Converter._decode_ecdsa_signature(self.signature, size)
         return e.verify(
             signature,
-            _api_value(tmp2, "sub_array", "subArray")(tmp2.position, tmp2.available()),
+            tmp2.sub_array(tmp2.position, tmp2.available()),
         )
 
     isCertified = _deprecated_method(is_certified, "isCertified", "is_certified")
@@ -1282,8 +1278,7 @@ class GXx509Certificate:
                 try:
                     cert = cls.load(it)
                     if (
-                        usage
-                        in (KeyUsage.NONE, _api_value(cert, "key_usage", "keyUsage"))
+                        usage in (KeyUsage.NONE, cert.key_usage)
                     ) and cert.subject.contains(subject):
                         certificates.append(cert)
                 except:

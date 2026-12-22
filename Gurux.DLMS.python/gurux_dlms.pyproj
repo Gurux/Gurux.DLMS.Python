@@ -506,6 +506,7 @@
     <Compile Include="gurux_dlms\objects\GXWiSunTransmission.py" />
     <Compile Include="gurux_dlms\objects\_cosem_registry.py" />
     <Compile Include="gurux_dlms\objects\_cosem_support.py" />
+    <Compile Include="gurux_dlms\objects\_xml_access_rights.py" />
     <Compile Include="gurux_dlms\objects\_cosem_xml.py" />
     <Compile Include="gurux_dlms\objects\enums\CaptureMethod.py" />
     <Compile Include="gurux_dlms\objects\enums\DefaultTariffBand.py" />

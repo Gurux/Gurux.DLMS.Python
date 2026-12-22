@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSG3PlcMacSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -93,47 +91,39 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     def __getNeighbourTables(cls, tables):
         """Return the protocol representation of neighbour tables."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if tables is None:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
         else:
             _GXCommon.set_object_count(len(tables), bb)
             for it in tables:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(11)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(11)
                 _GXCommon.set_data(
                     None,
                     bb,
                     DataType.UINT16,
-                    _api_value(it, "short_address", "shortAddress"),
+                    it.short_address,
                 )
                 _GXCommon.set_data(None, bb, DataType.BOOLEAN, it.enabled)
-                _GXCommon.set_data(
-                    None, bb, DataType.BITSTRING, _api_value(it, "tone_map", "toneMap")
-                )
+                _GXCommon.set_data(None, bb, DataType.BITSTRING, it.tone_map)
                 _GXCommon.set_data(None, bb, DataType.ENUM, it.modulation)
-                _GXCommon.set_data(
-                    None, bb, DataType.INT8, _api_value(it, "tx_gain", "txGain")
-                )
-                _GXCommon.set_data(
-                    None, bb, DataType.ENUM, _api_value(it, "tx_res", "txRes")
-                )
-                _GXCommon.set_data(
-                    None, bb, DataType.BITSTRING, _api_value(it, "tx_coeff", "txCoeff")
-                )
+                _GXCommon.set_data(None, bb, DataType.INT8, it.tx_gain)
+                _GXCommon.set_data(None, bb, DataType.ENUM, it.tx_res)
+                _GXCommon.set_data(None, bb, DataType.BITSTRING, it.tx_coeff)
                 _GXCommon.set_data(None, bb, DataType.UINT8, it.lqi)
                 _GXCommon.set_data(
                     None,
                     bb,
                     DataType.INT8,
-                    _api_value(it, "phase_differential", "phaseDifferential"),
+                    it.phase_differential,
                 )
                 _GXCommon.set_data(None, bb, DataType.UINT8, it.tmrValidTime)
                 _GXCommon.set_data(
                     None,
                     bb,
                     DataType.UINT8,
-                    _api_value(it, "neighbour_valid_time", "neighbourValidTime"),
+                    it.neighbour_valid_time,
                 )
         return bb.array()
 
@@ -141,26 +131,22 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     def __getPosTables(cls, tables):
         """Return the protocol representation of pos tables."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if tables is None:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
         else:
             _GXCommon.set_object_count(len(tables), bb)
             for it in tables:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(3)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(3)
                 _GXCommon.set_data(
                     None,
                     bb,
                     DataType.UINT16,
-                    _api_value(it, "short_address", "shortAddress"),
+                    it.short_address,
                 )
-                _GXCommon.set_data(
-                    None, bb, DataType.UINT8, _api_value(it, "l_qi", "lQI")
-                )
-                _GXCommon.set_data(
-                    None, bb, DataType.UINT8, _api_value(it, "valid_time", "validTime")
-                )
+                _GXCommon.set_data(None, bb, DataType.UINT8, it.l_qi)
+                _GXCommon.set_data(None, bb, DataType.UINT8, it.valid_time)
         return bb.array()
 
     def invoke(self, settings, e):
@@ -169,13 +155,13 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
         if e.index == 1:
             index = e.value
             for it in self.__neighbourTable:
-                if _api_value(it, "short_address", "shortAddress") == index:
+                if it.short_address == index:
                     list_.append(it)
             return self.__getNeighbourTables(list_)
         if e.index == 2:
             index = e.value
             for it in self.__macPosTable:
-                if _api_value(it, "short_address", "shortAddress") == index:
+                if it.short_address == index:
                     list_.append(it)
             return self.__getPosTables(list_)
         e.error = ErrorCode.READ_WRITE_DENIED
@@ -286,19 +272,17 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
         if value:
             for tmp in value:
                 it = GXDLMSNeighbourTable()
-                _api_slot(it, "short_address", "shortAddress").value = tmp[0]
+                it.short_address = tmp[0]
                 it.enabled = tmp[1]
-                _api_slot(it, "tone_map", "toneMap").value = str(tmp[2])
+                it.tone_map = str(tmp[2])
                 it.modulation = Modulation(tmp[3])
-                _api_slot(it, "tx_gain", "txGain").value = tmp[4]
-                _api_slot(it, "tx_res", "txRes").value = GainResolution(tmp[5])
-                _api_slot(it, "tx_coeff", "txCoeff").value = str(tmp[6])
+                it.tx_gain = tmp[4]
+                it.tx_res = GainResolution(tmp[5])
+                it.tx_coeff = str(tmp[6])
                 it.lqi = tmp[7]
-                _api_slot(it, "phase_differential", "phaseDifferential").value = tmp[8]
+                it.phase_differential = tmp[8]
                 it.tmrValidTime = tmp[9]
-                _api_slot(it, "neighbour_valid_time", "neighbourValidTime").value = tmp[
-                    10
-                ]
+                it.neighbour_valid_time = tmp[10]
                 list_.append(it)
         return list_
 
@@ -308,9 +292,9 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
         if value:
             for arr in value:
                 it = GXDLMSMacPosTable()
-                _api_slot(it, "short_address", "shortAddress").value = arr[0]
-                _api_slot(it, "l_qi", "lQI").value = arr[1]
-                _api_slot(it, "valid_time", "validTime").value = arr[2]
+                it.short_address = arr[0]
+                it.l_qi = arr[1]
+                it.valid_time = arr[2]
                 list_.append(it)
         return list_
 
@@ -362,14 +346,14 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
             ret = self.__panId
         elif e.index == 5:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__keyTable is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__keyTable), bb)
                 for k, v in self.__keyTable:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(2)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(2)
                     _GXCommon.set_data(settings, bb, DataType.UINT8, k)
                     _GXCommon.set_data(settings, bb, DataType.OCTET_STRING, v)
             ret = bb.array()
@@ -950,11 +934,15 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
             self.__macTransmitAtten,
             self.__macPosTable,
             self.__macDuplicateDetectionTtl,
-        ) + ((
-            self.mac_pos_recent_entry_threshold,
-            self.mac_pos_recent_entries,
-            self.mac_preamble_length,
-        ) if self.version >= 4 else ())
+        ) + (
+            (
+                self.mac_pos_recent_entry_threshold,
+                self.mac_pos_recent_entries,
+                self.mac_preamble_length,
+            )
+            if self.version >= 4
+            else ()
+        )
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -1064,11 +1052,15 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("MAC transmit atten"),
             _GXLocalizer.gettext("MAC pos table"),
             _GXLocalizer.gettext("MAC duplicate detection ttl"),
-        ) + ((
-            _GXLocalizer.gettext("Mac pos recent entry threshold"),
-            _GXLocalizer.gettext("Mac pos recent entries"),
-            _GXLocalizer.gettext("Mac preamble length"),
-        ) if self.version >= 4 else ())
+        ) + (
+            (
+                _GXLocalizer.gettext("Mac pos recent entry threshold"),
+                _GXLocalizer.gettext("Mac pos recent entries"),
+                _GXLocalizer.gettext("Mac preamble length"),
+            )
+            if self.version >= 4
+            else ()
+        )
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -1155,321 +1147,179 @@ class GXDLMSG3PlcMacSetup(GXDLMSObject, IGXDLMSBase):
     def __loadKeyTable(self, reader):
         """Restore the key table entries from their persisted representation."""
         self.__keyTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")("KeyTable", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                k = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Key")
+        if reader.is_start_element("KeyTable", True):
+            while reader.is_start_element("Item", True):
+                k = reader.read_element_content_as_int("Key")
                 d = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Data")
+                    reader.read_element_content_as_string("Data")
                 )
                 self.__keyTable.append((k, d))
-            _api_value(reader, "read_end_element", "readEndElement")("KeyTable")
+            reader.read_end_element("KeyTable")
 
     def __loadNeighbourTable(self, reader):
         """Restore the neighbour table entries from their persisted representation."""
         self.__neighbourTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "NeighbourTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("NeighbourTable", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSNeighbourTable()
-                _api_slot(it, "short_address", "shortAddress").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ShortAddress")
-                it.enabled = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Enabled")
-                    != 0
-                )
-                _api_slot(it, "tone_map", "toneMap").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("ToneMap")
+                it.short_address = reader.read_element_content_as_int("ShortAddress")
+                it.enabled = reader.read_element_content_as_int("Enabled") != 0
+                it.tone_map = reader.read_element_content_as_string("ToneMap")
                 it.modulation = Modulation(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Modulation")
+                    reader.read_element_content_as_int("Modulation")
                 )
-                _api_slot(it, "tx_gain", "txGain").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("TxGain")
-                _api_slot(it, "tx_res", "txRes").value = GainResolution(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("TxRes")
+                it.tx_gain = reader.read_element_content_as_int("TxGain")
+                it.tx_res = GainResolution(reader.read_element_content_as_int("TxRes"))
+                it.tx_coeff = reader.read_element_content_as_string("TxCoeff")
+                it.lqi = reader.read_element_content_as_int("Lqi")
+                it.phase_differential = reader.read_element_content_as_int(
+                    "PhaseDifferential"
                 )
-                _api_slot(it, "tx_coeff", "txCoeff").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("TxCoeff")
-                it.lqi = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Lqi")
-                _api_slot(it, "phase_differential", "phaseDifferential").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("PhaseDifferential")
+                it.tmrValidTime = reader.read_element_content_as_int("TMRValidTime")
+                it.neighbour_valid_time = reader.read_element_content_as_int(
+                    "NeighbourValidTime"
                 )
-                it.tmrValidTime = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("TMRValidTime")
-                it.neighbour_valid_time = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("NeighbourValidTime")
                 self.__neighbourTable.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")("NeighbourTable")
+            reader.read_end_element("NeighbourTable")
 
     def __loadMacPosTable(self, reader):
         """Restore the mac pos table entries from their persisted representation."""
         self.__macPosTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "MacPosTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("MacPosTable", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSMacPosTable()
-                _api_slot(it, "short_address", "shortAddress").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ShortAddress")
-                it.lqi = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("LQI")
-                _api_slot(it, "valid_time", "validTime").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ValidTime")
+                it.short_address = reader.read_element_content_as_int("ShortAddress")
+                it.lqi = reader.read_element_content_as_int("LQI")
+                it.valid_time = reader.read_element_content_as_int("ValidTime")
                 self.__macPosTable.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")("MacPosTable")
+            reader.read_end_element("MacPosTable")
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.__shortAddress = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ShortAddress")
-        self.__rcCoord = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("RcCoord")
-        self.__panId = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("PANId")
+        self.__shortAddress = reader.read_element_content_as_int("ShortAddress")
+        self.__rcCoord = reader.read_element_content_as_int("RcCoord")
+        self.__panId = reader.read_element_content_as_int("PANId")
         self.__loadKeyTable(reader)
-        self.__frameCounter = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("FrameCounter")
-        self.__toneMask = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("ToneMask")
-        self.__tmrTtl = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TmrTtl")
-        self.__maxFrameRetries = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaxFrameRetries")
-        self.__neighbourTableEntryTtl = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("NeighbourTableEntryTtl")
-        self.__loadNeighbourTable(reader)
-        self.__highPriorityWindowSize = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("HighPriorityWindowSize")
-        self.__cscmFairnessLimit = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CscmFairnessLimit")
-        self.__beaconRandomizationWindowLength = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BeaconRandomizationWindowLength")
-        self.__a = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("A")
-        self.__k = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("K")
-        self.__minCwAttempts = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MinCwAttempts")
-        self.__cenelecLegacyMode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CenelecLegacyMode")
-        self.__fccLegacyMode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("FccLegacyMode")
-        self.__maxBe = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaxBe")
-        self.__maxCsmaBackoffs = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaxCsmaBackoffs")
-        self.__minBe = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MinBe")
-        self.__macBroadcastMaxCwEnabled = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("MacBroadcastMaxCwEnabled")
-            != 0
+        self.__frameCounter = reader.read_element_content_as_int("FrameCounter")
+        self.__toneMask = reader.read_element_content_as_string("ToneMask")
+        self.__tmrTtl = reader.read_element_content_as_int("TmrTtl")
+        self.__maxFrameRetries = reader.read_element_content_as_int("MaxFrameRetries")
+        self.__neighbourTableEntryTtl = reader.read_element_content_as_int(
+            "NeighbourTableEntryTtl"
         )
-        self.__macTransmitAtten = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacTransmitAtten")
+        self.__loadNeighbourTable(reader)
+        self.__highPriorityWindowSize = reader.read_element_content_as_int(
+            "HighPriorityWindowSize"
+        )
+        self.__cscmFairnessLimit = reader.read_element_content_as_int(
+            "CscmFairnessLimit"
+        )
+        self.__beaconRandomizationWindowLength = reader.read_element_content_as_int(
+            "BeaconRandomizationWindowLength"
+        )
+        self.__a = reader.read_element_content_as_int("A")
+        self.__k = reader.read_element_content_as_int("K")
+        self.__minCwAttempts = reader.read_element_content_as_int("MinCwAttempts")
+        self.__cenelecLegacyMode = reader.read_element_content_as_int(
+            "CenelecLegacyMode"
+        )
+        self.__fccLegacyMode = reader.read_element_content_as_int("FccLegacyMode")
+        self.__maxBe = reader.read_element_content_as_int("MaxBe")
+        self.__maxCsmaBackoffs = reader.read_element_content_as_int("MaxCsmaBackoffs")
+        self.__minBe = reader.read_element_content_as_int("MinBe")
+        self.__macBroadcastMaxCwEnabled = (
+            reader.read_element_content_as_int("MacBroadcastMaxCwEnabled") != 0
+        )
+        self.__macTransmitAtten = reader.read_element_content_as_int("MacTransmitAtten")
         self.__loadMacPosTable(reader)
-        self.__macDuplicateDetectionTtl = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacDuplicateDetectionTtl")
+        self.__macDuplicateDetectionTtl = reader.read_element_content_as_int(
+            "MacDuplicateDetectionTtl"
+        )
 
     def __saveKeyTable(self, writer):
         """Write the key table entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")("KeyTable")
+        writer.write_start_element("KeyTable")
         if self.__keyTable:
             for k, v in self.__keyTable:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Key", k
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Data", GXByteBuffer.hex(v)
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()  # KeyTable
+                writer.write_start_element("Item")
+                writer.write_element_string("Key", k)
+                writer.write_element_string("Data", GXByteBuffer.hex(v))
+                writer.write_end_element()
+        writer.write_end_element()  # KeyTable
 
     def __saveNeighbourTable(self, writer):
         """Write the neighbour table entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")("NeighbourTable")
+        writer.write_start_element("NeighbourTable")
         if self.__neighbourTable:
             for it in self.__neighbourTable:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ShortAddress", _api_value(it, "short_address", "shortAddress")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Enabled", it.enabled
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ToneMap", _api_value(it, "tone_map", "toneMap")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Modulation", it.modulation
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "TxGain", _api_value(it, "tx_gain", "txGain")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "TxRes", _api_value(it, "tx_res", "txRes")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "TxCoeff", _api_value(it, "tx_coeff", "txCoeff")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Lqi", it.lqi
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("ShortAddress", it.short_address)
+                writer.write_element_string("Enabled", it.enabled)
+                writer.write_element_string("ToneMap", it.tone_map)
+                writer.write_element_string("Modulation", it.modulation)
+                writer.write_element_string("TxGain", it.tx_gain)
+                writer.write_element_string("TxRes", it.tx_res)
+                writer.write_element_string("TxCoeff", it.tx_coeff)
+                writer.write_element_string("Lqi", it.lqi)
+                writer.write_element_string(
                     "PhaseDifferential",
-                    _api_value(it, "phase_differential", "phaseDifferential"),
+                    it.phase_differential,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "TMRValidTime", it.tmrValidTime
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string("TMRValidTime", it.tmrValidTime)
+                writer.write_element_string(
                     "NeighbourValidTime",
-                    _api_value(it, "neighbour_valid_time", "neighbourValidTime"),
+                    it.neighbour_valid_time,
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()  # NeighbourTable
+                writer.write_end_element()
+        writer.write_end_element()  # NeighbourTable
 
     def __saveMacPosTable(self, writer):
         """Write the mac pos table entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")("MacPosTable")
+        writer.write_start_element("MacPosTable")
         if self.__macPosTable:
             for it in self.__macPosTable:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ShortAddress", _api_value(it, "short_address", "shortAddress")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "LQI", it.lqi
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ValidTime", _api_value(it, "valid_time", "validTime")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()  # MacPosTable
+                writer.write_start_element("Item")
+                writer.write_element_string("ShortAddress", it.short_address)
+                writer.write_element_string("LQI", it.lqi)
+                writer.write_element_string("ValidTime", it.valid_time)
+                writer.write_end_element()
+        writer.write_end_element()  # MacPosTable
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ShortAddress", self.__shortAddress
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "RcCoord", self.__rcCoord
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PANId", self.__panId
-        )
+        writer.write_element_string("ShortAddress", self.__shortAddress)
+        writer.write_element_string("RcCoord", self.__rcCoord)
+        writer.write_element_string("PANId", self.__panId)
         self.__saveKeyTable(writer)
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "FrameCounter", self.__frameCounter
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ToneMask", self.__toneMask
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TmrTtl", self.__tmrTtl
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxFrameRetries", self.__maxFrameRetries
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("FrameCounter", self.__frameCounter)
+        writer.write_element_string("ToneMask", self.__toneMask)
+        writer.write_element_string("TmrTtl", self.__tmrTtl)
+        writer.write_element_string("MaxFrameRetries", self.__maxFrameRetries)
+        writer.write_element_string(
             "NeighbourTableEntryTtl", self.__neighbourTableEntryTtl
         )
         self.__saveNeighbourTable(writer)
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "HighPriorityWindowSize", self.__highPriorityWindowSize
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CscmFairnessLimit", self.__cscmFairnessLimit
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("CscmFairnessLimit", self.__cscmFairnessLimit)
+        writer.write_element_string(
             "BeaconRandomizationWindowLength", self.__beaconRandomizationWindowLength
         )
-        _api_value(writer, "write_element_string", "writeElementString")("A", self.__a)
-        _api_value(writer, "write_element_string", "writeElementString")("K", self.__k)
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MinCwAttempts", self.__minCwAttempts
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CenelecLegacyMode", self.__cenelecLegacyMode
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "FccLegacyMode", self.__fccLegacyMode
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxBe", self.__maxBe
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxCsmaBackoffs", self.__maxCsmaBackoffs
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MinBe", self.__minBe
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("A", self.__a)
+        writer.write_element_string("K", self.__k)
+        writer.write_element_string("MinCwAttempts", self.__minCwAttempts)
+        writer.write_element_string("CenelecLegacyMode", self.__cenelecLegacyMode)
+        writer.write_element_string("FccLegacyMode", self.__fccLegacyMode)
+        writer.write_element_string("MaxBe", self.__maxBe)
+        writer.write_element_string("MaxCsmaBackoffs", self.__maxCsmaBackoffs)
+        writer.write_element_string("MinBe", self.__minBe)
+        writer.write_element_string(
             "MacBroadcastMaxCwEnabled", self.__macBroadcastMaxCwEnabled
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MacTransmitAtten", self.__macTransmitAtten
-        )
+        writer.write_element_string("MacTransmitAtten", self.__macTransmitAtten)
         self.__saveMacPosTable(writer)
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "MacDuplicateDetectionTtl", self.__macDuplicateDetectionTtl
         )
 

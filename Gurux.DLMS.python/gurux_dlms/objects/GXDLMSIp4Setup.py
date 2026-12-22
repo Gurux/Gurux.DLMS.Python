@@ -30,7 +30,6 @@ import socket
 import struct
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -244,7 +243,7 @@ class GXDLMSIp4Setup(GXDLMSObject, IGXDLMSBase):
             ret = struct.unpack("!I", socket.inet_aton(self.ip_address or "0.0.0.0"))[0]
         elif e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.multicast_ip_address:
                 _GXCommon.set_object_count(0, data)
             else:
@@ -259,28 +258,36 @@ class GXDLMSIp4Setup(GXDLMSObject, IGXDLMSBase):
             ret = data
         elif e.index == 5:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.ip_options:
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.ip_options), data)
                 for it in self.ip_options:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(3)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(3)
                     _GXCommon.set_data(settings, data, DataType.UINT8, it.type_)
                     _GXCommon.set_data(settings, data, DataType.UINT8, it.length)
                     _GXCommon.set_data(settings, data, DataType.OCTET_STRING, it.data)
             ret = data.array()
         elif e.index == 6:
-            ret = struct.unpack("!I", socket.inet_aton(self.subnet_mask or "0.0.0.0"))[0]
+            ret = struct.unpack("!I", socket.inet_aton(self.subnet_mask or "0.0.0.0"))[
+                0
+            ]
         elif e.index == 7:
-            ret = struct.unpack("!I", socket.inet_aton(self.gateway_ip_address or "0.0.0.0"))[0]
+            ret = struct.unpack(
+                "!I", socket.inet_aton(self.gateway_ip_address or "0.0.0.0")
+            )[0]
         elif e.index == 8:
             ret = self.use_dhcp
         elif e.index == 9:
-            ret = struct.unpack("!I", socket.inet_aton(self.primary_dns_address or "0.0.0.0"))[0]
+            ret = struct.unpack(
+                "!I", socket.inet_aton(self.primary_dns_address or "0.0.0.0")
+            )[0]
         elif e.index == 10:
-            ret = struct.unpack("!I", socket.inet_aton(self.secondary_dns_address or "0.0.0.0"))[0]
+            ret = struct.unpack(
+                "!I", socket.inet_aton(self.secondary_dns_address or "0.0.0.0")
+            )[0]
         else:
             ret = None
             e.error = ErrorCode.READ_WRITE_DENIED
@@ -336,137 +343,74 @@ class GXDLMSIp4Setup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.data_link_layer_reference = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("DataLinkLayerReference")
-        self.ip_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("IPAddress")
+        self.data_link_layer_reference = reader.read_element_content_as_string(
+            "DataLinkLayerReference"
+        )
+        self.ip_address = reader.read_element_content_as_string("IPAddress")
         self.multicast_ip_address = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "MulticastIPAddress", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Value", False
-            ):
+        if reader.is_start_element("MulticastIPAddress", True):
+            while reader.is_start_element("Value", False):
                 self.multicast_ip_address.append(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Value")
+                    reader.read_element_content_as_string("Value")
                 )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "MulticastIPAddress"
-            )
+            reader.read_end_element("MulticastIPAddress")
         self.ip_options = []
-        if _api_value(reader, "is_start_element", "isStartElement")("IPOptions", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "IPOption", True
-            ):
+        if reader.is_start_element("IPOptions", True):
+            while reader.is_start_element("IPOption", True):
                 it = GXDLMSIp4SetupIpOption()
-                it.type_ = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Type")
-                it.length = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Length")
+                it.type_ = reader.read_element_content_as_int("Type")
+                it.length = reader.read_element_content_as_int("Length")
                 it.data = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Data")
+                    reader.read_element_content_as_string("Data")
                 )
                 self.ip_options.append(it)
             # Old. This can be removed in some point.
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "IPOptions", True
-            ):
+            while reader.is_start_element("IPOptions", True):
                 it = GXDLMSIp4SetupIpOption()
-                it.type_ = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Type")
-                it.length = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Length")
+                it.type_ = reader.read_element_content_as_int("Type")
+                it.length = reader.read_element_content_as_int("Length")
                 it.data = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Data")
+                    reader.read_element_content_as_string("Data")
                 )
                 self.ip_options.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")("IPOptions")
-        self.subnet_mask = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("SubnetMask")
-        self.gateway_ip_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("GatewayIPAddress")
-        self.use_dhcp = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("UseDHCP")
-            != 0
+            reader.read_end_element("IPOptions")
+        self.subnet_mask = reader.read_element_content_as_string("SubnetMask")
+        self.gateway_ip_address = reader.read_element_content_as_string(
+            "GatewayIPAddress"
         )
-        self.primary_dns_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("PrimaryDNSAddress")
-        self.secondary_dns_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("SecondaryDNSAddress")
+        self.use_dhcp = reader.read_element_content_as_int("UseDHCP") != 0
+        self.primary_dns_address = reader.read_element_content_as_string(
+            "PrimaryDNSAddress"
+        )
+        self.secondary_dns_address = reader.read_element_content_as_string(
+            "SecondaryDNSAddress"
+        )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "DataLinkLayerReference", self.data_link_layer_reference
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "IPAddress", self.ip_address
-        )
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "MulticastIPAddress"
-        )
+        writer.write_element_string("IPAddress", self.ip_address)
+        writer.write_start_element("MulticastIPAddress")
         if self.multicast_ip_address:
             for it in self.multicast_ip_address:
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Value", it
-                )
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_start_element", "writeStartElement")("IPOptions")
+                writer.write_element_string("Value", it)
+        writer.write_end_element()
+        writer.write_start_element("IPOptions")
         if self.ip_options:
             for it in self.ip_options:
-                _api_value(writer, "write_start_element", "writeStartElement")(
-                    "IPOption"
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Type", it.type_
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Length", it.length
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Data", GXByteBuffer.hex(it.data)
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SubnetMask", self.subnet_mask
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "GatewayIPAddress", self.gateway_ip_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "UseDHCP", self.use_dhcp
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PrimaryDNSAddress", self.primary_dns_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SecondaryDNSAddress", self.secondary_dns_address
-        )
+                writer.write_start_element("IPOption")
+                writer.write_element_string("Type", it.type_)
+                writer.write_element_string("Length", it.length)
+                writer.write_element_string("Data", GXByteBuffer.hex(it.data))
+                writer.write_end_element()
+        writer.write_end_element()
+        writer.write_element_string("SubnetMask", self.subnet_mask)
+        writer.write_element_string("GatewayIPAddress", self.gateway_ip_address)
+        writer.write_element_string("UseDHCP", self.use_dhcp)
+        writer.write_element_string("PrimaryDNSAddress", self.primary_dns_address)
+        writer.write_element_string("SecondaryDNSAddress", self.secondary_dns_address)
 
     data_link_layer_reference, dataLinkLayerReference = _migrated_attribute(
         "dataLinkLayerReference", "data_link_layer_reference"

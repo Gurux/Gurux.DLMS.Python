@@ -532,6 +532,7 @@ def _hdlc_comments(translator, metadata):
     """Track retransmissions independently for each end of the HDLC link."""
     control = metadata["frame_id"]
     source = metadata["source_address"]
+    # pylint: disable-next=protected-access
     last = translator._hdlc_last_information
     if control in (0x93, 0x73):
         last.clear()
@@ -615,7 +616,7 @@ def _frame_xml(translator, interface, metadata, payload, output):
     )
     return f'<{name} len="{length}"{namespace} >\r\n{fields}{body}</{name}>\r\n'
 
-
+# pylint: disable=too-many-locals
 def translate_transport(translator: Any, msg: Any) -> Optional[str]:
     """Translate native framed traffic, or return None for unframed PDU handling.
 
@@ -648,6 +649,7 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
     pending = getattr(translator, "_transport_frames", None)
     if pending is None:
         pending = {}
+        # pylint: disable-next=protected-access
         translator._transport_frames = pending
     complete = getattr(translator, "complete_pdu", False)
     if complete and interface == InterfaceType.COAP and "block_number" in metadata:
@@ -657,8 +659,10 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
     hdlc = interface in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
     control = metadata.get("frame_id", 0)
     if hdlc and not payload and control & 3 == 1:
+        # pylint: disable-next=protected-access
         translator._hdlc_next_frame = not complete
         output = "" if complete else _line("Command", "NextFrame")
+    # pylint: disable-next=protected-access
     elif hdlc and payload and translator._hdlc_next_frame and not complete:
         metadata["raw_fragment"] = True
         output = _line("NextFrame", payload.hex().upper())
@@ -691,6 +695,7 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
                     if not hdlc or assembled or metadata["has_llc"]:
                         raise
                     if payload[0] == Command.WRITE_REQUEST:
+                        # pylint: disable-next=protected-access
                         output = translator._hdlc_write_request_xml(payload)
                     else:
                         metadata["raw_fragment"] = True
@@ -709,6 +714,7 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
         result = _frame_xml(translator, interface, metadata, payload, output)
     if hdlc and payload:
         # The last segment is identified by the preceding frame's segmentation bit.
+        # pylint: disable-next=protected-access
         translator._hdlc_next_frame = metadata["more_data"] and not complete
     msg.message.position = end
     msg.interface_type = interface
@@ -719,5 +725,7 @@ def translate_transport(translator: Any, msg: Any) -> Optional[str]:
 def clear_transport(translator: Any) -> None:
     """Discard buffered segmented transport payloads when the translator resets."""
     getattr(translator, "_transport_frames", {}).clear()
+    # pylint: disable-next=protected-access
     translator._hdlc_last_information.clear()
+    # pylint: disable-next=protected-access
     translator._hdlc_next_frame = False

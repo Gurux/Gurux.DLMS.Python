@@ -56,9 +56,7 @@ def _remap_keywords(values, aliases):
     for old_name, new_name in aliases.items():
         if old_name in values and old_name != new_name:
             if new_name in values:
-                raise TypeError(
-                    f"Both {old_name} and {new_name} were supplied."
-                )
+                raise TypeError(f"Both {old_name} and {new_name} were supplied.")
             values[new_name] = values.pop(old_name)
     return values
 
@@ -85,6 +83,11 @@ def _legacy_override(receiver, owner_callable, old_name, new_name, role):
         if function is not None and not getattr(function, "__deprecated__", None):
             return candidate
     return None
+
+
+def _bind_descriptor(descriptor, instance, owner):
+    """Bind the selected descriptor without repeating attribute lookup."""
+    return descriptor.__get__(instance, owner)  # pylint: disable=unnecessary-dunder-call
 
 
 def _canonical_api(old_name, new_name, kind="instance", aliases=None, role="method"):
@@ -137,7 +140,8 @@ def _canonical_api(old_name, new_name, kind="instance", aliases=None, role="meth
                                 if isinstance(receiver, type)
                                 else type(receiver)
                             )
-                            target = override.__get__(
+                            target = _bind_descriptor(
+                                override,
                                 None if kind == "class" else receiver, receiver_type
                             )
                             reverse = {value: key for key, value in aliases.items()}
@@ -192,7 +196,7 @@ def _deprecated_method(canonical, old_name, new_name, aliases=None):
         calls = getattr(_DISPATCH, "calls", ())
         if any(item[:3] == (id(receiver), new_name, "method") for item in calls):
             owner = receiver if descriptor_type is classmethod else type(receiver)
-            target = function.__get__(receiver, owner)
+            target = _bind_descriptor(function, receiver, owner)
         else:
             target = getattr(receiver, new_name)
             target_function = getattr(target, "__func__", target)
@@ -204,7 +208,7 @@ def _deprecated_method(canonical, old_name, new_name, aliases=None):
                     owner = (
                         receiver if descriptor_type is classmethod else type(receiver)
                     )
-                    target = function.__get__(receiver, owner)
+                    target = _bind_descriptor(function, receiver, owner)
             finally:
                 del frame
         return target(*args[1:], **kwargs)
@@ -436,42 +440,6 @@ def _member_name(target, new_name, old_name):
     return new_name
 
 
-class _ApiSlot:
-    """Transient assignment target retaining Python's normal evaluation order."""
-
-    __slots__ = ("_target", "_name")
-
-    def __init__(self, target, new_name, old_name):
-        """Choose the canonical field when present, otherwise a foreign legacy field."""
-        self._target = target
-        new_name = _member_name(target, new_name, old_name)
-        self._name = (
-            new_name
-            if inspect.getattr_static(target, new_name, _MISSING) is not _MISSING
-            else old_name
-        )
-
-    @property
-    def value(self):
-        """Read the selected field for an in-place operation."""
-        return getattr(self._target, self._name)
-
-    @value.setter
-    def value(self, value):
-        """Assign through the selected field's existing setter or stored state."""
-        setattr(self._target, self._name, value)
-
-    @value.deleter
-    def value(self):
-        """Delete through the selected field's existing deleter."""
-        delattr(self._target, self._name)
-
-
-def _api_slot(target, new_name, old_name):
-    """Return a field target usable in simple, chained and in-place assignments."""
-    return _ApiSlot(target, new_name, old_name)
-
-
 def _interface_base():
     """Create a standard ABCMeta base accepting both legacy and canonical interfaces.
 
@@ -479,6 +447,7 @@ def _interface_base():
     that use their own compatible metaclass. A cooperative subclass hook supplies
     obsolete aliases before ABCMeta computes the remaining abstract methods.
     """
+
     def initialize_subclass(cls, **kwargs):
         """Complete canonical-only implementations without altering legacy subclasses."""
         parent_hook = getattr(super(root, cls), "__init_subclass__", None)

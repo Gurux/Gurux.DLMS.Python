@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSMacAddressSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -180,15 +179,11 @@ class GXDLMSMacAddressSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.mac_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("MacAddress")
+        self.mac_address = reader.read_element_content_as_string("MacAddress")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MacAddress", self.mac_address
-        )
+        writer.write_element_string("MacAddress", self.mac_address)
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
     mac_address, macAddress = _migrated_attribute("macAddress", "mac_address")

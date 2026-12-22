@@ -27,7 +27,6 @@
 """Public protocol APIs for GXManufacturer; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -65,7 +64,7 @@ class GXManufacturer:
     def get_server(self, address):
         """Return the current server value."""
         for it in self.server_settings:
-            if _api_value(it, "hdlc_address", "HDLCAddress") == address:
+            if it.hdlc_address == address:
                 return it
         return None
 

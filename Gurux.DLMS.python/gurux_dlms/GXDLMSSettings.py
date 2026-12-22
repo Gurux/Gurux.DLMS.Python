@@ -29,7 +29,6 @@
 from __future__ import print_function
 
 from ._api_migration import (
-    _api_slot,
     _api_value,
     _canonical_api,
     _deprecated_method,
@@ -58,7 +57,6 @@ from .GXCryptoKeyParameter import GXCryptoKeyParameter
 from .enums.ObjectType import ObjectType
 from .compression.IGXCompressionNotifier import IGXCompressionNotifier
 from .compression.GXCompressionOptions import GXCompressionOptions
-
 
 # This class includes DLMS communication settings.
 # pylint: disable=bad-option-value,too-many-public-methods,too-many-instance-attributes,old-style-class
@@ -207,16 +205,22 @@ class GXDLMSSettings:
     #
     # Client to Server challenge.
     #
-    @_canonical_api("getCtoSChallenge", "get_client_to_server_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "getCtoSChallenge", "get_client_to_server_challenge", "instance", {}, "method"
+    )
     def get_client_to_server_challenge(self):
         """Client to Server challenge."""
         return self.client_to_server_challenge
 
     getCtoSChallenge = _deprecated_method(
-        get_client_to_server_challenge, "getCtoSChallenge", "get_client_to_server_challenge"
+        get_client_to_server_challenge,
+        "getCtoSChallenge",
+        "get_client_to_server_challenge",
     )
     get_cto_s_challenge = _deprecated_method(
-        get_client_to_server_challenge, "get_cto_s_challenge", "get_client_to_server_challenge"
+        get_client_to_server_challenge,
+        "get_cto_s_challenge",
+        "get_client_to_server_challenge",
     )
 
     #
@@ -304,49 +308,67 @@ class GXDLMSSettings:
     # @param value
     # Client to Server challenge.
     #
-    @_canonical_api("setCtoSChallenge", "set_client_to_server_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "setCtoSChallenge", "set_client_to_server_challenge", "instance", {}, "method"
+    )
     def set_client_to_server_challenge(self, value):
         """Client to Server challenge."""
         if not self.custom_challenges or self.client_to_server_challenge is None:
             self.client_to_server_challenge = value
 
     setCtoSChallenge = _deprecated_method(
-        set_client_to_server_challenge, "setCtoSChallenge", "set_client_to_server_challenge"
+        set_client_to_server_challenge,
+        "setCtoSChallenge",
+        "set_client_to_server_challenge",
     )
     set_cto_s_challenge = _deprecated_method(
-        set_client_to_server_challenge, "set_cto_s_challenge", "set_client_to_server_challenge"
+        set_client_to_server_challenge,
+        "set_cto_s_challenge",
+        "set_client_to_server_challenge",
     )
 
     #
     # Server to Client challenge.
     #
-    @_canonical_api("getStoCChallenge", "get_server_to_client_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "getStoCChallenge", "get_server_to_client_challenge", "instance", {}, "method"
+    )
     def get_server_to_client_challenge(self):
         """Server to Client challenge."""
         return self.server_to_client_challenge
 
     getStoCChallenge = _deprecated_method(
-        get_server_to_client_challenge, "getStoCChallenge", "get_server_to_client_challenge"
+        get_server_to_client_challenge,
+        "getStoCChallenge",
+        "get_server_to_client_challenge",
     )
     get_sto_c_challenge = _deprecated_method(
-        get_server_to_client_challenge, "get_sto_c_challenge", "get_server_to_client_challenge"
+        get_server_to_client_challenge,
+        "get_sto_c_challenge",
+        "get_server_to_client_challenge",
     )
 
     #
     # @param value
     # Server to Client challenge.
     #
-    @_canonical_api("setStoCChallenge", "set_server_to_client_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "setStoCChallenge", "set_server_to_client_challenge", "instance", {}, "method"
+    )
     def set_server_to_client_challenge(self, value):
         """Server to Client challenge."""
         if not self.custom_challenges or self.server_to_client_challenge is None:
             self.server_to_client_challenge = value
 
     setStoCChallenge = _deprecated_method(
-        set_server_to_client_challenge, "setStoCChallenge", "set_server_to_client_challenge"
+        set_server_to_client_challenge,
+        "setStoCChallenge",
+        "set_server_to_client_challenge",
     )
     set_sto_c_challenge = _deprecated_method(
-        set_server_to_client_challenge, "set_sto_c_challenge", "set_server_to_client_challenge"
+        set_server_to_client_challenge,
+        "set_sto_c_challenge",
+        "set_server_to_client_challenge",
     )
 
     #
@@ -358,9 +380,7 @@ class GXDLMSSettings:
         return (
             (self.connected & ConnectionState.DLMS) != 0
             or self.allow_anonymous_access
-            or (
-                self.cipher and _api_value(self.cipher, "shared_secret", "sharedSecret")
-            )
+            or (self.cipher and self.cipher.shared_secret)
         )
 
     acceptConnection = _deprecated_method(
@@ -441,16 +461,11 @@ class GXDLMSSettings:
                 self.receiver_frame = frame_
                 return True
             # If the final bit is not set.
-            if (
-                frame_ == (expected & ~0x10)
-                and _api_value(self.hdlc, "window_size_rx", "windowSizeRX") != 1
-            ):
+            if frame_ == (expected & ~0x10) and self.hdlc.window_size_rx != 1:
                 self.receiver_frame = frame_
                 return True
             # If Final bit is not set for the previous message.
-            if (self.receiver_frame & 0x10) == 0 and _api_value(
-                self.hdlc, "window_size_rx", "windowSizeRX"
-            ) != 1:
+            if (self.receiver_frame & 0x10) == 0 and self.hdlc.window_size_rx != 1:
                 expected = 0x10 | self.increase_send_sequence(self.receiver_frame)
                 if frame_ == expected:
                     self.receiver_frame = frame_
@@ -468,7 +483,7 @@ class GXDLMSSettings:
             if frame_ == (expected & ~0x10):
                 self.receiver_frame = frame_
                 return True
-            if _api_value(self.hdlc, "window_size_rx", "windowSizeRX") != 1:
+            if self.hdlc.window_size_rx != 1:
                 # If HDLC window size is bigger than one.
                 expected = self.increase_receiver_sequence(
                     self.increase_send_sequence(self.receiver_frame)
@@ -881,51 +896,33 @@ class GXDLMSSettings:
         handler = self._handler(IGXCryptoNotifier)
         if handler is not None:
             args = GXCryptoKeyParameter()
-            _api_slot(args, "key_type", "keyType").value = key_type
+            args.key_type = key_type
             args.encrypt = encrypt
-            _api_slot(args, "system_title", "systemTitle").value = _api_value(
-                self.cipher, "system_title", "systemTitle"
-            )
-            _api_slot(
-                args, "recipient_system_title", "recipientSystemTitle"
-            ).value = self.source_system_title
-            _api_slot(args, "certificate_type", "certificateType").value = (
-                certificate_type
-            )
-            _api_slot(args, "invocation_counter", "invocationCounter").value = (
-                _api_value(self.cipher, "invocation_counter", "invocationCounter")
-            )
-            _api_slot(args, "security_suite", "securitySuite").value = _api_value(
-                self.cipher, "security_suite", "securitySuite"
-            )
+            args.system_title = self.cipher.system_title
+            args.recipient_system_title = self.source_system_title
+            args.certificate_type = certificate_type
+            args.invocation_counter = self.cipher.invocation_counter
+            args.security_suite = self.cipher.security_suite
             if hasattr(self.cipher, "security_policy") or hasattr(
                 self.cipher, "securityPolicy"
             ):
-                args.security_policy = _api_value(
-                    self.cipher, "security_policy", "securityPolicy"
-                )
+                args.security_policy = self.cipher.security_policy
             if encrypt:
-                _api_slot(args, "plain_text", "plainText").value = data
+                args.plain_text = data
             else:
                 args.encrypted = data
-            _api_slot(args, "authentication_key", "authenticationKey").value = (
-                _api_value(self.cipher, "authentication_key", "authenticationKey")
-            )
+            args.authentication_key = self.cipher.authentication_key
             if (
-                len(_api_value(self.cipher, "dedicated_key", "dedicatedKey") or b"") == 16
+                len(self.cipher.dedicated_key or b"") == 16
                 and (self.connected & ConnectionState.DLMS) != 0
             ):
-                _api_slot(args, "block_cipher_key", "blockCipherKey").value = (
-                    _api_value(self.cipher, "dedicated_key", "dedicatedKey")
-                )
+                args.block_cipher_key = self.cipher.dedicated_key
             else:
-                _api_slot(args, "block_cipher_key", "blockCipherKey").value = (
-                    _api_value(self.cipher, "block_cipher_key", "blockCipherKey")
-                )
+                args.block_cipher_key = self.cipher.block_cipher_key
             _api_value(handler, "on_crypto", "onCrypto")(handler, args)
             if encrypt:
                 return args.encrypted
-            return _api_value(args, "plain_text", "plainText")
+            return args.plain_text
         return None
 
     # pylint: disable=import-outside-toplevel, too-many-nested-blocks
@@ -945,70 +942,30 @@ class GXDLMSSettings:
         if handler is not None:
             if certificate_type == CertificateType.DIGITAL_SIGNATURE:
                 if encrypt:
-                    if (
-                        _api_value(
-                            self.cipher, "signing_key_pair", "signingKeyPair"
-                        )
-                        and _api_value(
-                            self.cipher, "signing_key_pair", "signingKeyPair"
-                        )[1]
-                    ):
-                        return _api_value(
-                            self.cipher, "signing_key_pair", "signingKeyPair"
-                        )[1]
-                elif (
-                    _api_value(self.cipher, "signing_key_pair", "signingKeyPair")
-                    and _api_value(
-                        self.cipher, "signing_key_pair", "signingKeyPair"
-                    )[0]
-                ):
-                    return _api_value(
-                        self.cipher, "signing_key_pair", "signingKeyPair"
-                    )[0]
+                    if self.cipher.signing_key_pair and self.cipher.signing_key_pair[1]:
+                        return self.cipher.signing_key_pair[1]
+                elif self.cipher.signing_key_pair and self.cipher.signing_key_pair[0]:
+                    return self.cipher.signing_key_pair[0]
             elif certificate_type == CertificateType.KEY_AGREEMENT:
                 if encrypt:
                     if (
-                        _api_value(
-                            self.cipher,
-                            "key_agreement_key_pair",
-                            "keyAgreementKeyPair",
-                        )
-                        and _api_value(
-                            self.cipher,
-                            "key_agreement_key_pair",
-                            "keyAgreementKeyPair",
-                        )[1]
+                        self.cipher.key_agreement_key_pair
+                        and self.cipher.key_agreement_key_pair[1]
                     ):
                         return self.cipher.KeyAgreementKeyPair[1]
                 elif (
-                    _api_value(
-                        self.cipher, "key_agreement_key_pair", "keyAgreementKeyPair"
-                    )
-                    and _api_value(
-                        self.cipher, "key_agreement_key_pair", "keyAgreementKeyPair"
-                    )[0]
+                    self.cipher.key_agreement_key_pair
+                    and self.cipher.key_agreement_key_pair[0]
                 ):
-                    return _api_value(
-                        self.cipher, "key_agreement_key_pair", "keyAgreementKeyPair"
-                    )[0]
+                    return self.cipher.key_agreement_key_pair[0]
             # Find keys from security setup object.
             if (
                 isinstance(self.__assignedAssociation, GXDLMSAssociationLogicalName)
                 and system_title
             ):
-                ss = _api_value(
-                    _api_value(
-                        self.__assignedAssociation, "object_list", "objectList"
-                    ),
-                    "find_by_ln",
-                    "findByLN",
-                )(
+                ss = self.__assignedAssociation.object_list.find_by_ln(
                     ObjectType.SECURITY_SETUP,
-                    _api_value(
-                        self.__assignedAssociation,
-                        "security_setup_reference",
-                        "securitySetupReference",
-                    ),
+                    self.__assignedAssociation.security_setup_reference,
                 )
                 if ss:
                     if certificate_type == CertificateType.DIGITAL_SIGNATURE:
@@ -1019,8 +976,8 @@ class GXDLMSSettings:
                             if encrypt:
                                 if ss.signingKey[1]:
                                     return ss.signingKey[1]
-                            elif _api_value(cert, "public_key", "publicKey"):
-                                return _api_value(cert, "public_key", "publicKey")
+                            elif cert.public_key:
+                                return cert.public_key
                     elif certificate_type == CertificateType.KEY_AGREEMENT:
                         cert = ss.ServerCertificates.FindBySystemTitle(
                             system_title, KeyUsage.KEY_AGREEMENT
@@ -1029,23 +986,19 @@ class GXDLMSSettings:
                             if encrypt:
                                 if ss.keyAgreementKey[1]:
                                     return ss.KeyAgreementKey[1]
-                            elif _api_value(cert, "public_key", "publicKey"):
-                                return _api_value(cert, "public_key", "publicKey")
+                            elif cert.public_key:
+                                return cert.public_key
 
             args = GXCryptoKeyParameter()
             args.encrypt = encrypt
-            _api_slot(args, "security_suite", "securitySuite").value = _api_value(
-                self.cipher, "security_suite", "securitySuite"
-            )
-            _api_slot(args, "certificate_type", "certificateType").value = (
-                certificate_type
-            )
-            _api_slot(args, "system_title", "systemTitle").value = system_title
+            args.security_suite = self.cipher.security_suite
+            args.certificate_type = certificate_type
+            args.system_title = system_title
             if _api_value(handler, "on_key", "onKey"):
                 _api_value(handler, "on_key", "onKey")(handler, args)
             if encrypt:
-                return _api_value(args, "private_key", "privateKey")
-            return _api_value(args, "public_key", "publicKey")
+                return args.private_key
+            return args.public_key
         return None
 
     getKey = _deprecated_method(get_key, "getKey", "get_key")

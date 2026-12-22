@@ -29,6 +29,7 @@
 from .._api_migration import _canonical_api, _deprecated_property
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSRoutingConfiguration:
     """
     The routing configuration element specifies all parameters linked to the routing mechanism described in ITU-T G.9903:2014.

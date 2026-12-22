@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSModemConfiguration; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -207,7 +206,7 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
             return self.communication_speed
         if e.index == 3:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             #  Add count
             cnt = 0
             if self.initialisation_strings:
@@ -215,8 +214,8 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
             _GXCommon.set_object_count(cnt, data)
             if cnt != 0:
                 for it in self.initialisation_strings:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(3)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(3)
                     #  Count
                     _GXCommon.set_data(
                         settings,
@@ -234,7 +233,7 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
             return data
         if e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             #  Add count
             cnt = len(self.modem_profile)
             _GXCommon.set_object_count(cnt, data)
@@ -282,65 +281,33 @@ class GXDLMSModemConfiguration(GXDLMSObject, IGXDLMSBase):
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         self.communication_speed = BaudRate(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("CommunicationSpeed")
+            reader.read_element_content_as_int("CommunicationSpeed")
         )
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "InitialisationStrings", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Initialisation", True
-            ):
+        if reader.is_start_element("InitialisationStrings", True):
+            while reader.is_start_element("Initialisation", True):
                 it = GXDLMSModemInitialisation()
-                it.request = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Request")
-                it.response = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Response")
-                it.delay = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Delay")
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "InitialisationStrings"
-            )
-        self.modem_profile = (_api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("ModemProfile", "") or "").split(";")
+                it.request = reader.read_element_content_as_string("Request")
+                it.response = reader.read_element_content_as_string("Response")
+                it.delay = reader.read_element_content_as_int("Delay")
+            reader.read_end_element("InitialisationStrings")
+        self.modem_profile = (
+            reader.read_element_content_as_string("ModemProfile", "") or ""
+        ).split(";")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CommunicationSpeed", int(self.communication_speed)
-        )
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "InitialisationStrings"
-        )
+        writer.write_element_string("CommunicationSpeed", int(self.communication_speed))
+        writer.write_start_element("InitialisationStrings")
         if self.initialisation_strings:
             for it in self.initialisation_strings:
-                _api_value(writer, "write_start_element", "writeStartElement")(
-                    "Initialisation"
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Request", it.request
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Response", it.response
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Delay", it.delay
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Initialisation")
+                writer.write_element_string("Request", it.request)
+                writer.write_element_string("Response", it.response)
+                writer.write_element_string("Delay", it.delay)
+                writer.write_end_element()
+        writer.write_end_element()
         if self.modem_profile:
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "ModemProfile", ";".join(self.modem_profile)
-            )
+            writer.write_element_string("ModemProfile", ";".join(self.modem_profile))
 
     communication_speed, communicationSpeed = _migrated_attribute(
         "communicationSpeed", "communication_speed"

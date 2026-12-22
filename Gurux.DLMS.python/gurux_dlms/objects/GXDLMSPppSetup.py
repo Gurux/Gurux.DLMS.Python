@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSPppSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -194,14 +193,14 @@ class GXDLMSPppSetup(GXDLMSObject, IGXDLMSBase):
             ret = _GXCommon.logical_name_to_bytes(self.phy_reference)
         elif e.index == 3:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.lcp_options:
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint8(0)
             else:
-                _api_value(data, "set_uint8", "setUInt8")(len(self.lcp_options))
+                data.set_uint8(len(self.lcp_options))
                 for it in self.lcp_options:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(3)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(3)
                     _GXCommon.set_data(settings, data, DataType.UINT8, it.type_.value)
                     _GXCommon.set_data(settings, data, DataType.UINT8, it.length)
                     _GXCommon.set_data(
@@ -210,14 +209,14 @@ class GXDLMSPppSetup(GXDLMSObject, IGXDLMSBase):
             ret = data.array()
         elif e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.ipcp_options:
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint8(0)
             else:
-                _api_value(data, "set_uint8", "setUInt8")(len(self.ipcp_options))
+                data.set_uint8(len(self.ipcp_options))
                 for it in self.ipcp_options:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(3)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(3)
                     _GXCommon.set_data(settings, data, DataType.UINT8, it.type_.value)
                     _GXCommon.set_data(settings, data, DataType.UINT8, it.length)
                     _GXCommon.set_data(
@@ -227,8 +226,8 @@ class GXDLMSPppSetup(GXDLMSObject, IGXDLMSBase):
         elif e.index == 5:
             if self.user_name:
                 data = GXByteBuffer()
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(2)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(2)
                 _GXCommon.set_data(
                     settings, data, DataType.OCTET_STRING, self.user_name
                 )
@@ -285,106 +284,60 @@ class GXDLMSPppSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.phy_reference = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("PHYReference")
+        self.phy_reference = reader.read_element_content_as_string("PHYReference")
         self.lcp_options = []
-        if _api_value(reader, "is_start_element", "isStartElement")("LCPOptions", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("LCPOptions", True):
+            while reader.is_start_element("Item", True):
                 it1 = GXDLMSPppSetupLcpOption()
                 it1.type_ = PppSetupLcpOptionType(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Type")
+                    reader.read_element_content_as_int("Type")
                 )
-                it1.length = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Length")
-                it1.data = _api_value(
-                    reader,
-                    "read_element_content_as_object",
-                    "readElementContentAsObject",
-                )("Data", None)
+                it1.length = reader.read_element_content_as_int("Length")
+                it1.data = reader.read_element_content_as_object("Data", None)
                 self.lcp_options.append(it1)
-            _api_value(reader, "read_end_element", "readEndElement")("LCPOptions")
+            reader.read_end_element("LCPOptions")
 
         self.ipcp_options = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "IPCPOptions", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("IPCPOptions", True):
+            while reader.is_start_element("Item", True):
                 it2 = GXDLMSPppSetupIPCPOption()
                 it2.type_ = PppSetupIPCPOptionType(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Type")
+                    reader.read_element_content_as_int("Type")
                 )
-                it2.length = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Length")
-                it2.data = _api_value(
-                    reader,
-                    "read_element_content_as_object",
-                    "readElementContentAsObject",
-                )("Data", None)
+                it2.length = reader.read_element_content_as_int("Length")
+                it2.data = reader.read_element_content_as_object("Data", None)
                 self.ipcp_options.append(it2)
-            _api_value(reader, "read_end_element", "readEndElement")("IPCPOptions")
+            reader.read_end_element("IPCPOptions")
         self.user_name = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("UserName")
+            reader.read_element_content_as_string("UserName")
         )
         self.password = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("Password")
+            reader.read_element_content_as_string("Password")
         )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PHYReference", self.phy_reference
-        )
-        _api_value(writer, "write_start_element", "writeStartElement")("LCPOptions")
+        writer.write_element_string("PHYReference", self.phy_reference)
+        writer.write_start_element("LCPOptions")
         if self.lcp_options:
             for it in self.lcp_options:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Type", it.type_
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Length", it.length
-                )
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Data", it.data
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_start_element", "writeStartElement")("IPCPOptions")
+                writer.write_start_element("Item")
+                writer.write_element_string("Type", it.type_)
+                writer.write_element_string("Length", it.length)
+                writer.write_element_object("Data", it.data)
+                writer.write_end_element()
+        writer.write_end_element()
+        writer.write_start_element("IPCPOptions")
         if self.ipcp_options:
             for it in self.ipcp_options:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Type", it.type_
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Length", it.length
-                )
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Data", it.data
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "UserName", GXByteBuffer.hex(self.user_name)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Password", GXByteBuffer.hex(self.password)
-        )
+                writer.write_start_element("Item")
+                writer.write_element_string("Type", it.type_)
+                writer.write_element_string("Length", it.length)
+                writer.write_element_object("Data", it.data)
+                writer.write_end_element()
+        writer.write_end_element()
+        writer.write_element_string("UserName", GXByteBuffer.hex(self.user_name))
+        writer.write_element_string("Password", GXByteBuffer.hex(self.password))
 
     ipcp_options, ipcpOptions = _migrated_attribute("ipcpOptions", "ipcp_options")
     lcp_options, lcpOptions = _migrated_attribute("lcpOptions", "lcp_options")

@@ -31,6 +31,7 @@ from ..enums import DataType, ObjectType
 from .gxdlms_meter_primary_account_number import GXDLMSMeterPrimaryAccountNumber
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSIEC6205541Attributes(_CosemObject):
     """Implement IEC6205541Attributes attributes and protocol serialization.
 

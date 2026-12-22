@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSAttributeSettings; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -72,17 +71,15 @@ class GXDLMSAttributeSettings:
         target.name = self.name
         target.index = self.index
         target.type_ = self.type_
-        _api_slot(target, "ui_type", "uiType").value = self.ui_type
+        target.ui_type = self.ui_type
         target.access = self.access
         target.access3 = self.access3
-        _api_slot(target, "method_access", "methodAccess").value = self.method_access
-        _api_slot(target, "method_access3", "methodAccess3").value = self.method_access3
+        target.method_access = self.method_access
+        target.method_access3 = self.method_access3
         target.static = self.static
         target.values = self.values
         target.order = self.order
-        _api_slot(target, "minimum_version", "minimumVersion").value = (
-            self.minimum_version
-        )
+        target.minimum_version = self.minimum_version
         target.xml = self.xml
 
     copyTo = _deprecated_method(copy_to, "copyTo", "copy_to")

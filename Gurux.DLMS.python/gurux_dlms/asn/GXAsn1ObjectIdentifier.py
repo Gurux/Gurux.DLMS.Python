@@ -34,7 +34,6 @@ from gurux_dlms.asn.enums.X509Name import X509Name
 from gurux_dlms.asn.enums.X9ObjectIdentifier import X9ObjectIdentifier
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -104,12 +103,12 @@ class GXAsn1ObjectIdentifier:
         if len_ != 0:
             # pylint: disable=unused-variable
             # Get first byte.
-            tmp = _api_value(bb, "get_uint8", "getUInt8")()
+            tmp = bb.get_uint8()
             sb += str(int(tmp / 40))
             sb += "."
             sb += str(tmp % 40)
             for pos in range(1, len_):
-                tmp = _api_value(bb, "get_uint8", "getUInt8")()
+                tmp = bb.get_uint8()
                 if (tmp & 0x80) != 0:
                     value += tmp & 0x7F
                     value <<= 7
@@ -129,32 +128,32 @@ class GXAsn1ObjectIdentifier:
         tmp = GXByteBuffer()
         value = int(arr[0]) * 40
         value += int(arr[1])
-        _api_value(tmp, "set_uint8", "setUInt8")(value)
+        tmp.set_uint8(value)
         for pos in range(2, len(arr)):
             value = int(arr[pos])
             if value < 0x80:
-                _api_value(tmp, "set_uint8", "setUInt8")(value)
+                tmp.set_uint8(value)
             elif value < 0x4000:
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 7)))
-                _api_value(tmp, "set_uint8", "setUInt8")((value & 0x7F))
+                tmp.set_uint8((0x80 | (value >> 7)))
+                tmp.set_uint8((value & 0x7F))
             elif value < 0x200000:
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 14)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 7)))
-                _api_value(tmp, "set_uint8", "setUInt8")((value & 0x7F))
+                tmp.set_uint8((0x80 | (value >> 14)))
+                tmp.set_uint8((0x80 | (value >> 7)))
+                tmp.set_uint8((value & 0x7F))
             elif value < 0x10000000:
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 21)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 14)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 7)))
-                _api_value(tmp, "set_uint8", "setUInt8")((value & 0x7F))
+                tmp.set_uint8((0x80 | (value >> 21)))
+                tmp.set_uint8((0x80 | (value >> 14)))
+                tmp.set_uint8((0x80 | (value >> 7)))
+                tmp.set_uint8((value & 0x7F))
             elif value < 0x800000000:
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 49)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 42)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 35)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 28)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 21)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 14)))
-                _api_value(tmp, "set_uint8", "setUInt8")((0x80 | (value >> 7)))
-                _api_value(tmp, "set_uint8", "setUInt8")((value & 0x7F))
+                tmp.set_uint8((0x80 | (value >> 49)))
+                tmp.set_uint8((0x80 | (value >> 42)))
+                tmp.set_uint8((0x80 | (value >> 35)))
+                tmp.set_uint8((0x80 | (value >> 28)))
+                tmp.set_uint8((0x80 | (value >> 21)))
+                tmp.set_uint8((0x80 | (value >> 14)))
+                tmp.set_uint8((0x80 | (value >> 7)))
+                tmp.set_uint8((value & 0x7F))
             else:
                 raise ValueError("Invalid OID.")
         return tmp.array()

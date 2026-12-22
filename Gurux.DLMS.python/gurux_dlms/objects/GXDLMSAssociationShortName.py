@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSAssociationShortName; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -96,31 +94,25 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
                 accept = False
             else:
                 if settings.authentication == Authentication.HIGH_GMAC:
-                    readSecret = _api_value(
-                        settings, "source_system_title", "sourceSystemTitle"
-                    )
+                    readSecret = settings.source_system_title
                     bb = GXByteBuffer(e.parameters)
-                    _api_value(bb, "get_uint8", "getUInt8")()
-                    ic = _api_value(bb, "get_uint32", "getUInt32")()
+                    bb.get_uint8()
+                    ic = bb.get_uint32()
                 else:
                     readSecret = self.secret
                 serverChallenge = GXSecure.secure(
                     settings,
                     settings.cipher,
                     ic,
-                    _api_value(settings, "get_server_to_client_challenge", "getStoCChallenge")(),
+                    settings.get_server_to_client_challenge(),
                     readSecret,
                 )
                 clientChallenge = int(e.parameters)
                 accept = serverChallenge == clientChallenge
             if accept:
                 if settings.authentication == Authentication.HIGH_GMAC:
-                    readSecret = _api_value(
-                        settings.cipher, "get_system_title", "getSystemTitle"
-                    )()
-                    ic = _api_value(
-                        settings.cipher, "invocation_counter", "invocationCounter"
-                    )
+                    readSecret = settings.cipher.get_system_title()
+                    ic = settings.cipher.invocation_counter
                 else:
                     readSecret = self.secret
                 settings.setConnected(settings.connected | ConnectionState.DLMS)
@@ -128,7 +120,7 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
                     settings,
                     settings.cipher,
                     ic,
-                    _api_value(settings, "get_client_to_server_challenge", "getCtoSChallenge")(),
+                    settings.get_client_to_server_challenge(),
                     readSecret,
                 )
         else:
@@ -188,32 +180,28 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
     @classmethod
     def __getAccessRights_(cls, settings, item, data):
         """Return the protocol representation of access rights."""
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(3)
-        _GXCommon.set_data(
-            settings, data, DataType.UINT16, _api_value(item, "short_name", "shortName")
-        )
-        _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-        _api_value(data, "set_uint8", "setUInt8")(len(item.attributes))
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(3)
+        _GXCommon.set_data(settings, data, DataType.UINT16, item.short_name)
+        data.set_uint8(DataType.ARRAY)
+        data.set_uint8(len(item.attributes))
         for att in item.attributes:
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(3)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(3)
             _GXCommon.set_data(settings, data, DataType.INT8, att.index)
             _GXCommon.set_data(settings, data, DataType.ENUM, att.access.value)
             _GXCommon.set_data(settings, data, DataType.NONE, None)
-        _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-        _api_value(data, "set_uint8", "setUInt8")(
-            len(_api_value(item, "method_attributes", "methodAttributes"))
-        )
-        for it in _api_value(item, "method_attributes", "methodAttributes"):
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.ARRAY)
+        data.set_uint8(len(item.method_attributes))
+        for it in item.method_attributes:
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             _GXCommon.set_data(settings, data, DataType.INT8, it.index)
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.ENUM,
-                _api_value(it, "get_method_access", "getMethodAccess")().value,
+                it.get_method_access().value,
             )
 
     @_canonical_api("getNames", "get_names", "instance", {}, "method")
@@ -269,41 +257,40 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
         bb = GXByteBuffer()
         cnt = len(self.object_list)
         if settings.index == 0:
-            _api_value(settings, "set_count", "setCount")(cnt)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            settings.set_count(cnt)
+            bb.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(cnt, bb)
         pos = 0
         if cnt != 0:
             for it in self.object_list:
                 pos += 1
                 if not pos <= settings.index:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(4)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(4)
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.INT16,
-                        _api_value(it, "short_name", "shortName"),
+                        it.short_name,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "object_type", "objectType"),
+                        it.object_type,
                     )
                     _GXCommon.set_data(settings, bb, DataType.UINT8, 0)
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.OCTET_STRING,
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(it, "logical_name", "logicalName")
-                        ),
+                        _GXCommon.logical_name_to_bytes(it.logical_name),
                     )
                     settings.index = settings.index + 1
-                    if _api_value(settings, "is_server", "isServer"):
-                        if not e.isSkipMaxPduSize() and len(bb) >= _api_value(
-                            settings, "max_pdu_size", "maxPduSize"
+                    if settings.is_server:
+                        if (
+                            not e.isSkipMaxPduSize()
+                            and len(bb) >= settings.max_pdu_size
                         ):
                             break
         return bb.array()
@@ -324,7 +311,7 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
             cnt = len(self.object_list)
             if not lnExists:
                 cnt += 1
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(cnt, bb)
             for it in self.object_list:
                 self.__getAccessRights_(settings, it, bb)
@@ -351,11 +338,11 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
                 for attributeAccess in access[1]:
                     id1 = attributeAccess[0]
                     mode1 = AccessMode(attributeAccess[1])
-                    _api_value(obj, "set_access", "setAccess")(id1, mode1)
+                    obj.set_access(id1, mode1)
                 for methodAccess in access[2]:
                     id2 = methodAccess[0]
                     mode2 = MethodAccessMode(methodAccess[1])
-                    _api_value(obj, "set_method_access", "setMethodAccess")(id2, mode2)
+                    obj.set_method_access(id2, mode2)
 
     updateAccessRights = _deprecated_method(
         update_access_rights, "updateAccessRights", "update_access_rights"
@@ -378,21 +365,16 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
                     version = item[2]
                     ln = _GXCommon.to_logical_name(item[3])
                     obj = _GXObjectFactory.create_object(ot)
-                    _api_slot(obj, "logical_name", "logicalName").value = ln
-                    _api_slot(obj, "short_name", "shortName").value = sn
+                    obj.logical_name = ln
+                    obj.short_name = sn
                     obj.version = version
                     self.object_list.append(obj)
         elif e.index == 3:
             if e.value is None:
                 for it in self.object_list:
                     pos = 1
-                    while (
-                        pos
-                        != _api_value(it, "get_attribute_count", "getAttributeCount")()
-                    ):
-                        _api_value(it, "set_access", "setAccess")(
-                            pos, AccessMode.NO_ACCESS
-                        )
+                    while pos != it.get_attribute_count():
+                        it.set_access(pos, AccessMode.NO_ACCESS)
                         pos += 1
             else:
                 self.update_access_rights(e.value)
@@ -405,23 +387,19 @@ class GXDLMSAssociationShortName(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        str_ = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Secret")
+        str_ = reader.read_element_content_as_string("Secret")
         if str_ is None:
             self.secret = None
         else:
             self.secret = GXByteBuffer.hex_to_bytes(str_)
-        self.security_setup_reference = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("SecuritySetupReference")
+        self.security_setup_reference = reader.read_element_content_as_string(
+            "SecuritySetupReference"
+        )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Secret", GXByteBuffer.hex(self.secret)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("Secret", GXByteBuffer.hex(self.secret))
+        writer.write_element_string(
             "SecuritySetupReference", self.security_setup_reference
         )
 

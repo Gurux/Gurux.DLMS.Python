@@ -29,6 +29,7 @@
 from .._api_migration import _migrated_attribute
 
 
+# pylint: disable=too-few-public-methods
 class GXDLMSObjectDefinition:
     """Protocol state and operations for GXDLMSObjectDefinition."""
 

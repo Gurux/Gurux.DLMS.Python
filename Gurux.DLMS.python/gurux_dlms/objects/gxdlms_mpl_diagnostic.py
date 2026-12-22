@@ -30,6 +30,7 @@ from ._cosem_support import _CosemObject, _alias
 from ..enums import DataType, ObjectType, ErrorCode
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSMplDiagnostic(_CosemObject):
     """Implement MplDiagnostic attributes and protocol serialization.
 

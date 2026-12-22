@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSCharge; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -273,75 +271,63 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
     def get_unit_charge(cls, settings, charge):
         """Return the current unit charge value."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(3)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(3)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
         _GXCommon.set_data(
             settings,
             bb,
             DataType.INT8,
-            _api_value(
-                _api_value(charge, "charge_per_unit_scaling", "chargePerUnitScaling"),
-                "commodity_scale",
-                "commodityScale",
-            ),
+            charge.charge_per_unit_scaling.commodity_scale,
         )
         _GXCommon.set_data(
             settings,
             bb,
             DataType.INT8,
-            _api_value(
-                _api_value(charge, "charge_per_unit_scaling", "chargePerUnitScaling"),
-                "price_scale",
-                "priceScale",
-            ),
+            charge.charge_per_unit_scaling.price_scale,
         )
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(3)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(3)
         if charge.commodity.target is None:
             _GXCommon.set_data(settings, bb, DataType.UINT16, 0)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-            _api_value(bb, "set_uint8", "setUInt8")(6)
-            _api_value(bb, "set_uint8", "setUInt8")(0)
-            _api_value(bb, "set_uint8", "setUInt8")(0)
-            _api_value(bb, "set_uint8", "setUInt8")(0)
-            _api_value(bb, "set_uint8", "setUInt8")(0)
-            _api_value(bb, "set_uint8", "setUInt8")(0)
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(DataType.OCTET_STRING)
+            bb.set_uint8(6)
+            bb.set_uint8(0)
+            bb.set_uint8(0)
+            bb.set_uint8(0)
+            bb.set_uint8(0)
+            bb.set_uint8(0)
+            bb.set_uint8(0)
             _GXCommon.set_data(settings, bb, DataType.INT8, 0)
         else:
             _GXCommon.set_data(
                 settings,
                 bb,
                 DataType.UINT16,
-                _api_value(charge.commodity.target, "object_type", "objectType"),
+                charge.commodity.target.object_type,
             )
             _GXCommon.set_data(
                 settings,
                 bb,
                 DataType.OCTET_STRING,
-                _GXCommon.logical_name_to_bytes(
-                    _api_value(charge.commodity.target, "logical_name", "logicalName")
-                ),
+                _GXCommon.logical_name_to_bytes(charge.commodity.target.logical_name),
             )
             _GXCommon.set_data(settings, bb, DataType.INT8, charge.commodity.index)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
-        if _api_value(charge, "charge_tables", "chargeTables") is None:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+        bb.set_uint8(DataType.ARRAY)
+        if charge.charge_tables is None:
+            bb.set_uint8(0)
         else:
-            _GXCommon.set_object_count(
-                len(_api_value(charge, "charge_tables", "chargeTables")), bb
-            )
-            for it in _api_value(charge, "charge_tables", "chargeTables"):
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(2)
+            _GXCommon.set_object_count(len(charge.charge_tables), bb)
+            for it in charge.charge_tables:
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(2)
                 _GXCommon.set_data(settings, bb, DataType.OCTET_STRING, it.index)
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT16,
-                    _api_value(it, "charge_per_unit", "chargePerUnit"),
+                    it.charge_per_unit,
                 )
         return bb.array()
 
@@ -392,31 +378,21 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
         """Update the configured unit charge value."""
         tmp = value
         tmp2 = tmp[0]
-        _api_slot(
-            _api_value(charge, "charge_per_unit_scaling", "chargePerUnitScaling"),
-            "commodity_scale",
-            "commodityScale",
-        ).value = tmp2[0]
-        _api_slot(
-            _api_value(charge, "charge_per_unit_scaling", "chargePerUnitScaling"),
-            "price_scale",
-            "priceScale",
-        ).value = tmp2[1]
+        charge.charge_per_unit_scaling.commodity_scale = tmp2[0]
+        charge.charge_per_unit_scaling.price_scale = tmp2[1]
         tmp2 = tmp[1]
         ot = tmp2[0]
         ln = _GXCommon.to_logical_name(tmp2[1])
-        charge.commodity.target = _api_value(
-            settings.objects, "find_by_ln", "findByLN"
-        )(ot, ln)
+        charge.commodity.target = settings.objects.find_by_ln(ot, ln)
         charge.commodity.index = tmp2[2]
-        _api_slot(charge, "charge_tables", "chargeTables").value = []
+        charge.charge_tables = []
         tmp2 = tmp[2]
         for tmp3 in tmp2:
             it = tmp3
             item = GXChargeTable()
             item.index = it[0]
-            _api_slot(item, "charge_per_unit", "chargePerUnit").value = it[1]
-            _api_value(charge, "charge_tables", "chargeTables").append(item)
+            item.charge_per_unit = it[1]
+            charge.charge_tables.append(item)
 
     setUnitCharge = _deprecated_method(
         set_unit_charge, "setUnitCharge", "set_unit_charge"
@@ -447,9 +423,7 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
         elif e.index == 8:
             self.period = e.value
         elif e.index == 9:
-            self.charge_configuration = ChargeConfiguration(
-                _api_value(e.value, "to_integer", "toInteger")()
-            )
+            self.charge_configuration = ChargeConfiguration(e.value.to_integer())
         elif e.index == 10:
             if isinstance(e.value, bytearray):
                 self.last_collection_time = _GXCommon.change_type(
@@ -474,12 +448,17 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
     )
     def load_unit_charge_active(cls, reader, name, charge):
         """Execute the load unit charge active operation using the supplied protocol state."""
+        # pylint: disable=import-outside-toplevel
         from .._GXObjectFactory import _GXObjectFactory
 
         if not reader.is_start_element(name, True):
             return
-        charge.charge_per_unit_scaling.commodity_scale = reader.read_element_content_as_int("Scale")
-        charge.charge_per_unit_scaling.price_scale = reader.read_element_content_as_int("PriceScale")
+        charge.charge_per_unit_scaling.commodity_scale = (
+            reader.read_element_content_as_int("Scale")
+        )
+        charge.charge_per_unit_scaling.price_scale = reader.read_element_content_as_int(
+            "PriceScale"
+        )
         kind = ObjectType(reader.read_element_content_as_int("Type"))
         ln = reader.read_element_content_as_string("Ln")
         charge.commodity.target = None
@@ -494,8 +473,12 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
         if reader.is_start_element("ChargeTables", True):
             while reader.is_start_element("Item", True):
                 item = GXChargeTable()
-                item.index = GXByteBuffer.hex_to_bytes(reader.read_element_content_as_string("Index"))
-                item.charge_per_unit = reader.read_element_content_as_int("ChargePerUnit")
+                item.index = GXByteBuffer.hex_to_bytes(
+                    reader.read_element_content_as_string("Index")
+                )
+                item.charge_per_unit = reader.read_element_content_as_int(
+                    "ChargePerUnit"
+                )
                 charge.charge_tables.append(item)
 
     loadUnitChargeActive = _deprecated_method(
@@ -504,48 +487,32 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.total_amount_paid = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TotalAmountPaid")
-        self.charge_type = ChargeType(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ChargeType")
-        )
-        self.priority = int(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Priority")
-        )
+        self.total_amount_paid = reader.read_element_content_as_int("TotalAmountPaid")
+        self.charge_type = ChargeType(reader.read_element_content_as_int("ChargeType"))
+        self.priority = int(reader.read_element_content_as_int("Priority"))
         self.load_unit_charge_active(
             reader, "UnitChargeActive", self.unit_charge_active
         )
         self.load_unit_charge_active(
             reader, "UnitChargePassive", self.unit_charge_passive
         )
-        self.unit_charge_activation_time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("UnitChargeActivationTime")
-        self.period = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Period")
-        self.charge_configuration = ChargeConfiguration(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ChargeConfiguration")
+        self.unit_charge_activation_time = reader.read_element_content_as_date_time(
+            "UnitChargeActivationTime"
         )
-        self.last_collection_time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("LastCollectionTime")
-        self.last_collection_amount = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("LastCollectionAmount")
-        self.total_amount_remaining = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TotalAmountRemaining")
-        self.proportion = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Proportion")
+        self.period = reader.read_element_content_as_int("Period")
+        self.charge_configuration = ChargeConfiguration(
+            reader.read_element_content_as_int("ChargeConfiguration")
+        )
+        self.last_collection_time = reader.read_element_content_as_date_time(
+            "LastCollectionTime"
+        )
+        self.last_collection_amount = reader.read_element_content_as_int(
+            "LastCollectionAmount"
+        )
+        self.total_amount_remaining = reader.read_element_content_as_int(
+            "TotalAmountRemaining"
+        )
+        self.proportion = reader.read_element_content_as_int("Proportion")
 
     @classmethod
     @_canonical_api(
@@ -556,11 +523,17 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
         if charge is None:
             return
         writer.write_start_element(name)
-        writer.write_element_string("Scale", charge.charge_per_unit_scaling.commodity_scale)
-        writer.write_element_string("PriceScale", charge.charge_per_unit_scaling.price_scale)
+        writer.write_element_string(
+            "Scale", charge.charge_per_unit_scaling.commodity_scale
+        )
+        writer.write_element_string(
+            "PriceScale", charge.charge_per_unit_scaling.price_scale
+        )
         target = charge.commodity.target
         writer.write_element_string("Type", int(target.object_type) if target else 0)
-        writer.write_element_string("Ln", target.logical_name if target else "0.0.0.0.0.0")
+        writer.write_element_string(
+            "Ln", target.logical_name if target else "0.0.0.0.0.0"
+        )
         writer.write_element_string("Index", charge.commodity.index)
         writer.write_start_element("ChargeTables")
         for item in charge.charge_tables or ():
@@ -577,42 +550,26 @@ class GXDLMSCharge(GXDLMSObject, IGXDLMSBase):
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TotalAmountPaid", self.total_amount_paid
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ChargeType", int(self.charge_type)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Priority", self.priority
-        )
+        writer.write_element_string("TotalAmountPaid", self.total_amount_paid)
+        writer.write_element_string("ChargeType", int(self.charge_type))
+        writer.write_element_string("Priority", self.priority)
         self.save_unit_charge_active(
             writer, "UnitChargeActive", self.unit_charge_active
         )
         self.save_unit_charge_active(
             writer, "UnitChargePassive", self.unit_charge_passive
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "UnitChargeActivationTime", self.unit_charge_activation_time
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Period", self.period
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("Period", self.period)
+        writer.write_element_string(
             "ChargeConfiguration", int(self.charge_configuration)
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "LastCollectionTime", self.last_collection_time
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "LastCollectionAmount", self.last_collection_amount
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TotalAmountRemaining", self.total_amount_remaining
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Proportion", self.proportion
-        )
+        writer.write_element_string("LastCollectionTime", self.last_collection_time)
+        writer.write_element_string("LastCollectionAmount", self.last_collection_amount)
+        writer.write_element_string("TotalAmountRemaining", self.total_amount_remaining)
+        writer.write_element_string("Proportion", self.proportion)
 
     charge_configuration, chargeConfiguration = _migrated_attribute(
         "chargeConfiguration", "charge_configuration"

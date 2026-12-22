@@ -28,7 +28,7 @@
 
 from __future__ import print_function
 
-from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+from ._api_migration import _canonical_api, _deprecated_method
 
 
 from .GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
@@ -112,6 +112,7 @@ class GXDLMS:
             # Command, header, content length, signature length and signature.
             overhead += 26 + (64 if cipher.security_suite == 1 else 96)
         return overhead
+
     _data_TYPE_OFFSET = 0xFF0000
 
     @classmethod
@@ -123,12 +124,9 @@ class GXDLMS:
         value = 0
         if settings.priority == Priority.HIGH:
             value |= 0x80
-        if (
-            _api_value(settings, "service_class", "serviceClass")
-            == ServiceClass.CONFIRMED
-        ):
+        if settings.service_class == ServiceClass.CONFIRMED:
             value |= 0x40
-        value |= _api_value(settings, "invoke_id", "invokeId")
+        value |= settings.invoke_id
         return value
 
     getInvokeIDPriority = _deprecated_method(
@@ -148,17 +146,10 @@ class GXDLMS:
         value = 0
         if settings.priority == Priority.HIGH:
             value = 0x80000000
-        if (
-            _api_value(settings, "service_class", "serviceClass")
-            == ServiceClass.CONFIRMED
-        ):
+        if settings.service_class == ServiceClass.CONFIRMED:
             value |= 0x40000000
-        value |= int(
-            (_api_value(settings, "get_long_invoke_id", "getLongInvokeID")() & 0xFFFFFF)
-        )
-        _api_value(settings, "set_long_invoke_id", "setLongInvokeID")(
-            _api_value(settings, "get_long_invoke_id", "getLongInvokeID")() + 1
-        )
+        value |= int((settings.get_long_invoke_id() & 0xFFFFFF))
+        settings.set_long_invoke_id(settings.get_long_invoke_id() + 1)
         return value
 
     getLongInvokeIDPriority = _deprecated_method(
@@ -183,49 +174,31 @@ class GXDLMS:
         if isinstance(reply, RequestTypes):
             tmp = reply
             reply = GXReplyData()
-            _api_slot(reply, "more_data", "moreData").value = tmp
-        if _api_value(reply, "more_data", "moreData") == RequestTypes.NONE:
+            reply.more_data = tmp
+        if reply.more_data == RequestTypes.NONE:
             raise ValueError("Invalid receiverReady RequestTypes parameter.")
         #  Get next frame.
-        if (_api_value(reply, "more_data", "moreData") & RequestTypes.FRAME) != 0:
-            id_ = _api_value(settings, "get_receiver_ready", "getReceiverReady")()
+        if (reply.more_data & RequestTypes.FRAME) != 0:
+            id_ = settings.get_receiver_ready()
             return GXDLMS.get_hdlc_frame(settings, id_, None)
         cmd = settings.command
-        if _api_value(reply, "more_data", "moreData") == RequestTypes.GBT:
+        if reply.more_data == RequestTypes.GBT:
             p = GXDLMSLNParameters(
                 settings, 0, Command.GENERAL_BLOCK_TRANSFER, 0, None, None, 0xFF
             )
-            _api_slot(p, "gbt_window_size", "gbtWindowSize").value = _api_value(
-                reply, "gbt_window_size", "gbtWindowSize"
-            )
-            _api_slot(p, "block_number_ack", "blockNumberAck").value = _api_value(
-                reply, "block_number", "blockNumber"
-            )
-            _api_slot(p, "block_index", "blockIndex").value = _api_value(
-                settings, "block_number", "blockNumber"
-            )
+            p.gbt_window_size = reply.gbt_window_size
+            p.block_number_ack = reply.block_number
+            p.block_index = settings.block_number
             reply = GXDLMS.get_ln_messages(p)
         else:
             #  Get next block.
             bb = GXByteBuffer(4)
-            if _api_value(
-                settings,
-                "get_use_logical_name_referencing",
-                "getUseLogicalNameReferencing",
-            )():
-                _api_value(bb, "set_uint32", "setUInt32")(
-                    _api_value(settings, "block_index", "blockIndex")
-                )
+            if settings.get_use_logical_name_referencing():
+                bb.set_uint32(settings.block_index)
             else:
-                _api_value(bb, "set_uint16", "setUInt16")(
-                    _api_value(settings, "block_index", "blockIndex")
-                )
-            _api_value(settings, "increase_block_index", "increaseBlockIndex")()
-            if _api_value(
-                settings,
-                "get_use_logical_name_referencing",
-                "getUseLogicalNameReferencing",
-            )():
+                bb.set_uint16(settings.block_index)
+            settings.increase_block_index()
+            if settings.get_use_logical_name_referencing():
                 p = GXDLMSLNParameters(
                     settings, 0, cmd, GetCommandType.NEXT_DATA_BLOCK, bb, None, 0xFF
                 )
@@ -253,9 +226,9 @@ class GXDLMS:
     @_canonical_api("checkInit", "check_init", "class", {}, "method")
     def check_init(cls, settings):
         """Reserved for internal use."""
-        if _api_value(settings, "client_address", "clientAddress") == 0:
+        if settings.client_address == 0:
             raise ValueError("Invalid Client Address.")
-        if _api_value(settings, "server_address", "serverAddress") == 0:
+        if settings.server_address == 0:
             raise ValueError("Invalid Server Address.")
 
     checkInit = _deprecated_method(check_init, "checkInit", "check_init")
@@ -265,8 +238,10 @@ class GXDLMS:
     @_canonical_api("appendData", "append_data", "class", {}, "method")
     def append_data(cls, settings, obj, index, bb, value):
         """Execute the append data operation using the supplied protocol state."""
-        tp = _api_value(obj, "get_data_type", "getDataType")(index)
-        if tp in (DataType.ARRAY, DataType.STRUCTURE) and isinstance(value, (bytes, bytearray, GXByteBuffer)):
+        tp = obj.get_data_type(index)
+        if tp in (DataType.ARRAY, DataType.STRUCTURE) and isinstance(
+            value, (bytes, bytearray, GXByteBuffer)
+        ):
             bb.set(value)
             return
         if tp == DataType.ARRAY:
@@ -275,7 +250,7 @@ class GXDLMS:
             if tp == DataType.NONE and value:
                 raise Exception("Invalid parameter. In python value type must give.")
             if isinstance(value, str) and tp == DataType.OCTET_STRING:
-                ui = _api_value(obj, "get_ui_data_type", "getUIDataType")(index)
+                ui = obj.get_ui_data_type(index)
                 if ui == DataType.STRING:
                     _GXCommon.set_data(settings, bb, tp, value.encode())
                     return
@@ -381,7 +356,7 @@ class GXDLMS:
         """Add LLC bytes to generated message. DLMS settings. Data where bytes are added."""
         tmp = data.array()
         data.clear()
-        if _api_value(settings, "is_server", "isServer"):
+        if settings.is_server:
             data.set(_GXCommon.LLC_REPLY_BYTES)
         else:
             data.set(_GXCommon.LLC_SEND_BYTES)
@@ -403,43 +378,40 @@ class GXDLMS:
         len_ = 0
         if p.data:
             len_ = len(p.data) - p.data.position
-        if _api_value(p, "attribute_descriptor", "attributeDescriptor"):
-            len_ += _api_value(
-                p, "attribute_descriptor", "attributeDescriptor"
-            ).available()
+        if p.attribute_descriptor:
+            len_ += p.attribute_descriptor.available()
         if ciphering:
             len_ += GXDLMS._protection_size(p.settings.cipher)
         # GET includes a result choice. Block responses also encode the A-XDR data length.
         if (
             p.command == Command.GET_RESPONSE
             and p.status == 0
-            and not (_api_value(p.settings, "negotiated_conformance", "negotiatedConformance")
-                     & Conformance.GENERAL_BLOCK_TRANSFER)
+            and not (
+                p.settings.negotiated_conformance & Conformance.GENERAL_BLOCK_TRANSFER
+            )
         ):
-            limit = _api_value(p.settings, "max_pdu_size", "maxPduSize")
+            limit = p.settings.max_pdu_size
             if len(reply) + 3 + len_ > limit:
-                _api_slot(p, "multiple_blocks", "multipleBlocks").value = True
-            if _api_value(p, "multiple_blocks", "multipleBlocks"):
-                _api_slot(p, "last_block", "lastBlock").value = (
+                p.multiple_blocks = True
+            if p.multiple_blocks:
+                p.last_block = (
                     p.settings.index == p.settings.count
-                    and len(reply) + 8 + len_ + _GXCommon.get_object_count_size_in_bytes(len_) <= limit
+                    and len(reply)
+                    + 8
+                    + len_
+                    + _GXCommon.get_object_count_size_in_bytes(len_)
+                    <= limit
                 )
             return
-        if not _api_value(p, "multiple_blocks", "multipleBlocks"):
+        if not p.multiple_blocks:
             #  Add command type and invoke and priority.
-            _api_slot(p, "multiple_blocks", "multipleBlocks").value = 2 + len(
-                reply
-            ) + len_ > _api_value(p.settings, "max_pdu_size", "maxPduSize")
-        if _api_value(p, "multiple_blocks", "multipleBlocks"):
+            p.multiple_blocks = 2 + len(reply) + len_ > p.settings.max_pdu_size
+        if p.multiple_blocks:
             #  Add command type and invoke and priority.
-            _api_slot(p, "last_block", "lastBlock").value = not 8 + len(
-                reply
-            ) + len_ > _api_value(p.settings, "max_pdu_size", "maxPduSize")
-        if _api_value(p, "last_block", "lastBlock"):
+            p.last_block = not 8 + len(reply) + len_ > p.settings.max_pdu_size
+        if p.last_block:
             #  Add command type and invoke and priority.
-            _api_slot(p, "last_block", "lastBlock").value = not 8 + len(
-                reply
-            ) + len_ > _api_value(p.settings, "max_pdu_size", "maxPduSize")
+            p.last_block = not 8 + len(reply) + len_ > p.settings.max_pdu_size
 
     multipleBlocks = _deprecated_method(
         multiple_blocks, "multipleBlocks", "multiple_blocks"
@@ -462,37 +434,22 @@ class GXDLMS:
             p.command != Command.AARQ
             and p.command != Command.AARE
             and p.settings.cipher
-            and (p.settings.cipher.security != Security.NONE or _general_signing.enabled(p.settings.cipher))
+            and (
+                p.settings.cipher.security != Security.NONE
+                or _general_signing.enabled(p.settings.cipher)
+            )
         )
         len_ = 0
         if p.command == Command.AARQ:
-            if p.settings.gateway and _api_value(
-                p.settings.gateway, "physical_device_address", "physicalDeviceAddress"
-            ):
-                _api_value(reply, "set_uint8", "setUInt8")(Command.GATEWAY_REQUEST)
-                _api_value(reply, "set_uint8", "setUInt8")(
-                    _api_value(p.settings.gateway, "network_id", "networkId")
-                )
-                _api_value(reply, "set_uint8", "setUInt8")(
-                    len(
-                        _api_value(
-                            p.settings.gateway,
-                            "physical_device_address",
-                            "physicalDeviceAddress",
-                        )
-                    )
-                )
-                reply.set(
-                    _api_value(
-                        p.settings.gateway,
-                        "physical_device_address",
-                        "physicalDeviceAddress",
-                    )
-                )
-            reply.set(_api_value(p, "attribute_descriptor", "attributeDescriptor"))
+            if p.settings.gateway and p.settings.gateway.physical_device_address:
+                reply.set_uint8(Command.GATEWAY_REQUEST)
+                reply.set_uint8(p.settings.gateway.network_id)
+                reply.set_uint8(len(p.settings.gateway.physical_device_address))
+                reply.set(p.settings.gateway.physical_device_address)
+            reply.set(p.attribute_descriptor)
         else:
             if p.command != Command.GENERAL_BLOCK_TRANSFER:
-                _api_value(reply, "set_uint8", "setUInt8")(p.command)
+                reply.set_uint8(p.command)
             if p.command in (
                 Command.EVENT_NOTIFICATION,
                 Command.DATA_NOTIFICATION,
@@ -501,16 +458,12 @@ class GXDLMS:
                 Command.ACCESS_RESPONSE,
             ):
                 if p.command != Command.EVENT_NOTIFICATION:
-                    if _api_value(p, "invoke_id", "invokeId") != 0:
-                        _api_value(reply, "set_uint32", "setUInt32")(
-                            _api_value(p, "invoke_id", "invokeId")
-                        )
+                    if p.invoke_id != 0:
+                        reply.set_uint32(p.invoke_id)
                     else:
-                        _api_value(reply, "set_uint32", "setUInt32")(
-                            GXDLMS.get_long_invoke_id_priority(p.settings)
-                        )
+                        reply.set_uint32(GXDLMS.get_long_invoke_id_priority(p.settings))
                 if p.time is None:
-                    _api_value(reply, "set_uint8", "setUInt8")(DataType.NONE)
+                    reply.set_uint8(DataType.NONE)
                 else:
                     pos = len(reply)
                     _GXCommon.set_data(p.settings, reply, DataType.OCTET_STRING, p.time)
@@ -522,80 +475,43 @@ class GXDLMS:
                     GXDLMS.multiple_blocks(p, reply, ciphering)
                 if p.command == Command.SET_REQUEST:
                     if (
-                        _api_value(p, "multiple_blocks", "multipleBlocks")
+                        p.multiple_blocks
                         and (
-                            _api_value(
-                                p.settings,
-                                "negotiated_conformance",
-                                "negotiatedConformance",
-                            )
+                            p.settings.negotiated_conformance
                             & Conformance.GENERAL_BLOCK_TRANSFER
                         )
                         == 0
                     ):
-                        if (
-                            _api_value(p, "request_type", "requestType")
-                            == SetRequestType.NORMAL
-                        ):
-                            _api_slot(p, "request_type", "requestType").value = (
-                                SetRequestType.FIRST_DATA_BLOCK
-                            )
-                        elif (
-                            _api_value(p, "request_type", "requestType")
-                            == SetRequestType.FIRST_DATA_BLOCK
-                        ):
-                            _api_slot(p, "request_type", "requestType").value = (
-                                SetRequestType.WITH_DATA_BLOCK
-                            )
+                        if p.request_type == SetRequestType.NORMAL:
+                            p.request_type = SetRequestType.FIRST_DATA_BLOCK
+                        elif p.request_type == SetRequestType.FIRST_DATA_BLOCK:
+                            p.request_type = SetRequestType.WITH_DATA_BLOCK
                             # Change Request type if action request and multiple
                             # blocks is needed.
                 elif p.command == Command.METHOD_REQUEST:
                     if (
-                        _api_value(p, "multiple_blocks", "multipleBlocks")
+                        p.multiple_blocks
                         and (
-                            _api_value(
-                                p.settings,
-                                "negotiated_conformance",
-                                "negotiatedConformance",
-                            )
+                            p.settings.negotiated_conformance
                             & Conformance.GENERAL_BLOCK_TRANSFER
                         )
                         == 0
                     ):
-                        if (
-                            _api_value(p, "request_type", "requestType")
-                            == ActionRequestType.NORMAL
-                        ):
+                        if p.request_type == ActionRequestType.NORMAL:
                             # Remove Method Invocation Parameters tag.
-                            _api_value(
-                                p, "attribute_descriptor", "attributeDescriptor"
-                            ).size = (
-                                _api_value(
-                                    p, "attribute_descriptor", "attributeDescriptor"
-                                ).size
-                                - 1
+                            p.attribute_descriptor.size = (
+                                p.attribute_descriptor.size - 1
                             )
-                            _api_slot(p, "request_type", "requestType").value = (
-                                ActionRequestType.WITH_FIRST_BLOCK
-                            )
-                        elif (
-                            _api_value(p, "request_type", "requestType")
-                            == ActionRequestType.WITH_FIRST_BLOCK
-                        ):
-                            _api_slot(p, "request_type", "requestType").value = (
-                                ActionRequestType.WITH_BLOCK
-                            )
+                            p.request_type = ActionRequestType.WITH_FIRST_BLOCK
+                        elif p.request_type == ActionRequestType.WITH_FIRST_BLOCK:
+                            p.request_type = ActionRequestType.WITH_BLOCK
                 # Change Request type if action request and multiple blocks is
                 # needed.
                 elif p.command == Command.METHOD_RESPONSE:
                     if (
-                        _api_value(p, "multiple_blocks", "multipleBlocks")
+                        p.multiple_blocks
                         and (
-                            _api_value(
-                                p.settings,
-                                "negotiated_conformance",
-                                "negotiatedConformance",
-                            )
+                            p.settings.negotiated_conformance
                             & Conformance.GENERAL_BLOCK_TRANSFER
                         )
                         == 0
@@ -605,73 +521,52 @@ class GXDLMS:
                         if p.RequestType == ActionResponseType.NORMAL:
                             # Remove Method Invocation Parameters tag.
                             p.data.position = p.data.position + 2
-                            _api_slot(p, "request_type", "requestType").value = (
-                                ActionResponseType.WITH_BLOCK
-                            )
+                            p.request_type = ActionResponseType.WITH_BLOCK
                         elif (
-                            _api_value(p, "request_type", "requestType")
-                            == ActionResponseType.WITH_BLOCK
+                            p.request_type == ActionResponseType.WITH_BLOCK
                             and p.data.available() == 0
                         ):
                             # If server asks next part of PDU.
-                            _api_slot(p, "request_type", "requestType").value = (
-                                ActionResponseType.NEXT_BLOCK
-                            )
+                            p.request_type = ActionResponseType.NEXT_BLOCK
                 elif p.command == Command.GET_RESPONSE:
                     if (
-                        _api_value(p, "multiple_blocks", "multipleBlocks")
+                        p.multiple_blocks
                         and (
-                            _api_value(
-                                p.settings,
-                                "negotiated_conformance",
-                                "negotiatedConformance",
-                            )
+                            p.settings.negotiated_conformance
                             & Conformance.GENERAL_BLOCK_TRANSFER
                         )
                         == 0
                     ):
-                        if _api_value(p, "request_type", "requestType") == 1:
-                            _api_slot(p, "request_type", "requestType").value = 2
+                        if p.request_type == 1:
+                            p.request_type = 2
                 if p.command != Command.GENERAL_BLOCK_TRANSFER:
-                    _api_value(reply, "set_uint8", "setUInt8")(
-                        _api_value(p, "request_type", "requestType")
-                    )
-                    if _api_value(p, "invoke_id", "invokeId") != 0:
-                        _api_value(reply, "set_uint8", "setUInt8")(
-                            _api_value(p, "invoke_id", "invokeId")
-                        )
+                    reply.set_uint8(p.request_type)
+                    if p.invoke_id != 0:
+                        reply.set_uint8(p.invoke_id)
                     else:
-                        _api_value(reply, "set_uint8", "setUInt8")(
-                            GXDLMS.get_invoke_id_priority(p.settings)
-                        )
-            reply.set(_api_value(p, "attribute_descriptor", "attributeDescriptor"))
+                        reply.set_uint8(GXDLMS.get_invoke_id_priority(p.settings))
+            reply.set(p.attribute_descriptor)
             if (
-                _api_value(p, "multiple_blocks", "multipleBlocks")
+                p.multiple_blocks
                 and (
-                    _api_value(
-                        p.settings, "negotiated_conformance", "negotiatedConformance"
-                    )
+                    p.settings.negotiated_conformance
                     & Conformance.GENERAL_BLOCK_TRANSFER
                 )
                 == 0
             ):
                 if p.command != Command.SET_RESPONSE:
-                    if _api_value(p, "last_block", "lastBlock"):
-                        _api_value(reply, "set_uint8", "setUInt8")(1)
-                        _api_value(p.settings, "set_count", "setCount")(0)
-                        _api_value(p.settings, "set_index", "setIndex")(0)
+                    if p.last_block:
+                        reply.set_uint8(1)
+                        p.settings.set_count(0)
+                        p.settings.set_index(0)
                     else:
-                        _api_value(reply, "set_uint8", "setUInt8")(0)
-                _api_value(reply, "set_uint32", "setUInt32")(
-                    _api_value(p, "block_index", "blockIndex")
-                )
-                _api_slot(p, "block_index", "blockIndex").value = (
-                    _api_value(p, "block_index", "blockIndex") + 1
-                )
+                        reply.set_uint8(0)
+                reply.set_uint32(p.block_index)
+                p.block_index = p.block_index + 1
                 if p.status != 0xFF:
                     if p.status != 0 and p.command == Command.GET_RESPONSE:
-                        _api_value(reply, "set_uint8", "setUInt8")(1)
-                    _api_value(reply, "set_uint8", "setUInt8")(p.status)
+                        reply.set_uint8(1)
+                    reply.set_uint8(p.status)
                 if p.data:
                     len_ = p.data.size - p.data.position
                 else:
@@ -681,10 +576,8 @@ class GXDLMS:
                     totalLength += _GXCommon.get_object_count_size_in_bytes(len_)
                 if ciphering:
                     totalLength += GXDLMS._protection_size(p.settings.cipher)
-                if totalLength > _api_value(p.settings, "max_pdu_size", "maxPduSize"):
-                    len_ = _api_value(p.settings, "max_pdu_size", "maxPduSize") - len(
-                        reply
-                    )
+                if totalLength > p.settings.max_pdu_size:
+                    len_ = p.settings.max_pdu_size - len(reply)
                     if ciphering:
                         len_ -= GXDLMS._protection_size(p.settings.cipher)
                     len_ -= _GXCommon.get_object_count_size_in_bytes(len_)
@@ -693,71 +586,33 @@ class GXDLMS:
             if len_ == 0:
                 if p.status != 0xFF and p.command != Command.GENERAL_BLOCK_TRANSFER:
                     if p.status != 0 and p.command == Command.GET_RESPONSE:
-                        _api_value(reply, "set_uint8", "setUInt8")(1)
-                    _api_value(reply, "set_uint8", "setUInt8")(p.status)
+                        reply.set_uint8(1)
+                    reply.set_uint8(p.status)
                 if p.data:
                     len_ = p.data.size - p.data.position
-                    if p.settings.gateway and _api_value(
-                        p.settings.gateway,
-                        "physical_device_address",
-                        "physicalDeviceAddress",
+                    if (
+                        p.settings.gateway
+                        and p.settings.gateway.physical_device_address
                     ):
-                        if 3 + len_ + len(
-                            _api_value(
-                                p.settings.gateway,
-                                "physical_device_address",
-                                "physicalDeviceAddress",
-                            )
-                        ) > _api_value(p.settings, "max_pdu_size", "maxPduSize"):
-                            len_ -= 3 + len(
-                                _api_value(
-                                    p.settings.gateway,
-                                    "physical_device_address",
-                                    "physicalDeviceAddress",
-                                )
-                            )
+                        if (
+                            3 + len_ + len(p.settings.gateway.physical_device_address)
+                            > p.settings.max_pdu_size
+                        ):
+                            len_ -= 3 + len(p.settings.gateway.physical_device_address)
                         tmp = GXByteBuffer(reply)
                         reply.size = 0
-                        _api_value(reply, "set_uint8", "setUInt8")(
-                            Command.GATEWAY_REQUEST
-                        )
-                        _api_value(reply, "set_uint8", "setUInt8")(
-                            _api_value(p.settings.gateway, "network_id", "networkId")
-                        )
-                        _api_value(reply, "set_uint8", "setUInt8")(
-                            len(
-                                _api_value(
-                                    p.settings.gateway,
-                                    "physical_device_address",
-                                    "physicalDeviceAddress",
-                                )
-                            )
-                        )
-                        reply.set(
-                            _api_value(
-                                p.settings.gateway,
-                                "physical_device_address",
-                                "physicalDeviceAddress",
-                            )
-                        )
+                        reply.set_uint8(Command.GATEWAY_REQUEST)
+                        reply.set_uint8(p.settings.gateway.network_id)
+                        reply.set_uint8(len(p.settings.gateway.physical_device_address))
+                        reply.set(p.settings.gateway.physical_device_address)
                         reply.set(tmp)
                     if (
-                        _api_value(
-                            p.settings,
-                            "negotiated_conformance",
-                            "negotiatedConformance",
-                        )
+                        p.settings.negotiated_conformance
                         & Conformance.GENERAL_BLOCK_TRANSFER
                         != Conformance.NONE
                     ):
-                        if 7 + len_ + len(reply) > _api_value(
-                            p.settings, "max_pdu_size", "maxPduSize"
-                        ):
-                            len_ = (
-                                _api_value(p.settings, "max_pdu_size", "maxPduSize")
-                                - len(reply)
-                                - 7
-                            )
+                        if 7 + len_ + len(reply) > p.settings.max_pdu_size:
+                            len_ = p.settings.max_pdu_size - len(reply) - 7
                         if ciphering and p.command != Command.GENERAL_BLOCK_TRANSFER:
                             reply.set(p.data)
                             tmp = []
@@ -772,89 +627,47 @@ class GXDLMS:
                             p.data.set(tmp)
                             reply.size = 0
                             len_ = p.data.size
-                            if 7 + len_ > _api_value(
-                                p.settings, "max_pdu_size", "maxPduSize"
-                            ):
-                                len_ = (
-                                    _api_value(p.settings, "max_pdu_size", "maxPduSize")
-                                    - 7
-                                )
+                            if 7 + len_ > p.settings.max_pdu_size:
+                                len_ = p.settings.max_pdu_size - 7
                             ciphering = False
-                    elif p.command != Command.GET_REQUEST and len_ + len(
-                        reply
-                    ) > _api_value(p.settings, "max_pdu_size", "maxPduSize"):
-                        len_ = _api_value(
-                            p.settings, "max_pdu_size", "maxPduSize"
-                        ) - len(reply)
+                    elif (
+                        p.command != Command.GET_REQUEST
+                        and len_ + len(reply) > p.settings.max_pdu_size
+                    ):
+                        len_ = p.settings.max_pdu_size - len(reply)
                     reply.set(p.data, p.data.position, len_)
                 elif (
-                    p.settings.gateway
-                    and _api_value(
-                        p.settings.gateway,
-                        "physical_device_address",
-                        "physicalDeviceAddress",
-                    )
+                    p.settings.gateway and p.settings.gateway.physical_device_address
                 ) and not (
                     p.command == Command.GENERAL_BLOCK_TRANSFER
                     or (
-                        _api_value(p, "multiple_blocks", "multipleBlocks")
+                        p.multiple_blocks
                         and (
-                            _api_value(
-                                p.settings,
-                                "negotiated_conformance",
-                                "negotiatedConformance",
-                            )
+                            p.settings.negotiated_conformance
                             & Conformance.GENERAL_BLOCK_TRANSFER
                             != Conformance.NONE
                         )
                     )
                 ):
-                    if 3 + len_ + len(
-                        _api_value(
-                            p.settings.gateway,
-                            "physical_device_address",
-                            "physicalDeviceAddress",
-                        )
-                    ) > _api_value(p.settings, "max_pdu_size", "maxPduSize"):
-                        len_ -= 3 + len(
-                            _api_value(
-                                p.settings.gateway,
-                                "physical_device_address",
-                                "physicalDeviceAddress",
-                            )
-                        )
+                    if (
+                        3 + len_ + len(p.settings.gateway.physical_device_address)
+                        > p.settings.max_pdu_size
+                    ):
+                        len_ -= 3 + len(p.settings.gateway.physical_device_address)
                     tmp = GXByteBuffer(reply)
                     reply.size = 0
-                    _api_value(reply, "set_uint8", "setUInt8")(Command.GATEWAY_REQUEST)
-                    _api_value(reply, "set_uint8", "setUInt8")(
-                        _api_value(p.settings.gateway, "network_id", "networkId")
-                    )
-                    _api_value(reply, "set_uint8", "setUInt8")(
-                        len(
-                            _api_value(
-                                p.settings.gateway,
-                                "physical_device_address",
-                                "physicalDeviceAddress",
-                            )
-                        )
-                    )
-                    reply.set(
-                        _api_value(
-                            p.settings.gateway,
-                            "physical_device_address",
-                            "physicalDeviceAddress",
-                        )
-                    )
+                    reply.set_uint8(Command.GATEWAY_REQUEST)
+                    reply.set_uint8(p.settings.gateway.network_id)
+                    reply.set_uint8(len(p.settings.gateway.physical_device_address))
+                    reply.set(p.settings.gateway.physical_device_address)
                     reply.set(tmp)
             if (
                 ciphering
                 and len(reply) != 0
                 and p.command != Command.RELEASE_REQUEST
                 and (
-                    not _api_value(p, "multiple_blocks", "multipleBlocks")
-                    or _api_value(
-                        p.settings, "negotiated_conformance", "negotiatedConformance"
-                    )
+                    not p.multiple_blocks
+                    or p.settings.negotiated_conformance
                     & Conformance.GENERAL_BLOCK_TRANSFER
                     == Conformance.NONE
                 )
@@ -866,85 +679,48 @@ class GXDLMS:
                 reply.size = 0
                 reply.set(tmp)
         if p.command == Command.GENERAL_BLOCK_TRANSFER or (
-            _api_value(p, "multiple_blocks", "multipleBlocks")
-            and _api_value(
-                p.settings, "negotiated_conformance", "negotiatedConformance"
-            )
-            & Conformance.GENERAL_BLOCK_TRANSFER
+            p.multiple_blocks
+            and p.settings.negotiated_conformance & Conformance.GENERAL_BLOCK_TRANSFER
             != Conformance.NONE
         ):
             bb = GXByteBuffer()
             bb.set(reply)
             reply.clear()
-            _api_value(reply, "set_uint8", "setUInt8")(Command.GENERAL_BLOCK_TRANSFER)
+            reply.set_uint8(Command.GENERAL_BLOCK_TRANSFER)
             value = 0
-            if _api_value(p, "last_block", "lastBlock"):
+            if p.last_block:
                 value = 0x80
             elif p.streaming:
                 value |= 0x40
-            value |= _api_value(p, "gbt_window_size", "gbtWindowSize")
-            _api_value(reply, "set_uint8", "setUInt8")(value)
-            _api_value(reply, "set_uint16", "setUInt16")(
-                _api_value(p, "block_index", "blockIndex")
-            )
-            _api_slot(p, "block_index", "blockIndex").value += 1
-            if (
-                p.command != Command.DATA_NOTIFICATION
-                and _api_value(p, "block_number_ack", "blockNumberAck") != 0
-            ):
-                _api_value(reply, "set_uint16", "setUInt16")(
-                    _api_value(p, "block_number_ack", "blockNumberAck")
-                )
-                _api_slot(p, "block_number_ack", "blockNumberAck").value += 1
+            value |= p.gbt_window_size
+            reply.set_uint8(value)
+            reply.set_uint16(p.block_index)
+            p.block_index += 1
+            if p.command != Command.DATA_NOTIFICATION and p.block_number_ack != 0:
+                reply.set_uint16(p.block_number_ack)
+                p.block_number_ack += 1
             else:
-                _api_slot(p, "block_number_ack", "blockNumberAck").value = -1
-                _api_value(reply, "set_uint16", "setUInt16")(0)
+                p.block_number_ack = -1
+                reply.set_uint16(0)
             _GXCommon.set_object_count(len(bb), reply)
             reply.set(bb)
             if p.command != Command.GENERAL_BLOCK_TRANSFER:
                 p.command = Command.GENERAL_BLOCK_TRANSFER
-                _api_slot(p, "block_number_ack", "blockNumberAck").value += 1
-            if p.settings.gateway and _api_value(
-                p.settings.gateway, "physical_device_address", "physicalDeviceAddress"
-            ):
-                if 3 + len_ + len(
-                    _api_value(
-                        p.settings.gateway,
-                        "physical_device_address",
-                        "physicalDeviceAddress",
-                    )
-                ) > _api_value(p.settings, "max_pdu_size", "maxPduSize"):
-                    len_ -= 3 + len(
-                        _api_value(
-                            p.settings.gateway,
-                            "physical_device_address",
-                            "physicalDeviceAddress",
-                        )
-                    )
+                p.block_number_ack += 1
+            if p.settings.gateway and p.settings.gateway.physical_device_address:
+                if (
+                    3 + len_ + len(p.settings.gateway.physical_device_address)
+                    > p.settings.max_pdu_size
+                ):
+                    len_ -= 3 + len(p.settings.gateway.physical_device_address)
                 tmp = GXByteBuffer(reply)
                 reply.size = 0
-                _api_value(reply, "set_uint8", "setUInt8")(Command.GATEWAY_REQUEST)
-                _api_value(reply, "set_uint8", "setUInt8")(
-                    _api_value(p.settings.gateway, "network_id", "networkId")
-                )
-                _api_value(reply, "set_uint8", "setUInt8")(
-                    len(
-                        _api_value(
-                            p.settings.gateway,
-                            "physical_device_address",
-                            "physicalDeviceAddress",
-                        )
-                    )
-                )
-                reply.set(
-                    _api_value(
-                        p.settings.gateway,
-                        "physical_device_address",
-                        "physicalDeviceAddress",
-                    )
-                )
+                reply.set_uint8(Command.GATEWAY_REQUEST)
+                reply.set_uint8(p.settings.gateway.network_id)
+                reply.set_uint8(len(p.settings.gateway.physical_device_address))
+                reply.set(p.settings.gateway.physical_device_address)
                 reply.set(tmp)
-        if GXDLMS.use_hdlc(_api_value(p.settings, "interface_type", "interfaceType")):
+        if GXDLMS.use_hdlc(p.settings.interface_type):
             GXDLMS.add_llc_bytes(p.settings, reply)
 
     getLNPdu = _deprecated_method(get_ln_pdu, "getLNPdu", "get_ln_pdu")
@@ -957,39 +733,28 @@ class GXDLMS:
         cipher = p.settings.cipher
         if (
             (p.settings.connected & ConnectionState.DLMS) == 0
-            or (
-                _api_value(
-                    p.settings, "negotiated_conformance", "negotiatedConformance"
-                )
-                & Conformance.GENERAL_PROTECTION
-            )
-            == 0
+            or (p.settings.negotiated_conformance & Conformance.GENERAL_PROTECTION) == 0
         ) and (
-            not _api_value(
-                p.settings, "pre_established_system_title", "preEstablishedSystemTitle"
-            )
-            or (
-                _api_value(p.settings, "proposed_conformance", "proposedConformance")
-                & Conformance.GENERAL_PROTECTION
-            )
+            not p.settings.pre_established_system_title
+            or (p.settings.proposed_conformance & Conformance.GENERAL_PROTECTION)
             == Conformance.NONE
         ):
             if (
-                _api_value(cipher, "dedicated_key", "dedicatedKey")
+                cipher.dedicated_key
                 and (p.settings.connected & ConnectionState.DLMS) != 0
             ):
                 cmd = GXDLMS.get_ded_message(p.command)
-                key = _api_value(cipher, "dedicated_key", "dedicatedKey")
+                key = cipher.dedicated_key
             else:
                 cmd = GXDLMS.get_glo_message(p.command)
-                key = _api_value(cipher, "block_cipher_key", "blockCipherKey")
+                key = cipher.block_cipher_key
         else:
-            if _api_value(cipher, "dedicated_key", "dedicatedKey"):
+            if cipher.dedicated_key:
                 cmd = Command.GENERAL_DED_CIPHERING
-                key = _api_value(cipher, "dedicated_key", "dedicatedKey")
+                key = cipher.dedicated_key
             else:
                 cmd = Command.GENERAL_GLO_CIPHERING
-                key = _api_value(cipher, "block_cipher_key", "blockCipherKey")
+                key = cipher.block_cipher_key
         broadcast = getattr(p.settings, "broadcast", False)
         if broadcast and cipher.security:
             if cipher.dedicated_key:
@@ -998,24 +763,20 @@ class GXDLMS:
             if len(key or b"") != (32 if cipher.security_suite == 2 else 16):
                 raise ValueError("A broadcast block cipher key is required")
         if _general_signing.enabled(cipher) and cipher.security:
-            cmd = (cls.get_ded_message if cipher.dedicated_key else cls.get_glo_message)(p.command)
+            cmd = (
+                cls.get_ded_message if cipher.dedicated_key else cls.get_glo_message
+            )(p.command)
         s = AesGcmParameter(
             cmd,
-            _api_value(cipher, "system_title", "systemTitle"),
+            cipher.system_title,
             key,
-            _api_value(cipher, "authentication_key", "authenticationKey"),
+            cipher.authentication_key,
         )
-        _api_slot(s, "ignore_system_title", "ignoreSystemTitle").value = (
-            p.settings.standard == Standard.ITALY
-        )
+        s.ignore_system_title = p.settings.standard == Standard.ITALY
         s.security = cipher.security
         s.broadcast = broadcast
-        _api_slot(s, "security_suite", "securitySuite").value = _api_value(
-            cipher, "security_suite", "securitySuite"
-        )
-        _api_slot(s, "invocation_counter", "invocationCounter").value = _api_value(
-            cipher, "invocation_counter", "invocationCounter"
-        )
+        s.security_suite = cipher.security_suite
+        s.invocation_counter = cipher.invocation_counter
         return s
 
     @classmethod
@@ -1026,8 +787,11 @@ class GXDLMS:
         args = GXCompressionArgs(
             CompressionOperation.DECOMPRESS, settings.compression_options, plain
         )
+        # pylint: disable-next=protected-access
         if not settings._onCompression(args):
-            raise ValueError("Data is compressed but compression handler is not defined.")
+            raise ValueError(
+                "Data is compressed but compression handler is not defined."
+            )
         if args.operation != CompressionOperation.DECOMPRESS or not args.output_data:
             raise ValueError("Decompression was not successful.")
         return args.output_data
@@ -1039,8 +803,11 @@ class GXDLMS:
             if isinstance(data, GXByteBuffer):
                 data = data.array()
             args = GXCompressionArgs(CompressionOperation.COMPRESS, options, data)
+            # pylint: disable-next=protected-access
             if not settings._onCompression(args):
-                raise ValueError("Data compression failed. Compression handler is not defined.")
+                raise ValueError(
+                    "Data compression failed. Compression handler is not defined."
+                )
             # A handler can leave output_data unset to send the original PDU.
             if args.operation == CompressionOperation.COMPRESS and args.output_data:
                 data = args.output_data
@@ -1060,11 +827,7 @@ class GXDLMS:
             tmp = data.array() if isinstance(data, GXByteBuffer) else data
         if _general_signing.enabled(cipher):
             tmp = _general_signing.sign(p.settings, tmp)
-        _api_slot(
-            p.settings.cipher, "invocation_counter", "invocationCounter"
-        ).value = (
-            _api_value(p.settings.cipher, "invocation_counter", "invocationCounter") + 1
-        )
+        p.settings.cipher.invocation_counter = p.settings.cipher.invocation_counter + 1
         return tmp
 
     @classmethod
@@ -1078,34 +841,24 @@ class GXDLMS:
             frame_ = 0x13
         while True:
             GXDLMS.get_ln_pdu(p, reply)
-            _api_slot(p, "last_block", "lastBlock").value = True
-            if _api_value(p, "attribute_descriptor", "attributeDescriptor") is None:
-                _api_value(p.settings, "increase_block_index", "increaseBlockIndex")()
+            p.last_block = True
+            if p.attribute_descriptor is None:
+                p.settings.increase_block_index()
             if p.command == Command.AARQ and p.command == Command.GET_REQUEST:
-                assert not _api_value(p.settings, "max_pdu_size", "maxPduSize") < len(
-                    reply
-                )
+                assert not p.settings.max_pdu_size < len(reply)
             while reply.position != len(reply):
-                if (
-                    _api_value(p.settings, "interface_type", "interfaceType")
-                    == InterfaceType.WRAPPER
-                ):
+                if p.settings.interface_type == InterfaceType.WRAPPER:
                     messages.append(
                         GXDLMS.get_wrapper_frame(p.settings, p.command, reply)
                     )
-                elif _api_value(p.settings, "interface_type", "interfaceType") in (
+                elif p.settings.interface_type in (
                     InterfaceType.HDLC,
                     InterfaceType.HDLC_WITH_MODE_E,
                 ):
                     messages.append(GXDLMS.get_hdlc_frame(p.settings, frame_, reply))
                     if reply.position != len(reply):
-                        frame_ = _api_value(p.settings, "get_next_send", "getNextSend")(
-                            False
-                        )
-                elif (
-                    _api_value(p.settings, "interface_type", "interfaceType")
-                    == InterfaceType.PDU
-                ):
+                        frame_ = p.settings.get_next_send(False)
+                elif p.settings.interface_type == InterfaceType.PDU:
                     messages.append(reply.array())
                     break
                 else:
@@ -1132,30 +885,20 @@ class GXDLMS:
         while True:
             GXDLMS.get_sn_pdu(p, reply)
             if p.command not in (Command.AARQ, Command.AARE):
-                assert not _api_value(p.settings, "max_pdu_size", "maxPduSize") < len(
-                    reply
-                )
+                assert not p.settings.max_pdu_size < len(reply)
             while reply.position != len(reply):
-                if (
-                    _api_value(p.settings, "interface_type", "interfaceType")
-                    == InterfaceType.WRAPPER
-                ):
+                if p.settings.interface_type == InterfaceType.WRAPPER:
                     messages.append(
                         GXDLMS.get_wrapper_frame(p.settings, p.command, reply)
                     )
-                elif _api_value(p.settings, "interface_type", "interfaceType") in (
+                elif p.settings.interface_type in (
                     InterfaceType.HDLC,
                     InterfaceType.HDLC_WITH_MODE_E,
                 ):
                     messages.append(GXDLMS.get_hdlc_frame(p.settings, frame_, reply))
                     if reply.position != len(reply):
-                        frame_ = _api_value(p.settings, "get_next_send", "getNextSend")(
-                            False
-                        )
-                elif (
-                    _api_value(p.settings, "interface_type", "interfaceType")
-                    == InterfaceType.PDU
-                ):
+                        frame_ = p.settings.get_next_send(False)
+                elif p.settings.interface_type == InterfaceType.PDU:
                     messages.append(reply.array())
                     break
                 else:
@@ -1176,37 +919,34 @@ class GXDLMS:
     )
     def append_multiple_sn_blocks(cls, p, reply):
         """Execute the append multiple snblocks operation using the supplied protocol state."""
-        ciphering = p.settings.cipher and (p.settings.cipher.security != Security.NONE or _general_signing.enabled(p.settings.cipher))
+        ciphering = p.settings.cipher and (
+            p.settings.cipher.security != Security.NONE
+            or _general_signing.enabled(p.settings.cipher)
+        )
         hSize = len(reply) + 3
         if p.command in (Command.WRITE_REQUEST, Command.READ_REQUEST):
             hSize += 1 + _GXCommon.get_object_count_size_in_bytes(p.count)
-        maxSize = _api_value(p.settings, "max_pdu_size", "maxPduSize") - hSize
+        maxSize = p.settings.max_pdu_size - hSize
         if ciphering:
             maxSize -= GXDLMS._protection_size(p.settings.cipher)
-            if _api_value(p.settings, "interface_type", "interfaceType") in (
+            if p.settings.interface_type in (
                 InterfaceType.HDLC,
                 InterfaceType.HDLC_WITH_MODE_E,
             ):
                 maxSize -= 3
         maxSize -= _GXCommon.get_object_count_size_in_bytes(maxSize)
         if reply.available() > maxSize:
-            _api_value(reply, "set_uint8", "setUInt8")(0)
+            reply.set_uint8(0)
         else:
-            _api_value(reply, "set_uint8", "setUInt8")(1)
+            reply.set_uint8(1)
             maxSize = reply.available()
-        _api_value(reply, "set_uint16", "setUInt16")(
-            _api_value(p, "block_index", "blockIndex")
-        )
+        reply.set_uint16(p.block_index)
         if p.command == Command.WRITE_REQUEST:
-            _api_slot(p, "block_index", "blockIndex").value = (
-                _api_value(p, "block_index", "blockIndex") + 1
-            )
+            p.block_index = p.block_index + 1
             _GXCommon.set_object_count(p.count, reply)
-            _api_value(reply, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+            reply.set_uint8(DataType.OCTET_STRING)
         elif p.command == Command.READ_REQUEST:
-            _api_slot(p, "block_index", "blockIndex").value = (
-                _api_value(p, "block_index", "blockIndex") + 1
-            )
+            p.block_index = p.block_index + 1
         _GXCommon.set_object_count(maxSize, reply)
         return maxSize
 
@@ -1220,15 +960,18 @@ class GXDLMS:
         """Return the current snpdu value."""
         ciphering = (
             p.settings.cipher
-            and (p.settings.cipher.security != Security.NONE or _general_signing.enabled(p.settings.cipher))
+            and (
+                p.settings.cipher.security != Security.NONE
+                or _general_signing.enabled(p.settings.cipher)
+            )
             and p.command != Command.AARQ
             and p.command != Command.AARE
         )
         if not ciphering and (
-            _api_value(p.settings, "interface_type", "interfaceType")
+            p.settings.interface_type
             in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
         ):
-            if _api_value(p.settings, "is_server", "isServer"):
+            if p.settings.is_server:
                 reply.set(_GXCommon.LLC_REPLY_BYTES)
             elif not reply:
                 reply.set(_GXCommon.LLC_SEND_BYTES)
@@ -1239,60 +982,52 @@ class GXDLMS:
         if p.data:
             cnt = p.data.size - p.data.position
         if p.command == Command.INFORMATION_REPORT:
-            _api_value(reply, "set_uint8", "setUInt8")(p.command)
+            reply.set_uint8(p.command)
             if not p.time:
-                _api_value(reply, "set_uint8", "setUInt8")(DataType.NONE)
+                reply.set_uint8(DataType.NONE)
             else:
                 pos = len(reply)
                 _GXCommon.set_data(p.settings, reply, DataType.OCTET_STRING, p.time)
                 reply.move(pos + 1, pos, len(reply) - pos - 1)
             _GXCommon.set_object_count(p.count, reply)
-            reply.set(_api_value(p, "attribute_descriptor", "attributeDescriptor"))
+            reply.set(p.attribute_descriptor)
         elif p.command not in (Command.AARQ, Command.AARE):
-            _api_value(reply, "set_uint8", "setUInt8")(p.command)
+            reply.set_uint8(p.command)
             if p.count != 0xFF:
                 _GXCommon.set_object_count(p.count, reply)
-            if _api_value(p, "request_type", "requestType") != 0xFF:
-                _api_value(reply, "set_uint8", "setUInt8")(
-                    _api_value(p, "request_type", "requestType")
+            if p.request_type != 0xFF:
+                reply.set_uint8(p.request_type)
+            reply.set(p.attribute_descriptor)
+            if not p.multiple_blocks:
+                p.multiple_blocks = (
+                    len(reply) + cipherSize + cnt > p.settings.max_pdu_size
                 )
-            reply.set(_api_value(p, "attribute_descriptor", "attributeDescriptor"))
-            if not _api_value(p, "multiple_blocks", "multipleBlocks"):
-                _api_slot(p, "multiple_blocks", "multipleBlocks").value = len(
-                    reply
-                ) + cipherSize + cnt > _api_value(
-                    p.settings, "max_pdu_size", "maxPduSize"
-                )
-                if _api_value(p, "multiple_blocks", "multipleBlocks"):
+                if p.multiple_blocks:
                     reply.size = 0
                     if not ciphering and (
-                        _api_value(p.settings, "interface_type", "interfaceType")
+                        p.settings.interface_type
                         in (InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
                     ):
-                        if _api_value(p.settings, "is_server", "isServer"):
+                        if p.settings.is_server:
                             reply.set(_GXCommon.LLC_REPLY_BYTES)
                         elif not reply:
                             reply.set(_GXCommon.LLC_SEND_BYTES)
                     if p.command == Command.WRITE_REQUEST:
-                        _api_slot(p, "request_type", "requestType").value = (
+                        p.request_type = (
                             VariableAccessSpecification.WRITE_DATA_BLOCK_ACCESS
                         )
                     elif p.command == Command.READ_REQUEST:
-                        _api_slot(p, "request_type", "requestType").value = (
+                        p.request_type = (
                             VariableAccessSpecification.READ_DATA_BLOCK_ACCESS
                         )
                     elif p.command == Command.READ_RESPONSE:
-                        _api_slot(p, "request_type", "requestType").value = (
-                            SingleReadResponse.DATA_BLOCK_RESULT
-                        )
+                        p.request_type = SingleReadResponse.DATA_BLOCK_RESULT
                     else:
                         raise ValueError("Invalid command.")
-                    _api_value(reply, "set_uint8", "setUInt8")(p.command)
-                    _api_value(reply, "set_uint8", "setUInt8")(1)
-                    if _api_value(p, "request_type", "requestType") != 0xFF:
-                        _api_value(reply, "set_uint8", "setUInt8")(
-                            _api_value(p, "request_type", "requestType")
-                        )
+                    reply.set_uint8(p.command)
+                    reply.set_uint8(1)
+                    if p.request_type != 0xFF:
+                        reply.set_uint8(p.request_type)
                     cnt = GXDLMS.append_multiple_sn_blocks(p, reply)
             else:
                 cnt = GXDLMS.append_multiple_sn_blocks(p, reply)
@@ -1304,11 +1039,11 @@ class GXDLMS:
         if ciphering and p.command != Command.AARQ and p.command != Command.AARE:
             tmp = cls.cipher0(p, reply.array())
             reply.size = 0
-            if _api_value(p.settings, "interface_type", "interfaceType") in (
+            if p.settings.interface_type in (
                 InterfaceType.HDLC,
                 InterfaceType.HDLC_WITH_MODE_E,
             ):
-                if _api_value(p.settings, "is_server", "isServer"):
+                if p.settings.is_server:
                     reply.set(_GXCommon.LLC_REPLY_BYTES)
                 elif not reply:
                     reply.set(_GXCommon.LLC_SEND_BYTES)
@@ -1345,11 +1080,11 @@ class GXDLMS:
         tmp = GXDLMS.get_address(value, size)
         bb = GXByteBuffer()
         if size == 1 or tmp < 0x100:
-            _api_value(bb, "set_uint8", "setUInt8")(tmp)
+            bb.set_uint8(tmp)
         elif size == 2 or tmp < 0x10000:
-            _api_value(bb, "set_uint16", "setUInt16")(tmp)
+            bb.set_uint16(tmp)
         elif size == 4 or tmp < 0x100000000:
-            _api_value(bb, "set_uint32", "setUInt32")(tmp)
+            bb.set_uint32(tmp)
         else:
             raise ValueError("Invalid address type.")
         return bb.array()
@@ -1363,37 +1098,25 @@ class GXDLMS:
     def get_wrapper_frame(cls, settings, command, data):
         """Return the current wrapper frame value."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint16", "setUInt16")(1)
-        if _api_value(settings, "is_server", "isServer"):
-            _api_value(bb, "set_uint16", "setUInt16")(
-                _api_value(settings, "server_address", "serverAddress")
-            )
-            if _api_value(
-                settings, "push_client_address", "pushClientAddress"
-            ) != 0 and command in (
+        bb.set_uint16(1)
+        if settings.is_server:
+            bb.set_uint16(settings.server_address)
+            if settings.push_client_address != 0 and command in (
                 Command.DATA_NOTIFICATION,
                 Command.EVENT_NOTIFICATION,
             ):
-                _api_value(bb, "set_uint16", "setUInt16")(
-                    _api_value(settings, "push_client_address", "pushClientAddress")
-                )
+                bb.set_uint16(settings.push_client_address)
             else:
-                _api_value(bb, "set_uint16", "setUInt16")(
-                    _api_value(settings, "client_address", "clientAddress")
-                )
+                bb.set_uint16(settings.client_address)
         else:
-            _api_value(bb, "set_uint16", "setUInt16")(
-                _api_value(settings, "client_address", "clientAddress")
-            )
-            _api_value(bb, "set_uint16", "setUInt16")(
-                _api_value(settings, "server_address", "serverAddress")
-            )
+            bb.set_uint16(settings.client_address)
+            bb.set_uint16(settings.server_address)
         if data is None:
-            _api_value(bb, "set_uint16", "setUInt16")(0)
+            bb.set_uint16(0)
         else:
-            _api_value(bb, "set_uint16", "setUInt16")(len(data))
+            bb.set_uint16(len(data))
             bb.set(data)
-        if _api_value(settings, "is_server", "isServer"):
+        if settings.is_server:
             if len(data) == data.position:
                 data.clear()
             else:
@@ -1415,74 +1138,60 @@ class GXDLMS:
         len1 = 0
         primaryAddress = None
         secondaryAddress = None
-        if _api_value(settings, "is_server", "isServer"):
-            if (
-                frame_ == 0x13
-                and _api_value(settings, "push_client_address", "pushClientAddress")
-                != 0
-            ):
+        if settings.is_server:
+            if frame_ == 0x13 and settings.push_client_address != 0:
                 primaryAddress = GXDLMS.get_address_bytes(
-                    _api_value(settings, "push_client_address", "pushClientAddress"), 1
+                    settings.push_client_address, 1
                 )
             else:
-                primaryAddress = GXDLMS.get_address_bytes(
-                    _api_value(settings, "client_address", "clientAddress"), 1
-                )
+                primaryAddress = GXDLMS.get_address_bytes(settings.client_address, 1)
             secondaryAddress = GXDLMS.get_address_bytes(
-                _api_value(settings, "server_address", "serverAddress"),
-                _api_value(settings, "server_address_size", "serverAddressSize"),
+                settings.server_address,
+                settings.server_address_size,
             )
         else:
             primaryAddress = GXDLMS.get_address_bytes(
-                _api_value(settings, "server_address", "serverAddress"),
-                _api_value(settings, "server_address_size", "serverAddressSize"),
+                settings.server_address,
+                settings.server_address_size,
             )
-            secondaryAddress = GXDLMS.get_address_bytes(
-                _api_value(settings, "client_address", "clientAddress"), 1
-            )
-        _api_value(bb, "set_uint8", "setUInt8")(_GXCommon.HDLC_FRAME_START_END)
-        frameSize = _api_value(settings.hdlc, "max_info_tx", "maxInfoTX")
+            secondaryAddress = GXDLMS.get_address_bytes(settings.client_address, 1)
+        bb.set_uint8(_GXCommon.HDLC_FRAME_START_END)
+        frameSize = settings.hdlc.max_info_tx
         if data and data.position == 0:
             frameSize -= 3
         if not data:
             len1 = 0
-            _api_value(bb, "set_uint8", "setUInt8")(0xA0)
+            bb.set_uint8(0xA0)
         elif len(data) - data.position <= frameSize:
             len1 = len(data) - data.position
-            _api_value(bb, "set_uint8", "setUInt8")(
+            bb.set_uint8(
                 0xA0
                 | (((len(secondaryAddress) + len(primaryAddress) + len1) >> 8) & 0x7)
             )
         else:
             len1 = frameSize
-            _api_value(bb, "set_uint8", "setUInt8")(
+            bb.set_uint8(
                 0xA8
                 | (((len(secondaryAddress) + len(primaryAddress) + len1) >> 8) & 0x7)
             )
         if len1 == 0:
-            _api_value(bb, "set_uint8", "setUInt8")(
-                5 + len(secondaryAddress) + len(primaryAddress) + len1
-            )
+            bb.set_uint8(5 + len(secondaryAddress) + len(primaryAddress) + len1)
         else:
-            _api_value(bb, "set_uint8", "setUInt8")(
-                7 + len(secondaryAddress) + len(primaryAddress) + len1
-            )
+            bb.set_uint8(7 + len(secondaryAddress) + len(primaryAddress) + len1)
         bb.set(primaryAddress)
         bb.set(secondaryAddress)
         if frame_ == 0:
-            _api_value(bb, "set_uint8", "setUInt8")(
-                _api_value(settings, "get_next_send", "getNextSend")(True)
-            )
+            bb.set_uint8(settings.get_next_send(True))
         else:
-            _api_value(bb, "set_uint8", "setUInt8")(frame_)
+            bb.set_uint8(frame_)
         crc = _GXFCS16.count_fcs16(bb._data, 1, bb.size - 1)
-        _api_value(bb, "set_uint16", "setUInt16")(crc)
+        bb.set_uint16(crc)
         if len1 != 0:
             bb.set(data, data.position, len1)
             crc = _GXFCS16.count_fcs16(bb._data, 1, len(bb) - 1)
-            _api_value(bb, "set_uint16", "setUInt16")(crc)
-        _api_value(bb, "set_uint8", "setUInt8")(_GXCommon.HDLC_FRAME_START_END)
-        if _api_value(settings, "is_server", "isServer"):
+            bb.set_uint16(crc)
+        bb.set_uint8(_GXCommon.HDLC_FRAME_START_END)
+        if settings.is_server:
             if data:
                 if len(data) == data.position:
                     data.clear()
@@ -1503,7 +1212,7 @@ class GXDLMS:
     )
     def get_mac_frame(cls, settings, frame_, credit_fields, data):
         """Return the current mac frame value."""
-        if _api_value(settings, "interface_type", "interfaceType") == InterfaceType.PLC:
+        if settings.interface_type == InterfaceType.PLC:
             return cls.get_plc_frame(settings, credit_fields, data)
         return cls.get_mac_hdlc_frame(settings, frame_, credit_fields, data)
 
@@ -1527,37 +1236,33 @@ class GXDLMS:
         bb = GXByteBuffer()
         bb.capacity = 15 + frameSize + padLen
         # Add STX
-        _api_value(bb, "set_uint8", "setUInt8")(2)
+        bb.set_uint8(2)
         # Length.
-        _api_value(bb, "set_uint8", "setUInt8")((11 + frameSize))
+        bb.set_uint8((11 + frameSize))
         # Length.
-        _api_value(bb, "set_uint8", "setUInt8")(0x50)
+        bb.set_uint8(0x50)
         # Add Credit fields.
-        _api_value(bb, "set_uint8", "setUInt8")(credit_fields)
+        bb.set_uint8(credit_fields)
         # Add source and target MAC addresses.
-        _api_value(bb, "set_uint8", "setUInt8")(settings.plc.MacSourceAddress >> 4)
+        bb.set_uint8(settings.plc.MacSourceAddress >> 4)
         val = settings.plc.MacSourceAddress << 12
         val |= settings.plc.MacDestinationAddress & 0xFFF
-        _api_value(bb, "set_uint16", "setUInt16")(val)
-        _api_value(bb, "set_uint8", "setUInt8")(padLen)
+        bb.set_uint16(val)
+        bb.set_uint8(padLen)
         # Control byte.
-        _api_value(bb, "set_uint8", "setUInt8")(PlcDataLinkData.REQUEST)
-        _api_value(bb, "set_uint8", "setUInt8")(
-            _api_value(settings, "server_address", "serverAddress")
-        )
-        _api_value(bb, "set_uint8", "setUInt8")(
-            _api_value(settings, "client_address", "clientAddress")
-        )
+        bb.set_uint8(PlcDataLinkData.REQUEST)
+        bb.set_uint8(settings.server_address)
+        bb.set_uint8(settings.client_address)
         bb.set(data, frameSize)
         # Add padding.
         while padLen != 0:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
             padLen = padLen - 1
         # Checksum.
         crc = _GXFCS16.count_fcs16(bb.array(), 0, bb.size)
-        _api_value(bb, "set_uint16", "setUInt16")(crc)
+        bb.set_uint16(crc)
         # Remove sent data in server side.
-        if _api_value(settings, "is_server", "isServer"):
+        if settings.is_server:
             if data.size == data.position:
                 data.clear()
             else:
@@ -1581,27 +1286,27 @@ class GXDLMS:
             settings.Hdlc.MaxInfoTX = 86
         bb = GXByteBuffer()
         # Lenght is updated last.
-        _api_value(bb, "set_uint16", "setUInt16")(0)
+        bb.set_uint16(0)
         # Add  Credit fields.
-        _api_value(bb, "set_uint8", "setUInt8")(credit_fields)
+        bb.set_uint8(credit_fields)
         # Add source and target MAC addresses.
-        _api_value(bb, "set_uint8", "setUInt8")(settings.plc.macSourceAddress >> 4)
+        bb.set_uint8(settings.plc.macSourceAddress >> 4)
         val = settings.plc.macSourceAddress << 12
         val |= settings.plc.macDestinationAddress & 0xFFF
-        _api_value(bb, "set_uint16", "setUInt16")(val)
+        bb.set_uint16(val)
         tmp = cls.get_hdlc_frame(settings, frame_, data, True)
         padLen = (36 - ((10 + len(tmp)) % 36)) % 36
-        _api_value(bb, "set_uint8", "setUInt8")(padLen)
+        bb.set_uint8(padLen)
         bb.set(tmp)
         # Add padding.
         while padLen != 0:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
             padLen = padLen - 1
 
         # Checksum.
         crc = _GXFCS16.count_fcs24(bb.array(), 2, bb.size - 2 - padLen)
-        _api_value(bb, "set_uint8", "setUInt8")(crc >> 16)
-        _api_value(bb, "set_uint16", "setUInt16")(crc)
+        bb.set_uint8(crc >> 16)
+        bb.set_uint16(crc)
         # Add NC
         val = bb.size / 36
         if bb.size % 36 != 0:
@@ -1622,7 +1327,7 @@ class GXDLMS:
             val = PlcMacSubframes.SEVEN
         else:
             raise Exception("Data length is too high.")
-        _api_value(bb, "set_uint16", "setUInt16")(0, val)
+        bb.set_uint16(0, val)
         return bb.array()
 
     getMacHdlcFrame = _deprecated_method(
@@ -1661,7 +1366,7 @@ class GXDLMS:
             notify.complete = True
         isNotify = False
         while pos < len(reply):
-            ch = _api_value(reply, "get_uint8", "getUInt8")()
+            ch = reply.get_uint8()
             if ch == _GXCommon.HDLC_FRAME_START_END:
                 packetStartID = pos
                 break
@@ -1671,13 +1376,13 @@ class GXDLMS:
             if notify:
                 notify.complete = False
             return 0
-        frame_ = _api_value(reply, "get_uint8", "getUInt8")()
+        frame_ = reply.get_uint8()
         if (frame_ & 0xF0) != 0xA0:
             reply.position = reply.position - 1
             return GXDLMS.get_hdlc_data(server, settings, reply, data, notify)
         if (frame_ & 0x7) != 0:
             frameLen = (frame_ & 0x7) << 8
-        ch = _api_value(reply, "get_uint8", "getUInt8")()
+        ch = reply.get_uint8()
         frameLen += ch
         if len(reply) - reply.position + 1 < frameLen:
             data.complete = False
@@ -1686,7 +1391,7 @@ class GXDLMS:
             reply.position = packetStartID
             return 0
         eopPos = frameLen + packetStartID + 1
-        ch = _api_value(reply, "get_uint8", "getUInt8")(eopPos)
+        ch = reply.get_uint8(eopPos)
         if ch != _GXCommon.HDLC_FRAME_START_END:
             reply.position = reply.position - 2
             return GXDLMS.get_hdlc_data(server, settings, reply, data, notify)
@@ -1728,86 +1433,71 @@ class GXDLMS:
             if not (
                 reply.position < len(reply)
                 and (
-                    _api_value(reply, "get_uint8", "getUInt8")(reply.position) == 0x13
-                    or _api_value(reply, "get_uint8", "getUInt8")(reply.position) == 0x3
+                    reply.get_uint8(reply.position) == 0x13
+                    or reply.get_uint8(reply.position) == 0x3
                 )
             ):
                 reply.position = 1 + eopPos
                 return GXDLMS.get_hdlc_data(server, settings, reply, data, notify)
             if notify:
                 isNotify = True
-                _api_slot(notify, "target_address", "targetAddress").value = addresses[
-                    1
-                ]
-                _api_slot(notify, "source_address", "sourceAddress").value = addresses[
-                    0
-                ]
+                notify.target_address = addresses[1]
+                notify.source_address = addresses[0]
         # HDLC control fields
-        cf = _api_value(reply, "get_uint8", "getUInt8")()
-        if data.xml is None and not _api_value(settings, "check_frame", "checkFrame")(
-            cf, data.xml
-        ):
+        cf = reply.get_uint8()
+        if data.xml is None and not settings.check_frame(cf, data.xml):
             reply.position = eopPos + 1
             return GXDLMS.get_hdlc_data(server, settings, reply, data, notify)
-        if server and data.xml is None and (cf&1)==0 and eopPos-reply.position-4>settings.hdlc.max_info_rx:
-            settings.hdlc_sequence_error=4
+        if (
+            server
+            and data.xml is None
+            and (cf & 1) == 0
+            and eopPos - reply.position - 4 > settings.hdlc.max_info_rx
+        ):
+            settings.hdlc_sequence_error = 4
         if not isNotify and notify and cf in (0x13, 0x3):
             isNotify = True
-            _api_slot(notify, "client_address", "clientAddress").value = addresses[1]
-            _api_slot(notify, "server_address", "serverAddress").value = addresses[0]
+            notify.client_address = addresses[1]
+            notify.server_address = addresses[0]
         if (frame_ & 0x8) != 0:
             if isNotify:
-                _api_slot(notify, "more_data", "moreData").value = (
-                    _api_value(notify, "more_data", "moreData") | RequestTypes.FRAME
-                )
+                notify.more_data = notify.more_data | RequestTypes.FRAME
             else:
-                _api_slot(data, "more_data", "moreData").value = (
-                    _api_value(data, "more_data", "moreData") | RequestTypes.FRAME
-                )
+                data.more_data = data.more_data | RequestTypes.FRAME
         else:
             if isNotify:
-                _api_slot(notify, "more_data", "moreData").value = (
-                    _api_value(notify, "more_data", "moreData") & ~RequestTypes.FRAME
-                )
+                notify.more_data = notify.more_data & ~RequestTypes.FRAME
             else:
-                _api_slot(data, "more_data", "moreData").value = (
-                    _api_value(data, "more_data", "moreData") & ~RequestTypes.FRAME
-                )
+                data.more_data = data.more_data & ~RequestTypes.FRAME
         crc = _GXFCS16.count_fcs16(
             reply, packetStartID + 1, reply.position - packetStartID - 1
         )
-        crcRead = _api_value(reply, "get_uint16", "getUInt16")()
+        crcRead = reply.get_uint16()
         if crc != crcRead:
             if len(reply) - reply.position > 8:
                 return GXDLMS.get_hdlc_data(server, settings, reply, data, notify)
             raise Exception("Wrong CRC.")
         if reply.position != packetStartID + frameLen + 1:
             crc = _GXFCS16.count_fcs16(reply, packetStartID + 1, frameLen - 2)
-            crcRead = _api_value(reply, "get_uint16", "getUInt16")(
-                packetStartID + frameLen - 1
-            )
+            crcRead = reply.get_uint16(packetStartID + frameLen - 1)
             if crc != crcRead:
                 raise Exception("Wrong CRC.")
             if isNotify:
-                _api_slot(notify, "packet_length", "packetLength").value = eopPos - 2
+                notify.packet_length = eopPos - 2
             else:
-                _api_slot(data, "packet_length", "packetLength").value = eopPos - 2
+                data.packet_length = eopPos - 2
         else:
             if isNotify:
-                _api_slot(notify, "packet_length", "packetLength").value = (
-                    reply.position + 1
-                )
+                notify.packet_length = reply.position + 1
             else:
-                _api_slot(data, "packet_length", "packetLength").value = (
-                    reply.position + 1
-                )
+                data.packet_length = reply.position + 1
         if (
             cf != 0x13
             and cf != 0x3
             and (cf & HdlcFrameType.U_FRAME) == HdlcFrameType.U_FRAME
         ):
             if reply.position == packetStartID + frameLen + 1:
-                _api_value(reply, "get_uint8", "getUInt8")()
+                reply.get_uint8()
             if cf == 0x97:
                 data.error = ErrorCode.UNACCEPTABLE_FRAME
             elif cf == 0x1F:
@@ -1828,12 +1518,12 @@ class GXDLMS:
             elif tmp == HdlcControlFrame.RECEIVE_READY:
                 data.error = ErrorCode.OK
             if reply.position == packetStartID + frameLen + 1:
-                _api_value(reply, "get_uint8", "getUInt8")()
+                reply.get_uint8()
         else:
             if reply.position == packetStartID + frameLen + 1:
-                _api_value(reply, "get_uint8", "getUInt8")()
+                reply.get_uint8()
                 if (cf & 0x1) == 0x1:
-                    _api_slot(data, "more_data", "moreData").value = RequestTypes.FRAME
+                    data.more_data = RequestTypes.FRAME
             else:
                 if not GXDLMS.get_llc_bytes(server, reply):
                     GXDLMS.get_llc_bytes(not server, reply)
@@ -1866,70 +1556,54 @@ class GXDLMS:
         addresses[0] = source
         addresses[1] = target
         if server:
-            if _api_value(settings, "server_address", "serverAddress") not in (
+            if settings.server_address not in (
                 0,
                 target,
             ):
-                if (
-                    _api_value(reply, "get_uint8", "getUInt8")(reply.position)
-                    == Command.SNRM
-                ):
-                    _api_slot(settings, "server_address", "serverAddress").value = (
-                        target
-                    )
+                if reply.get_uint8(reply.position) == Command.SNRM:
+                    settings.server_address = target
                 else:
                     raise ValueError(
                         "Server addresses do not match. It is "
                         + str(target)
                         + ". It should be "
-                        + str(_api_value(settings, "server_address", "serverAddress"))
+                        + str(settings.server_address)
                         + "."
                     )
             else:
-                _api_slot(settings, "server_address", "serverAddress").value = target
-            if _api_value(settings, "client_address", "clientAddress") not in (
+                settings.server_address = target
+            if settings.client_address not in (
                 0,
                 source,
             ):
-                if (
-                    _api_value(reply, "get_uint8", "getUInt8")(reply.position)
-                    == Command.SNRM
-                ):
-                    _api_slot(settings, "client_address", "clientAddress").value = (
-                        source
-                    )
+                if reply.get_uint8(reply.position) == Command.SNRM:
+                    settings.client_address = source
                 else:
                     raise ValueError(
                         "Client addresses do not match. It is "
                         + str(source)
                         + ". It should be "
-                        + str(_api_value(settings, "client_address", "clientAddress"))
+                        + str(settings.client_address)
                         + "."
                     )
             else:
-                _api_slot(settings, "client_address", "clientAddress").value = source
+                settings.client_address = source
         else:
-            if _api_value(settings, "client_address", "clientAddress") != target:
+            if settings.client_address != target:
                 if (
-                    _api_value(settings, "client_address", "clientAddress") == source
-                    and _api_value(settings, "server_address", "serverAddress")
-                    == target
+                    settings.client_address == source
+                    and settings.server_address == target
                 ):
                     reply.position = index + 1
                 # If client wants to know used client and server address.
-                elif _api_value(settings, "client_address", "clientAddress") == 0 and (
-                    _api_value(settings, "server_address", "serverAddress") == 0x7F
-                    or _api_value(settings, "server_address", "serverAddress") == 0
-                ):
+                elif settings.client_address == 0 and settings.server_address in (127, 0):
                     return True
                 return False
             # If All-station (Broadcast).
             if (
-                _api_value(settings, "server_address", "serverAddress") != source
-                and (_api_value(settings, "server_address", "serverAddress") and 0x7F)
-                != 0x7F
-                and (_api_value(settings, "server_address", "serverAddress") and 0x3FFF)
-                != 0x3FFF
+                settings.server_address != source
+                and (settings.server_address and 0x7F) != 0x7F
+                and (settings.server_address and 0x3FFF) != 0x3FFF
             ):
                 readLogical = [0]
                 readPhysical = [0]
@@ -1937,7 +1611,7 @@ class GXDLMS:
                 physical = [0]
                 GXDLMS.get_server_address(source, readLogical, readPhysical)
                 GXDLMS.get_server_address(
-                    _api_value(settings, "server_address", "serverAddress"),
+                    settings.server_address,
                     logical,
                     physical,
                 )
@@ -1960,13 +1634,13 @@ class GXDLMS:
         pos = buff.position
         value = int()
         while buff.position < len(buff) - 1:
-            value = _api_value(buff, "get_uint16", "getUInt16")()
+            value = buff.get_uint16()
             # pylint: disable=no-else-break
             if value == 1:
                 if not GXDLMS.check_wrapper_address(settings, buff, data, notify):
                     target = notify
                     isData = False
-                value = _api_value(buff, "get_uint16", "getUInt16")()
+                value = buff.get_uint16()
                 compleate = not (len(buff) - buff.position) < value
                 if compleate and (len(buff) - buff.position) != value:
                     print(
@@ -1980,9 +1654,7 @@ class GXDLMS:
                 if not compleate:
                     buff.position = pos
                 else:
-                    _api_slot(target, "packet_length", "packetLength").value = (
-                        buff.position + value
-                    )
+                    target.packet_length = buff.position + value
                 break
             else:
                 buff.position = buff.position - 1
@@ -1995,28 +1667,26 @@ class GXDLMS:
         value = 0
         pos = 0
         while pos < count:
-            value += _api_value(bb, "get_uint8", "getUInt8")(bb.position + pos)
+            value += bb.get_uint8(bb.position + pos)
             pos = pos + 1
-        return value & 0xFF == _api_value(bb, "get_uint8", "getUInt8")(
-            bb.position + count
-        )
+        return value & 0xFF == bb.get_uint8(bb.position + count)
 
     # Get data from wired M-Bus frame.
     @classmethod
     def __getWiredMBusData(cls, settings, buff, data):
         """Extract addressing and payload information from a wired M-Bus frame."""
         packetStartID = buff.position
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x68 or buff.available() < 5:
+        if buff.get_uint8() != 0x68 or buff.available() < 5:
             data.complete = False
             buff.position = buff.position - 1
         else:
             # L-field.
-            len_ = _api_value(buff, "get_uint8", "getUInt8")()
+            len_ = buff.get_uint8()
             # L-field.
             if (
-                _api_value(buff, "get_uint8", "getUInt8")() != len_
+                buff.get_uint8() != len_
                 or buff.available() < 3 + len_
-                or _api_value(buff, "get_uint8", "getUInt8")() != 0x68
+                or buff.get_uint8() != 0x68
             ):
                 data.complete = False
                 buff.position = packetStartID
@@ -2027,111 +1697,63 @@ class GXDLMS:
                     buff.position = packetStartID
                 else:
                     if not crc:
-                        _api_value(data.xml, "append_comment", "appendComment")(
-                            "Invalid checksum."
-                        )
+                        data.xml.append_comment("Invalid checksum.")
                     # Check EOP.
-                    if (
-                        _api_value(buff, "get_uint8", "getUInt8")(
-                            buff.position + len_ + 1
-                        )
-                        != 0x16
-                    ):
+                    if buff.get_uint8(buff.position + len_ + 1) != 0x16:
                         data.complete = False
                         buff.position = packetStartID
                         return
-                    _api_slot(data, "packet_length", "packetLength").value = (
-                        buff.position + len_
-                    )
+                    data.packet_length = buff.position + len_
                     data.complete = True
                     # index = data.data.position
                     # Control field (C-Field)
-                    tmp = _api_value(buff, "get_uint8", "getUInt8")()
+                    tmp = buff.get_uint8()
                     cmd_ = MBusCommand(tmp & 0xF)
                     # Address (A-field)
-                    id_ = _api_value(buff, "get_uint8", "getUInt8")()
+                    id_ = buff.get_uint8()
                     # The Control Information Field (CI-field)
-                    ci = _api_value(buff, "get_uint8", "getUInt8")()
+                    ci = buff.get_uint8()
                     if ci == 0x0:
-                        _api_slot(data, "more_data", "moreData").value = (
-                            _api_value(data, "more_data", "moreData")
-                            or RequestTypes.FRAME
-                        )
+                        data.more_data = data.more_data or RequestTypes.FRAME
                     elif (ci >> 4) == (ci & 0xF):
                         # If this is the last telegram.
-                        _api_slot(
-                            data, "more_data", "moreData"
-                        ).value &= ~RequestTypes.FRAME
+                        data.more_data &= ~RequestTypes.FRAME
                     # If M-Bus data header is present
                     if (tmp and 0x40) != 0:
                         # Message from primary(initiating) station
                         # Destination Transport Service Access Point
-                        _api_slot(settings, "client_address", "clientAddress").value = (
-                            _api_value(buff, "get_uint8", "getUInt8")()
-                        )
+                        settings.client_address = buff.get_uint8()
                         # Source Transport Service Access Point
-                        _api_slot(settings, "server_address", "serverAddress").value = (
-                            _api_value(buff, "get_uint8", "getUInt8")()
-                        )
+                        settings.server_address = buff.get_uint8()
                     else:
                         # Message from secondary (responding) station.
                         # Source Transport Service Access Point
-                        _api_slot(settings, "server_address", "serverAddress").value = (
-                            _api_value(buff, "get_uint8", "getUInt8")()
-                        )
+                        settings.server_address = buff.get_uint8()
                         # Destination Transport Service Access Point
-                        _api_slot(settings, "client_address", "clientAddress").value = (
-                            _api_value(buff, "get_uint8", "getUInt8")()
-                        )
+                        settings.client_address = buff.get_uint8()
                     if data.xml and data.xml.comments:
-                        _api_value(data.xml, "append_comment", "appendComment")(
-                            "Command: " + str(cmd_)
-                        )
-                        _api_value(data.xml, "append_comment", "appendComment")(
-                            "A-Field: " + str(id_)
-                        )
-                        _api_value(data.xml, "append_comment", "appendComment")(
-                            "CI-Field: " + str(ci)
-                        )
+                        data.xml.append_comment("Command: " + str(cmd_))
+                        data.xml.append_comment("A-Field: " + str(id_))
+                        data.xml.append_comment("CI-Field: " + str(ci))
                         if (tmp & 0x40) != 0:
-                            _api_value(data.xml, "append_comment", "appendComment")(
-                                "Primary station: "
-                                + str(
-                                    _api_value(
-                                        settings, "server_address", "serverAddress"
-                                    )
-                                )
+                            data.xml.append_comment(
+                                "Primary station: " + str(settings.server_address)
                             )
-                            _api_value(data.xml, "append_comment", "appendComment")(
-                                "Secondary station: "
-                                + str(
-                                    _api_value(
-                                        settings, "client_address", "clientAddress"
-                                    )
-                                )
+                            data.xml.append_comment(
+                                "Secondary station: " + str(settings.client_address)
                             )
                         else:
-                            _api_value(data.xml, "append_comment", "appendComment")(
-                                "Primary station: "
-                                + str(
-                                    _api_value(
-                                        settings, "client_address", "clientAddress"
-                                    )
-                                )
+                            data.xml.append_comment(
+                                "Primary station: " + str(settings.client_address)
                             )
-                            _api_value(data.xml, "append_comment", "appendComment")(
-                                "Secondary station: "
-                                + str(
-                                    _api_value(
-                                        settings, "server_address", "serverAddress"
-                                    )
-                                )
+                            data.xml.append_comment(
+                                "Secondary station: " + str(settings.server_address)
                             )
 
     @classmethod
     def __getWirelessMBusData(cls, settings, buff, data):
         """Extract addressing and payload information from a wireless M-Bus frame."""
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
+        len_ = buff.get_uint8()
         # Some meters are counting length to frame size.
         if len(buff) < len_ - 1:
             data.complete = False
@@ -2140,50 +1762,34 @@ class GXDLMS:
             # Some meters are counting length to frame size.
             if len(buff) < len_:
                 len_ -= 1
-            _api_slot(data, "packet_length", "packetLength").value = len_
+            data.packet_length = len_
             data.complete = True
-            cmd = _api_value(buff, "get_uint8", "getUInt8")()
-            manufacturerID = _api_value(buff, "get_uint16", "getUInt16")()
+            cmd = buff.get_uint8()
+            manufacturerID = buff.get_uint16()
             man = _GXCommon.decrypt_manufacturer(manufacturerID)
             # id =
-            _api_value(buff, "get_uint32", "getUInt32")()
-            meterVersion = _api_value(buff, "get_uint8", "getUInt8")()
-            type_ = _api_value(buff, "get_uint8", "getUInt8")()
-            ci = _api_value(buff, "get_uint8", "getUInt8")()
+            buff.get_uint32()
+            meterVersion = buff.get_uint8()
+            type_ = buff.get_uint8()
+            ci = buff.get_uint8()
             # frameId =
-            _api_value(buff, "get_uint8", "getUInt8")()
+            buff.get_uint8()
             # state =
-            _api_value(buff, "get_uint8", "getUInt8")()
-            configurationWord = _api_value(buff, "get_uint16", "getUInt16")()
+            buff.get_uint8()
+            configurationWord = buff.get_uint16()
             encryption = MBusEncryptionMode(configurationWord & 7)
-            _api_slot(settings, "client_address", "clientAddress").value = _api_value(
-                buff, "get_uint8", "getUInt8"
-            )()
-            _api_slot(settings, "server_address", "serverAddress").value = _api_value(
-                buff, "get_uint8", "getUInt8"
-            )()
+            settings.client_address = buff.get_uint8()
+            settings.server_address = buff.get_uint8()
             if data.xml and data.xml.comments:
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Command: " + cmd
-                )
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Manufacturer: " + man
-                )
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Meter Version: " + meterVersion
-                )
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Meter Type: " + type_
-                )
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Control Info: " + ci
-                )
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Encryption: " + encryption
-                )
+                data.xml.append_comment("Command: " + cmd)
+                data.xml.append_comment("Manufacturer: " + man)
+                data.xml.append_comment("Meter Version: " + meterVersion)
+                data.xml.append_comment("Meter Type: " + type_)
+                data.xml.append_comment("Control Info: " + ci)
+                data.xml.append_comment("Encryption: " + encryption)
             elif settings.mBus:
-                _api_slot(settings.mBus, "manufacturer_id", "manufacturerId").value = (
-                    _GXCommon.decrypt_manufacturer(manufacturerID)
+                settings.mBus.manufacturer_id = _GXCommon.decrypt_manufacturer(
+                    manufacturerID
                 )
                 settings.mBus.version = meterVersion
                 settings.mBus.meterType = type_
@@ -2200,7 +1806,7 @@ class GXDLMS:
         # Find STX.
         pos = buff.position
         while pos < buff.size:
-            stx = _api_value(buff, "get_uint8", "getUInt8")()
+            stx = buff.get_uint8()
             if stx == 2:
                 packetStartID = pos
                 break
@@ -2211,16 +1817,16 @@ class GXDLMS:
             data.complete = False
             buff.position = packetStartID
             return
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
+        len_ = buff.get_uint8()
         index = buff.position
         if buff.available() < len_:
             data.complete = False
             buff.position = buff.position - 2
         else:
-            _api_value(buff, "get_uint8", "getUInt8")()
+            buff.get_uint8()
             # Credit fields.  IC, CC, DC
             # credit =
-            _api_value(buff, "get_uint8", "getUInt8")()
+            buff.get_uint8()
             # MAC Addresses.
             mac = buff.getUInt24()
             # SA.
@@ -2228,21 +1834,21 @@ class GXDLMS:
             # DA.
             macDa = mac and 0xFFF
             # PAD length.
-            padLen = _api_value(buff, "get_uint8", "getUInt8")()
+            padLen = buff.get_uint8()
             if buff.size < len_ + padLen + 2:
                 data.complete = False
                 buff.position = buff.position - (index + 6)
             else:
                 # DL.Data.request
-                ch = _api_value(buff, "get_uint8", "getUInt8")()
+                ch = buff.get_uint8()
                 if ch != PlcDataLinkData.REQUEST:
                     raise Exception(
                         "Parsing MAC LLC data failed. Invalid DataLink data request."
                     )
                 # da =
-                _api_value(buff, "get_uint8", "getUInt8")()
+                buff.get_uint8()
                 # sa =
-                _api_value(buff, "get_uint8", "getUInt8")()
+                buff.get_uint8()
                 if settings.IsServer:
                     data.complete = data.xml or (
                         macDa
@@ -2256,8 +1862,8 @@ class GXDLMS:
                             settings.plc.macDestinationAddress,
                         )
                     )
-                    _api_slot(data, "source_address", "sourceAddress").value = macDa
-                    _api_slot(data, "target_address", "targetAddress").value = macSa
+                    data.source_address = macDa
+                    data.target_address = macSa
                 else:
                     data.complete = data.xml or (
                         macDa
@@ -2267,20 +1873,18 @@ class GXDLMS:
                             settings.plc.macDestinationAddress,
                         )
                     )
-                    _api_slot(data, "target_address", "targetAddress").value = macDa
-                    _api_slot(data, "source_address", "sourceAddress").value = macSa
+                    data.target_address = macDa
+                    data.source_address = macSa
                 # Skip padding.
                 if data.complete:
                     crcCount = _GXFCS16.count_fcs16(buff.data, 0, len_ + padLen)
-                    crc = _api_value(buff, "get_uint16", "getUInt16")(len_ + padLen)
+                    crc = buff.get_uint16(len_ + padLen)
                     # Check CRC.
                     if crc != crcCount:
                         if not data.xml:
                             raise Exception("Invalid data checksum.")
-                        _api_value(data.xml, "append_comment", "appendComment")(
-                            "Invalid data checksum."
-                        )
-                    _api_slot(data, "packet_length", "packetLength").value = len_
+                        data.xml.append_comment("Invalid data checksum.")
+                    data.packet_length = len_
                 else:
                     buff.position = packetStartID
 
@@ -2303,14 +1907,14 @@ class GXDLMS:
             index = buff.position
             # Credit fields.  IC, CC, DC
             # credit =
-            _api_value(buff, "get_uint8", "getUInt8")()
+            buff.get_uint8()
             # MAC Addresses.
             mac = buff.getUInt24()
             # SA.
             sa = mac >> 12
             # DA.
             da = mac & 0xFFF
-            if _api_value(settings, "is_server", "isServer"):
+            if settings.is_server:
                 data.complete = data.xml or (
                     da
                     in (
@@ -2323,20 +1927,20 @@ class GXDLMS:
                         settings.plc.macDestinationAddress,
                     )
                 )
-                _api_slot(data, "source_address", "sourceAddress").value = da
-                _api_slot(data, "target_address", "targetAddress").value = sa
+                data.source_address = da
+                data.target_address = sa
             else:
                 data.complete = data.xml or da in (
                     PlcHdlcSourceAddress.INITIATOR,
                     settings.plc.macDestinationAddress,
                 )
-                _api_slot(data, "target_address", "targetAddress").value = sa
-                _api_slot(data, "source_address", "sourceAddress").value = da
+                data.target_address = sa
+                data.source_address = da
             if data.IsComplete:
                 # PAD length.
-                padLen = _api_value(buff, "get_uint8", "getUInt8")()
+                padLen = buff.get_uint8()
                 frame = GXDLMS.get_hdlc_data(
-                    _api_value(settings, "is_server", "isServer"),
+                    settings.is_server,
                     settings,
                     buff,
                     data,
@@ -2350,12 +1954,8 @@ class GXDLMS:
                 if crc != crcCount:
                     if not data.xml:
                         raise Exception("Invalid data checksum.")
-                    _api_value(data.xml, "append_comment", "appendComment")(
-                        "Invalid data checksum."
-                    )
-                _api_slot(data, "packet_length", "packetLength").value = (
-                    2 + buff.position - index
-                )
+                    data.xml.append_comment("Invalid data checksum.")
+                data.packet_length = 2 + buff.position - index
             else:
                 buff.position = buff.position + (frameLen - index - 4)
         return frame
@@ -2369,7 +1969,7 @@ class GXDLMS:
         """Check is this wireless M-Bus message."""
         if len(buff) - buff.position < 2:
             return False
-        cmd = _api_value(buff, "get_uint8", "getUInt8")(buff.position + 1)
+        cmd = buff.get_uint8(buff.position + 1)
         return cmd in (MBusCommand.SND_NR, MBusCommand.SND_UD, MBusCommand.RSP_UD)
 
     isWirelessMBusData = _deprecated_method(
@@ -2383,7 +1983,7 @@ class GXDLMS:
         """Check is this wired M-Bus message."""
         if len(buff) - buff.position < 1:
             return False
-        return _api_value(buff, "get_uint8", "getUInt8")(buff.position) == 0x68
+        return buff.get_uint8(buff.position) == 0x68
 
     isWiredMBusData = _deprecated_method(
         is_wired_m_bus_data, "isWiredMBusData", "is_wired_m_bus_data"
@@ -2400,7 +2000,7 @@ class GXDLMS:
         """Check is this PLC S-FSK message. buff: Received data. Returns S-FSK frame size in bytes."""
         ret = 0
         if not buff.size - buff.position < 2:
-            len_ = _api_value(buff, "get_uint16", "getUInt16")(buff.position)
+            len_ = buff.get_uint16(buff.position)
             if len_ == int(PlcMacSubframes.ONE):
                 ret = 36
             elif len_ == int(PlcMacSubframes.TWO):
@@ -2429,76 +2029,73 @@ class GXDLMS:
         """Execute the check wrapper address operation using the supplied protocol state."""
         ret = True
         value = 0
-        if _api_value(settings, "is_server", "isServer"):
-            value = _api_value(buff, "get_uint16", "getUInt16")()
-            _api_slot(data, "source_address", "sourceAddress").value = value
+        if settings.is_server:
+            value = buff.get_uint16()
+            data.source_address = value
             # Check that client addresses match.
             if (
                 not data.xml
-                and _api_value(settings, "client_address", "clientAddress") != 0
-                and _api_value(settings, "client_address", "clientAddress") != value
+                and settings.client_address != 0
+                and settings.client_address != value
             ):
                 raise Exception(
                     "Source addresses do not match. It is "
                     + str(value)
                     + ". It should be "
-                    + str(_api_value(settings, "client_address", "clientAddress"))
+                    + str(settings.client_address)
                     + "."
                 )
-            _api_slot(settings, "client_address", "clientAddress").value = value
-            value = _api_value(buff, "get_uint16", "getUInt16")()
-            _api_slot(data, "target_address", "targetAddress").value = value
+            settings.client_address = value
+            value = buff.get_uint16()
+            data.target_address = value
             if (
                 not data.xml
-                and _api_value(settings, "server_address", "serverAddress") != 0
-                and _api_value(settings, "server_address", "serverAddress") != value
+                and settings.server_address != 0
+                and settings.server_address != value
             ):
                 raise Exception(
                     "Destination addresses do not match. It is "
                     + str(value)
                     + ". It should be "
-                    + str(_api_value(settings, "server_address", "serverAddress"))
+                    + str(settings.server_address)
                     + "."
                 )
-            _api_slot(settings, "server_address", "serverAddress").value = value
+            settings.server_address = value
         else:
-            value = _api_value(buff, "get_uint16", "getUInt16")()
-            _api_slot(data, "target_address", "targetAddress").value = value
-            if (
-                _api_value(settings, "client_address", "clientAddress") != 0
-                and _api_value(settings, "server_address", "serverAddress") != value
-            ):
+            value = buff.get_uint16()
+            data.target_address = value
+            if settings.client_address != 0 and settings.server_address != value:
                 if notify is None:
                     raise Exception(
                         "Source addresses do not match. It is "
                         + str(value)
                         + ". It should be "
-                        + str(_api_value(settings, "server_address", "serverAddress"))
+                        + str(settings.server_address)
                         + "."
                     )
-                _api_slot(notify, "source_address", "sourceAddress").value = value
+                notify.source_address = value
                 ret = False
             else:
-                _api_slot(settings, "server_address", "serverAddress").value = value
-            value = _api_value(buff, "get_uint16", "getUInt16")()
-            _api_slot(data, "source_address", "sourceAddress").value = value
+                settings.server_address = value
+            value = buff.get_uint16()
+            data.source_address = value
             if (
                 not data.xml
-                and _api_value(settings, "client_address", "clientAddress") != 0
-                and _api_value(settings, "client_address", "clientAddress") != value
+                and settings.client_address != 0
+                and settings.client_address != value
             ):
                 if notify is None:
                     raise Exception(
                         "Destination addresses do not match. It is "
                         + str(value)
                         + ". It should be "
-                        + str(_api_value(settings, "client_address", "clientAddress"))
+                        + str(settings.client_address)
                         + "."
                     )
                 ret = False
-                _api_slot(notify, "target_address", "targetAddress").value = value
+                notify.target_address = value
             else:
-                _api_slot(settings, "client_address", "clientAddress").value = value
+                settings.client_address = value
         return ret
 
     checkWrapperAddress = _deprecated_method(
@@ -2517,20 +2114,16 @@ class GXDLMS:
         """Execute the read response data block result operation using the supplied protocol state."""
         reply.error = 0
         data = reply.data
-        lastBlock = _api_value(data, "get_uint8", "getUInt8")()
-        number = _api_value(data, "get_uint16", "getUInt16")()
+        lastBlock = data.get_uint8()
+        number = data.get_uint16()
         blockLength = _GXCommon.get_object_count(data)
         if lastBlock == 0:
-            _api_slot(reply, "more_data", "moreData").value = RequestTypes(
-                _api_value(reply, "more_data", "moreData") | RequestTypes.DATABLOCK
-            )
+            reply.more_data = RequestTypes(reply.more_data | RequestTypes.DATABLOCK)
         else:
-            _api_slot(reply, "more_data", "moreData").value = RequestTypes(
-                _api_value(reply, "more_data", "moreData") & ~RequestTypes.DATABLOCK
-            )
-        if number != 1 and _api_value(settings, "block_index", "blockIndex") == 1:
-            _api_value(settings, "set_block_index", "setBlockIndex")(number)
-        expectedIndex = _api_value(settings, "block_index", "blockIndex")
+            reply.more_data = RequestTypes(reply.more_data & ~RequestTypes.DATABLOCK)
+        if number != 1 and settings.block_index == 1:
+            settings.set_block_index(number)
+        expectedIndex = settings.block_index
         if number != expectedIndex:
             raise ValueError(
                 "Invalid Block number. It is "
@@ -2539,7 +2132,7 @@ class GXDLMS:
                 + str(expectedIndex)
                 + "."
             )
-        if (_api_value(reply, "more_data", "moreData") & RequestTypes.FRAME) != 0:
+        if (reply.more_data & RequestTypes.FRAME) != 0:
             GXDLMS.get_data_from_block(data, index)
             return False
         if blockLength != data.size - data.position:
@@ -2547,32 +2140,32 @@ class GXDLMS:
         reply.command = Command.NONE
         if reply.xml:
             data.strip()
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+            reply.xml.append_start_tag(
                 Command.READ_RESPONSE, SingleReadResponse.DATA_BLOCK_RESULT
             )
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_line(
                 TranslatorTags.LAST_BLOCK,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(lastBlock, 2),
+                reply.xml.integer_to_hex(lastBlock, 2),
             )
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_line(
                 TranslatorTags.BLOCK_NUMBER,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(number, 4),
+                reply.xml.integer_to_hex(number, 4),
             )
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_line(
                 TranslatorTags.RAW_DATA,
                 None,
-                _api_value(data, "to_hex", "toHex")(False, 0, data.size),
+                data.to_hex(False, 0, data.size),
             )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+            reply.xml.append_end_tag(
                 Command.READ_RESPONSE, SingleReadResponse.DATA_BLOCK_RESULT
             )
             return False
         GXDLMS.get_data_from_block(reply.data, index)
         reply.setTotalCount(0)
         if reply.getMoreData() == RequestTypes.NONE:
-            _api_value(settings, "reset_block_index", "resetBlockIndex")()
+            settings.reset_block_index()
         return True
 
     readResponseDataBlockResult = _deprecated_method(
@@ -2587,20 +2180,16 @@ class GXDLMS:
         """Execute the handle read response operation using the supplied protocol state."""
         data = reply.data
         pos = 0
-        cnt = _api_value(reply, "get_total_count", "getTotalCount")()
-        first = (
-            cnt == 0
-            or _api_value(reply, "command_type", "commandType")
-            == SingleReadResponse.DATA_BLOCK_RESULT
-        )
+        cnt = reply.get_total_count()
+        first = cnt == 0 or reply.command_type == SingleReadResponse.DATA_BLOCK_RESULT
         if first:
             cnt = _GXCommon.get_object_count(reply.data)
-            _api_slot(reply, "total_count", "totalCount").value = cnt
+            reply.total_count = cnt
         type_ = 0
         values = None
         if cnt != 1:
             # Parse data after all data is received when readlist is used.
-            if _api_value(reply, "is_more_data", "isMoreData")():
+            if reply.is_more_data():
                 GXDLMS.get_data_from_block(reply.data, 0)
                 return False
             if not first:
@@ -2611,100 +2200,82 @@ class GXDLMS:
                 values.append(reply.value)
             reply.value = None
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+            reply.xml.append_start_tag(
                 Command.READ_RESPONSE,
                 "Qty",
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(cnt, 2),
+                reply.xml.integer_to_hex(cnt, 2),
             )
         while pos != cnt:
             if first:
-                type_ = _api_value(data, "get_uint8", "getUInt8")()
-                _api_slot(reply, "command_type", "commandType").value = type_
+                type_ = data.get_uint8()
+                reply.command_type = type_
             else:
-                type_ = _api_value(reply, "command_type", "commandType")
+                type_ = reply.command_type
             standardXml = (
-                reply.xml
-                and _api_value(reply.xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
+                reply.xml and reply.xml.output_type == TranslatorOutputType.STANDARD_XML
             )
             if type_ == SingleReadResponse.DATA:
                 reply.error = 0
                 if reply.xml:
                     if standardXml:
-                        _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                            TranslatorTags.CHOICE
-                        )
-                    _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+                        reply.xml.append_start_tag(TranslatorTags.CHOICE)
+                    reply.xml.append_start_tag(
                         Command.READ_RESPONSE, SingleReadResponse.DATA
                     )
                     di = _GXDataInfo()
                     di.xml = reply.xml
                     _GXCommon.get_data(settings, reply.data, di)
-                    _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+                    reply.xml.append_end_tag(
                         Command.READ_RESPONSE, SingleReadResponse.DATA
                     )
                     if standardXml:
-                        _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                            TranslatorTags.CHOICE
-                        )
+                        reply.xml.append_end_tag(TranslatorTags.CHOICE)
                 elif cnt == 1:
                     GXDLMS.get_data_from_block(reply.data, 0)
                 else:
-                    _api_slot(reply, "read_position", "readPosition").value = (
-                        data.position
-                    )
+                    reply.read_position = data.position
                     GXDLMS.get_value_from_data(settings, reply)
-                    data.position = _api_value(reply, "read_position", "readPosition")
+                    data.position = reply.read_position
                     values.append(reply.value)
                     reply.value = None
             elif type_ == SingleReadResponse.DATA_ACCESS_ERROR:
-                reply.error = _api_value(data, "get_uint8", "getUInt8")()
+                reply.error = data.get_uint8()
                 if reply.xml:
                     if standardXml:
-                        _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                            TranslatorTags.CHOICE
-                        )
-                    _api_value(reply.xml, "append_line", "appendLine")(
+                        reply.xml.append_start_tag(TranslatorTags.CHOICE)
+                    reply.xml.append_line(
                         Command.READ_RESPONSE << 8
                         | SingleReadResponse.DATA_ACCESS_ERROR,
                         None,
                         GXDLMS.error_code_to_string(
-                            _api_value(reply.xml, "output_type", "outputType"),
+                            reply.xml.output_type,
                             reply.error,
                         ),
                     )
                     if standardXml:
-                        _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                            TranslatorTags.CHOICE
-                        )
+                        reply.xml.append_end_tag(TranslatorTags.CHOICE)
             elif type_ == SingleReadResponse.DATA_BLOCK_RESULT:
                 if not GXDLMS.read_response_data_block_result(settings, reply, index):
                     if reply.xml:
-                        _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                            Command.READ_RESPONSE
-                        )
+                        reply.xml.append_end_tag(Command.READ_RESPONSE)
                     return False
             elif type_ == SingleReadResponse.BLOCK_NUMBER:
-                number = _api_value(data, "get_uint16", "getUInt16")()
-                if number != _api_value(settings, "block_index", "blockIndex"):
+                number = data.get_uint16()
+                if number != settings.block_index:
                     raise ValueError(
                         "Invalid Block number. It is "
                         + str(number)
                         + " and it should be "
-                        + str(_api_value(settings, "block_index", "blockIndex"))
+                        + str(settings.block_index)
                         + "."
                     )
-                _api_value(settings, "increase_block_index", "increaseBlockIndex")()
-                _api_slot(reply, "more_data", "moreData").value = RequestTypes(
-                    _api_value(reply, "more_data", "moreData") | RequestTypes.DATABLOCK
-                )
+                settings.increase_block_index()
+                reply.more_data = RequestTypes(reply.more_data | RequestTypes.DATABLOCK)
             else:
                 raise Exception("HandleReadResponse failed. Invalid tag.")
             pos += 1
         if reply.xml:
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                Command.READ_RESPONSE
-            )
+            reply.xml.append_end_tag(Command.READ_RESPONSE)
             return True
         if values:
             reply.value = values
@@ -2736,34 +2307,27 @@ class GXDLMS:
     )
     def handle_action_response_normal(cls, settings, data):
         """Execute the handle action response normal operation using the supplied protocol state."""
-        ret = _api_value(data.data, "get_uint8", "getUInt8")()
+        ret = data.data.get_uint8()
         if ret != 0:
             data.error = ret
         if data.xml:
-            if (
-                _api_value(data.xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.SINGLE_RESPONSE
-                )
-            _api_value(data.xml, "append_line", "appendLine")(
+            if data.xml.output_type == TranslatorOutputType.STANDARD_XML:
+                data.xml.append_start_tag(TranslatorTags.SINGLE_RESPONSE)
+            data.xml.append_line(
                 TranslatorTags.RESULT,
                 None,
-                GXDLMS.error_code_to_string(
-                    _api_value(data.xml, "output_type", "outputType"), data.error
-                ),
+                GXDLMS.error_code_to_string(data.xml.output_type, data.error),
             )
-        _api_value(settings, "reset_block_index", "resetBlockIndex")()
+        settings.reset_block_index()
         if data.data.position < data.data.size:
-            ret = _api_value(data.data, "get_uint8", "getUInt8")()
+            ret = data.data.get_uint8()
             if ret == 0:
                 GXDLMS.get_data_from_block(data.data, 0)
             elif ret == 1:
-                ret = int(_api_value(data.data, "get_uint8", "getUInt8")())
+                ret = int(data.data.get_uint8())
                 if ret != 0:
-                    data.error = _api_value(data.data, "get_uint8", "getUInt8")()
-                    if ret == 9 and _api_value(data, "get_error", "getError")() == 16:
+                    data.error = data.data.get_uint8()
+                    if ret == 9 and data.get_error() == 16:
                         data.data.position = data.data.position - 2
                         GXDLMS.get_data_from_block(data.data, 0)
                         data.error = 0
@@ -2773,38 +2337,29 @@ class GXDLMS:
             else:
                 raise Exception("HandleActionResponseNormal failed. " + "Invalid tag.")
             if data.xml and (ret != 0 or data.data.position < data.data.size):
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.RETURN_PARAMETERS
-                )
+                data.xml.append_start_tag(TranslatorTags.RETURN_PARAMETERS)
                 if ret != 0:
-                    _api_value(data.xml, "append_line", "appendLine")(
+                    data.xml.append_line(
                         TranslatorTags.DATA_ACCESS_ERROR,
                         None,
                         GXDLMS.error_code_to_string(
-                            _api_value(data.xml, "output_type", "outputType"),
+                            data.xml.output_type,
                             data.error,
                         ),
                     )
                 else:
-                    _api_value(data.xml, "append_start_tag", "appendStartTag")(
+                    data.xml.append_start_tag(
                         Command.READ_RESPONSE, SingleReadResponse.DATA
                     )
                     di = _GXDataInfo()
                     di.xml = data.xml
                     _GXCommon.get_data(settings, data.data, di)
-                    _api_value(data.xml, "append_end_tag", "appendEndTag")(
+                    data.xml.append_end_tag(
                         Command.READ_RESPONSE, SingleReadResponse.DATA
                     )
-                _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.RETURN_PARAMETERS
-                )
-                if (
-                    _api_value(data.xml, "output_type", "outputType")
-                    == TranslatorOutputType.STANDARD_XML
-                ):
-                    _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                        TranslatorTags.SINGLE_RESPONSE
-                    )
+                data.xml.append_end_tag(TranslatorTags.RETURN_PARAMETERS)
+                if data.xml.output_type == TranslatorOutputType.STANDARD_XML:
+                    data.xml.append_end_tag(TranslatorTags.SINGLE_RESPONSE)
 
     handleActionResponseNormal = _deprecated_method(
         handle_action_response_normal,
@@ -2823,41 +2378,35 @@ class GXDLMS:
     def handle_action_response_with_block(cls, settings, reply, index):
         """Execute the handle action response with block operation using the supplied protocol state."""
         ret = True
-        ch = _api_value(reply.data, "get_uint8", "getUInt8")()
+        ch = reply.data.get_uint8()
         if reply.xml:
             # Result start tag.
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                TranslatorTags.P_BLOCK
-            )
+            reply.xml.append_start_tag(TranslatorTags.P_BLOCK)
             # LastBlock
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_line(
                 TranslatorTags.LAST_BLOCK,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(ch, 2),
+                reply.xml.integer_to_hex(ch, 2),
             )
         if ch == 0:
-            _api_slot(reply, "more_data", "moreData").value = (
-                _api_value(reply, "more_data", "moreData") | RequestTypes.DATABLOCK
-            )
+            reply.more_data = reply.more_data | RequestTypes.DATABLOCK
         else:
-            _api_slot(reply, "more_data", "moreData").value = (
-                _api_value(reply, "more_data", "moreData") & ~RequestTypes.DATABLOCK
-            )
+            reply.more_data = reply.more_data & ~RequestTypes.DATABLOCK
         # Get Block number.
-        number = _api_value(reply.data, "get_uint32", "getUInt32")()
+        number = reply.data.get_uint32()
         if reply.xml:
             # BlockNumber
             reply.xml.AppendLine(
                 TranslatorTags.BLOCK_NUMBER,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(number, 8),
+                reply.xml.integer_to_hex(number, 8),
             )
         else:
             # Update initial block index.  This is critical if message is send
             # and received in multiple blocks.
             if number == 1:
-                _api_value(settings, "reset_block_index", "resetBlockIndex")()
-            if number != _api_value(settings, "block_index", "blockIndex"):
+                settings.reset_block_index()
+            if number != settings.block_index:
                 raise ValueError(
                     "Invalid Block number. It is "
                     + str(number)
@@ -2871,19 +2420,17 @@ class GXDLMS:
                 # Get data size.
                 blockLength = _GXCommon.get_object_count(reply.data)
                 # if whole block is read.
-                if (
-                    _api_value(reply, "more_data", "moreData") & RequestTypes.FRAME
-                ) == 0:
+                if (reply.more_data & RequestTypes.FRAME) == 0:
                     # Check Block length.
                     if blockLength > reply.data.available():
-                        _api_value(reply.xml, "append_comment", "appendComment")(
+                        reply.xml.append_comment(
                             "Block is not complete."
                             + str(reply.data.available())
                             + "/"
                             + str(blockLength)
                             + "."
                         )
-                _api_value(reply.xml, "append_line", "appendLine")(
+                reply.xml.append_line(
                     TranslatorTags.RAW_DATA,
                     None,
                     GXByteBuffer.to_hex(
@@ -2898,16 +2445,14 @@ class GXDLMS:
             # Get data size.
             blockLength = _GXCommon.get_object_count(reply.data)
             # if whole block is read.
-            if (_api_value(reply, "more_data", "moreData") & RequestTypes.FRAME) == 0:
+            if (reply.more_data & RequestTypes.FRAME) == 0:
                 # Check Block length.
                 if blockLength > reply.data.available():
                     raise GXDLMSInsufficientDataException(
                         blockLength, reply.data.available()
                     )
                 # Keep command if this is last block for XML Client.
-                if (
-                    _api_value(reply, "more_data", "moreData") & RequestTypes.DATABLOCK
-                ) != 0:
+                if (reply.more_data & RequestTypes.DATABLOCK) != 0:
                     reply.command = Command.NONE
             if blockLength == 0:
                 # If meter sends empty data block.
@@ -2915,18 +2460,17 @@ class GXDLMS:
             else:
                 GXDLMS.get_data_from_block(reply.data, index)
             # If last packet and data is not try to peek.
-            if _api_value(reply, "more_data", "moreData") == RequestTypes.NONE:
+            if reply.more_data == RequestTypes.NONE:
                 reply.data.position = 0
-                _api_value(settings, "reset_block_index", "resetBlockIndex")()
+                settings.reset_block_index()
         elif reply.data.available() == 0:
             # Empty block.  Conformance tests uses this.
             reply.EmptyResponses |= RequestTypes.DATABLOCK
         if (
-            _api_value(reply, "more_data", "moreData") == RequestTypes.NONE
+            reply.more_data == RequestTypes.NONE
             and settings
             and settings.command == Command.METHOD_REQUEST
-            and _api_value(settings, "command_type", "commandType")
-            == ActionResponseType.WITH_LIST
+            and settings.command_type == ActionResponseType.WITH_LIST
         ):
             raise ValueError("Action with list is not implemented.")
         return ret
@@ -2943,23 +2487,15 @@ class GXDLMS:
     )
     def handle_method_response(cls, settings, data, index):
         """Execute the handle method response operation using the supplied protocol state."""
-        type_ = int(_api_value(data.data, "get_uint8", "getUInt8")())
-        _api_slot(data, "invoke_id", "invokeId").value = _api_value(
-            data.data, "get_uint8", "getUInt8"
-        )()
+        type_ = int(data.data.get_uint8())
+        data.invoke_id = data.data.get_uint8()
         if data.xml:
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                Command.METHOD_RESPONSE
-            )
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                Command.METHOD_RESPONSE, type_
-            )
-            _api_value(data.xml, "append_line", "appendLine")(
+            data.xml.append_start_tag(Command.METHOD_RESPONSE)
+            data.xml.append_start_tag(Command.METHOD_RESPONSE, type_)
+            data.xml.append_line(
                 TranslatorTags.INVOKE_ID,
                 None,
-                _api_value(data.xml, "integer_to_hex", "integerToHex")(
-                    _api_value(data, "invoke_id", "invokeId"), 2
-                ),
+                data.xml.integer_to_hex(data.invoke_id, 2),
             )
         if type_ == ActionResponseType.NORMAL:
             GXDLMS.handle_action_response_normal(settings, data)
@@ -2968,14 +2504,14 @@ class GXDLMS:
         elif type_ == 3:
             raise ValueError("Invalid Command.")
         elif type_ == 4:
-            number = _api_value(data.data, "get_uint32", "getUInt32")()
+            number = data.data.get_uint32()
             if data.xml:
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.BLOCK_NUMBER,
                     None,
-                    _api_value(data.xml, "integer_to_hex", "integerToHex")(number, 8),
+                    data.xml.integer_to_hex(number, 8),
                 )
-            elif number != _api_value(settings, "block_index", "blockIndex"):
+            elif number != settings.block_index:
                 raise ValueError(
                     "Invalid Block number. It is "
                     + str(number)
@@ -2983,16 +2519,12 @@ class GXDLMS:
                     + str(settings.BlockIndex)
                     + "."
                 )
-            _api_value(settings, "increase_block_index", "increaseBlockIndex")()
+            settings.increase_block_index()
         else:
             raise ValueError("Invalid Command.")
         if data.xml:
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                Command.METHOD_RESPONSE, type_
-            )
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                Command.METHOD_RESPONSE
-            )
+            data.xml.append_end_tag(Command.METHOD_RESPONSE, type_)
+            data.xml.append_end_tag(Command.METHOD_RESPONSE)
 
     handleMethodResponse = _deprecated_method(
         handle_method_response, "handleMethodResponse", "handle_method_response"
@@ -3004,23 +2536,19 @@ class GXDLMS:
         """Execute the handle push operation using the supplied protocol state."""
         data = reply.data
         index = data.position - 1
-        last = _api_value(data, "get_uint8", "getUInt8")()
+        last = data.get_uint8()
         if (last & 0x80) == 0:
-            _api_slot(reply, "more_data", "moreData").value = RequestTypes(
-                _api_value(reply, "more_data", "moreData") | RequestTypes.DATABLOCK
-            )
+            reply.more_data = RequestTypes(reply.more_data | RequestTypes.DATABLOCK)
         else:
-            _api_slot(reply, "more_data", "moreData").value = RequestTypes(
-                _api_value(reply, "more_data", "moreData") & ~RequestTypes.DATABLOCK
-            )
-        _api_value(data, "get_uint8", "getUInt8")()
-        _api_value(data, "get_uint8", "getUInt8")()
-        _api_value(data, "get_uint8", "getUInt8")()
-        _api_value(data, "get_uint8", "getUInt8")()
-        if (_api_value(data, "get_uint8", "getUInt8")() & 0x0F) == 0:
+            reply.more_data = RequestTypes(reply.more_data & ~RequestTypes.DATABLOCK)
+        data.get_uint8()
+        data.get_uint8()
+        data.get_uint8()
+        data.get_uint8()
+        if (data.get_uint8() & 0x0F) == 0:
             raise ValueError("Invalid data.")
-        _api_value(reply.data, "get_uint32", "getUInt32")()
-        len_ = _api_value(reply.data, "get_uint8", "getUInt8")()
+        reply.data.get_uint32()
+        len_ = reply.data.get_uint8()
         if len_ != 0:
             reply.data.position = reply.data.position + len_
         GXDLMS.get_data_from_block(reply.data, index)
@@ -3034,108 +2562,78 @@ class GXDLMS:
     def handle_access_response(cls, settings, reply):
         """Execute the handle access response operation using the supplied protocol state."""
         data = reply.data
-        _api_slot(reply, "invoke_id", "invokeId").value = _api_value(
-            reply.data, "get_uint32", "getUInt32"
-        )()
-        len_ = _api_value(reply.data, "get_uint8", "getUInt8")()
+        reply.invoke_id = reply.data.get_uint32()
+        len_ = reply.data.get_uint8()
         tmp = None
         if len_ != 0:
             tmp = bytearray(len_)
             data.get(tmp)
             reply.time = _GXCommon.change_type(settings, tmp, DataType.DATETIME)
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                Command.ACCESS_RESPONSE
-            )
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_start_tag(Command.ACCESS_RESPONSE)
+            reply.xml.append_line(
                 TranslatorTags.LONG_INVOKE_ID,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(
-                    _api_value(reply, "invoke_id", "invokeId"), 8
-                ),
+                reply.xml.integer_to_hex(reply.invoke_id, 8),
             )
             if reply.time:
-                _api_value(reply.xml, "append_comment", "appendComment")(
-                    str(reply.time)
-                )
-            _api_value(reply.xml, "append_line", "appendLine")(
+                reply.xml.append_comment(str(reply.time))
+            reply.xml.append_line(
                 TranslatorTags.DATE_TIME, None, GXByteBuffer.hex(tmp, False)
             )
-            _api_value(reply.data, "get_uint8", "getUInt8")()
+            reply.data.get_uint8()
             len_ = _GXCommon.get_object_count(reply.data)
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                TranslatorTags.ACCESS_RESPONSE_BODY
-            )
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+            reply.xml.append_start_tag(TranslatorTags.ACCESS_RESPONSE_BODY)
+            reply.xml.append_start_tag(
                 TranslatorTags.ACCESS_RESPONSE_LIST_OF_DATA,
                 "Qty",
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(len_, 2),
+                reply.xml.integer_to_hex(len_, 2),
             )
             pos = 0
             while pos != len_:
-                if (
-                    _api_value(reply.xml, "output_type", "outputType")
-                    == TranslatorOutputType.STANDARD_XML
-                ):
-                    _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+                if reply.xml.output_type == TranslatorOutputType.STANDARD_XML:
+                    reply.xml.append_start_tag(
                         Command.WRITE_REQUEST, SingleReadResponse.DATA
                     )
                 di = _GXDataInfo()
                 di.xml = reply.xml
                 _GXCommon.get_data(settings, reply.data, di)
-                if (
-                    _api_value(reply.xml, "output_type", "outputType")
-                    == TranslatorOutputType.STANDARD_XML
-                ):
-                    _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+                if reply.xml.output_type == TranslatorOutputType.STANDARD_XML:
+                    reply.xml.append_end_tag(
                         Command.WRITE_REQUEST, SingleReadResponse.DATA
                     )
                 pos += 1
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.ACCESS_RESPONSE_LIST_OF_DATA
-            )
+            reply.xml.append_end_tag(TranslatorTags.ACCESS_RESPONSE_LIST_OF_DATA)
             err = int()
             len_ = _GXCommon.get_object_count(reply.data)
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+            reply.xml.append_start_tag(
                 TranslatorTags.LIST_OF_ACCESS_RESPONSE_SPECIFICATION,
                 "Qty",
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(len_, 2),
+                reply.xml.integer_to_hex(len_, 2),
             )
             pos = 0
             while pos != len_:
-                type_ = int(_api_value(data, "get_uint8", "getUInt8")())
-                err = _api_value(data, "get_uint8", "getUInt8")()
+                type_ = int(data.get_uint8())
+                err = data.get_uint8()
                 if err != 0:
-                    err = _api_value(data, "get_uint8", "getUInt8")()
-                _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.ACCESS_RESPONSE_SPECIFICATION
-                )
-                _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                    Command.ACCESS_RESPONSE, type_
-                )
-                _api_value(reply.xml, "append_line", "appendLine")(
+                    err = data.get_uint8()
+                reply.xml.append_start_tag(TranslatorTags.ACCESS_RESPONSE_SPECIFICATION)
+                reply.xml.append_start_tag(Command.ACCESS_RESPONSE, type_)
+                reply.xml.append_line(
                     TranslatorTags.RESULT,
                     None,
                     GXDLMS.error_code_to_string(reply.xml, err),
                 )
-                _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                    Command.ACCESS_RESPONSE, type_
-                )
-                _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.ACCESS_RESPONSE_SPECIFICATION
-                )
+                reply.xml.append_end_tag(Command.ACCESS_RESPONSE, type_)
+                reply.xml.append_end_tag(TranslatorTags.ACCESS_RESPONSE_SPECIFICATION)
                 pos += 1
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+            reply.xml.append_end_tag(
                 TranslatorTags.LIST_OF_ACCESS_RESPONSE_SPECIFICATION
             )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.ACCESS_RESPONSE_BODY
-            )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                Command.ACCESS_RESPONSE
-            )
+            reply.xml.append_end_tag(TranslatorTags.ACCESS_RESPONSE_BODY)
+            reply.xml.append_end_tag(Command.ACCESS_RESPONSE)
         else:
-            _api_value(data, "get_uint8", "getUInt8")()
+            data.get_uint8()
 
     handleAccessResponse = _deprecated_method(
         handle_access_response, "handleAccessResponse", "handle_access_response"
@@ -3149,11 +2647,9 @@ class GXDLMS:
         """Execute the handle data notification operation using the supplied protocol state."""
         data = reply.data
         start = data.position - 1
-        _api_slot(reply, "invoke_id", "invokeId").value = _api_value(
-            data, "get_uint32", "getUInt32"
-        )()
+        reply.invoke_id = data.get_uint32()
         reply.time = None
-        len_ = _api_value(data, "get_uint8", "getUInt8")()
+        len_ = data.get_uint8()
         tmp = None
         if len_ != 0:
             tmp = bytearray(len_)
@@ -3167,41 +2663,25 @@ class GXDLMS:
             info.type_ = dt
             reply.time = _GXCommon.get_data(settings, GXByteBuffer(tmp), info)
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                Command.DATA_NOTIFICATION
-            )
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_start_tag(Command.DATA_NOTIFICATION)
+            reply.xml.append_line(
                 TranslatorTags.LONG_INVOKE_ID,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(
-                    _api_value(reply, "invoke_id", "invokeId"), 8
-                ),
+                reply.xml.integer_to_hex(reply.invoke_id, 8),
             )
             if reply.time:
-                _api_value(reply.xml, "append_comment", "appendComment")(
-                    str(reply.time)
-                )
-            _api_value(reply.xml, "append_line", "appendLine")(
+                reply.xml.append_comment(str(reply.time))
+            reply.xml.append_line(
                 TranslatorTags.DATE_TIME, None, GXByteBuffer.hex(tmp, False)
             )
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                TranslatorTags.NOTIFICATION_BODY
-            )
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                TranslatorTags.DATA_VALUE
-            )
+            reply.xml.append_start_tag(TranslatorTags.NOTIFICATION_BODY)
+            reply.xml.append_start_tag(TranslatorTags.DATA_VALUE)
             di = _GXDataInfo()
             di.xml = reply.xml
             _GXCommon.get_data(settings, reply.data, di)
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.DATA_VALUE
-            )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.NOTIFICATION_BODY
-            )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                Command.DATA_NOTIFICATION
-            )
+            reply.xml.append_end_tag(TranslatorTags.DATA_VALUE)
+            reply.xml.append_end_tag(TranslatorTags.NOTIFICATION_BODY)
+            reply.xml.append_end_tag(Command.DATA_NOTIFICATION)
         else:
             GXDLMS.get_data_from_block(reply.data, start)
             GXDLMS.get_value_from_data(settings, reply)
@@ -3214,92 +2694,72 @@ class GXDLMS:
     @_canonical_api("handleSetResponse", "handle_set_response", "class", {}, "method")
     def handle_set_response(cls, data):
         """Execute the handle set response operation using the supplied protocol state."""
-        type_ = SetResponseType(_api_value(data.data, "get_uint8", "getUInt8")())
-        _api_slot(data, "invoke_id", "invokeId").value = _api_value(
-            data.data, "get_uint8", "getUInt8"
-        )()
+        type_ = SetResponseType(data.data.get_uint8())
+        data.invoke_id = data.data.get_uint8()
         if data.xml:
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                Command.SET_RESPONSE
-            )
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                Command.SET_RESPONSE, type_
-            )
-            _api_value(data.xml, "append_line", "appendLine")(
+            data.xml.append_start_tag(Command.SET_RESPONSE)
+            data.xml.append_start_tag(Command.SET_RESPONSE, type_)
+            data.xml.append_line(
                 TranslatorTags.INVOKE_ID,
                 None,
-                _api_value(data.xml, "integer_to_hex", "integerToHex")(
-                    _api_value(data, "invoke_id", "invokeId"), 2
-                ),
+                data.xml.integer_to_hex(data.invoke_id, 2),
             )
         if type_ == SetResponseType.NORMAL:
-            data.error = _api_value(data.data, "get_uint8", "getUInt8")()
+            data.error = data.data.get_uint8()
             if data.xml:
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.RESULT,
                     None,
-                    GXDLMS.error_code_to_string(
-                        _api_value(data.xml, "output_type", "outputType"), data.error
-                    ),
+                    GXDLMS.error_code_to_string(data.xml.output_type, data.error),
                 )
         elif type_ == SetResponseType.DATA_BLOCK:
-            number = _api_value(data.data, "get_uint32", "getUInt32")()
+            number = data.data.get_uint32()
             if data.xml:
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.BLOCK_NUMBER,
                     None,
-                    _api_value(data.xml, "integer_to_hex", "integerToHex")(number, 8),
+                    data.xml.integer_to_hex(number, 8),
                 )
         elif type_ == SetResponseType.LAST_DATA_BLOCK:
-            data.error = _api_value(data.data, "get_uint8", "getUInt8")()
-            number = _api_value(data.data, "get_uint32", "getUInt32")()
+            data.error = data.data.get_uint8()
+            number = data.data.get_uint32()
             if data.xml:
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.RESULT,
                     None,
-                    GXDLMS.error_code_to_string(
-                        _api_value(data.xml, "output_type", "outputType"), data.error
-                    ),
+                    GXDLMS.error_code_to_string(data.xml.output_type, data.error),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.BLOCK_NUMBER,
                     None,
-                    _api_value(data.xml, "integer_to_hex", "integerToHex")(number, 8),
+                    data.xml.integer_to_hex(number, 8),
                 )
         elif type_ == SetResponseType.WITH_LIST:
             cnt = _GXCommon.get_object_count(data.data)
             if data.xml:
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.RESULT, "Qty", str(cnt)
-                )
+                data.xml.append_start_tag(TranslatorTags.RESULT, "Qty", str(cnt))
                 pos = 0
                 while pos != cnt:
-                    err = _api_value(data.data, "get_uint8", "getUInt8")()
-                    _api_value(data.xml, "append_line", "appendLine")(
+                    err = data.data.get_uint8()
+                    data.xml.append_line(
                         TranslatorTags.DATA_ACCESS_RESULT,
                         None,
-                        GXDLMS.error_code_to_string(
-                            _api_value(data.xml, "output_type", "outputType"), err
-                        ),
+                        GXDLMS.error_code_to_string(data.xml.output_type, err),
                     )
                     pos += 1
-                _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.RESULT
-                )
+                data.xml.append_end_tag(TranslatorTags.RESULT)
             else:
                 pos = 0
                 while pos != cnt:
-                    err = _api_value(data.data, "get_uint8", "getUInt8")()
-                    if _api_value(data, "get_error", "getError")() == 0 and err != 0:
+                    err = data.data.get_uint8()
+                    if data.get_error() == 0 and err != 0:
                         data.error = err
                     pos += 1
         else:
             raise ValueError("Invalid data type.")
         if data.xml:
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                Command.SET_RESPONSE, type_
-            )
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(Command.SET_RESPONSE)
+            data.xml.append_end_tag(Command.SET_RESPONSE, type_)
+            data.xml.append_end_tag(Command.SET_RESPONSE)
 
     handleSetResponse = _deprecated_method(
         handle_set_response, "handleSetResponse", "handle_set_response"
@@ -3314,39 +2774,35 @@ class GXDLMS:
         cnt = _GXCommon.get_object_count(data.data)
         ret = int()
         if data.xml:
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
+            data.xml.append_start_tag(
                 Command.WRITE_RESPONSE,
                 "Qty",
-                _api_value(data.xml, "integer_to_hex", "integerToHex")(cnt, 2),
+                data.xml.integer_to_hex(cnt, 2),
             )
         pos = 0
         while pos != cnt:
-            ret = _api_value(data.data, "get_uint8", "getUInt8")()
+            ret = data.data.get_uint8()
             if ret != 0:
-                data.error = _api_value(data.data, "get_uint8", "getUInt8")()
+                data.error = data.data.get_uint8()
             if data.xml:
                 if ret == 0:
-                    _api_value(data.xml, "append_line", "appendLine")(
+                    data.xml.append_line(
                         "<"
-                        + GXDLMS.error_code_to_string(
-                            _api_value(data.xml, "output_type", "outputType"), ret
-                        )
+                        + GXDLMS.error_code_to_string(data.xml.output_type, ret)
                         + " />"
                     )
                 else:
-                    _api_value(data.xml, "append_line", "appendLine")(
+                    data.xml.append_line(
                         TranslatorTags.DATA_ACCESS_ERROR,
                         None,
                         GXDLMS.error_code_to_string(
-                            _api_value(data.xml, "output_type", "outputType"),
+                            data.xml.output_type,
                             data.error,
                         ),
                     )
             pos += 1
         if data.xml:
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                Command.WRITE_RESPONSE
-            )
+            data.xml.append_end_tag(Command.WRITE_RESPONSE)
 
     handleWriteResponse = _deprecated_method(
         handle_write_response, "handleWriteResponse", "handle_write_response"
@@ -3365,40 +2821,34 @@ class GXDLMS:
         cnt = _GXCommon.get_object_count(reply.data)
         values = list([None] * cnt)
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+            reply.xml.append_start_tag(
                 TranslatorTags.RESULT,
                 "Qty",
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(cnt, 2),
+                reply.xml.integer_to_hex(cnt, 2),
             )
         pos = 0
         while pos != cnt:
-            ch = _api_value(reply.data, "get_uint8", "getUInt8")()
+            ch = reply.data.get_uint8()
             if ch != 0:
-                reply.error = _api_value(reply.data, "get_uint8", "getUInt8")()
+                reply.error = reply.data.get_uint8()
             else:
                 if reply.xml:
                     di = _GXDataInfo()
                     di.xml = reply.xml
-                    _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+                    reply.xml.append_start_tag(
                         Command.READ_RESPONSE, SingleReadResponse.DATA
                     )
                     _GXCommon.get_data(settings, reply.data, di)
-                    _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+                    reply.xml.append_end_tag(
                         Command.READ_RESPONSE, SingleReadResponse.DATA
                     )
                 else:
-                    _api_slot(reply, "read_position", "readPosition").value = (
-                        reply.data.position
-                    )
+                    reply.read_position = reply.data.position
                     GXDLMS.get_value_from_data(settings, reply)
                     if reply.value is None:
                         # Increase read position if data is null. This is a special case.
-                        _api_slot(reply, "read_position", "readPosition").value = (
-                            1 + _api_value(reply, "read_position", "readPosition")
-                        )
-                    reply.data.position = _api_value(
-                        reply, "read_position", "readPosition"
-                    )
+                        reply.read_position = 1 + reply.read_position
+                    reply.data.position = reply.read_position
                     if values:
                         values[pos] = reply.value
                     reply.value = None
@@ -3423,33 +2873,27 @@ class GXDLMS:
         else:
             empty = False
             # Result
-            ch = _api_value(reply.data, "get_uint8", "getUInt8")()
+            ch = reply.data.get_uint8()
             if ch != 0:
-                reply.error = _api_value(reply.data, "get_uint8", "getUInt8")()
+                reply.error = reply.data.get_uint8()
             if reply.xml:
                 # Result start tag.
-                _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.RESULT
-                )
+                reply.xml.append_start_tag(TranslatorTags.RESULT)
                 if reply.error:
-                    _api_value(reply.xml, "append_line", "appendLine")(
+                    reply.xml.append_line(
                         TranslatorTags.DATA_ACCESS_ERROR,
                         None,
                         GXDLMS.error_code_to_string(
-                            _api_value(reply.xml, "output_type", "outputType"),
+                            reply.xml.output_type,
                             reply.error,
                         ),
                     )
                 else:
-                    _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                        TranslatorTags.DATA
-                    )
+                    reply.xml.append_start_tag(TranslatorTags.DATA)
                     di = _GXDataInfo()
                     di.xml = reply.xml
                     _GXCommon.get_data(settings, reply.data, di)
-                    _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                        TranslatorTags.DATA
-                    )
+                    reply.xml.append_end_tag(TranslatorTags.DATA)
             else:
                 GXDLMS.get_data_from_block(reply.data, 0)
         return empty
@@ -3471,96 +2915,80 @@ class GXDLMS:
     def handle_get_response_next_data_block(cls, settings, reply, index):
         """Execute the handle get response next data block operation using the supplied protocol state."""
         ret = True
-        ch = _api_value(reply.data, "get_uint8", "getUInt8")()
+        ch = reply.data.get_uint8()
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                TranslatorTags.RESULT
-            )
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_start_tag(TranslatorTags.RESULT)
+            reply.xml.append_line(
                 TranslatorTags.LAST_BLOCK,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(ch, 2),
+                reply.xml.integer_to_hex(ch, 2),
             )
         if ch == 0:
-            _api_slot(reply, "more_data", "moreData").value = (
-                _api_value(reply, "more_data", "moreData") | RequestTypes.DATABLOCK
-            )
+            reply.more_data = reply.more_data | RequestTypes.DATABLOCK
         else:
-            _api_slot(reply, "more_data", "moreData").value = (
-                _api_value(reply, "more_data", "moreData") & ~RequestTypes.DATABLOCK
-            )
-        number = _api_value(reply.data, "get_uint32", "getUInt32")()
+            reply.more_data = reply.more_data & ~RequestTypes.DATABLOCK
+        number = reply.data.get_uint32()
         if reply.xml:
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_line(
                 TranslatorTags.BLOCK_NUMBER,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(number, 8),
+                reply.xml.integer_to_hex(number, 8),
             )
         else:
             # If meter's block index is zero based.
-            if number != 1 and _api_value(settings, "block_index", "blockIndex") == 1:
-                _api_slot(settings, "block_index", "blockIndex").value = number
-            if number != _api_value(settings, "block_index", "blockIndex"):
+            if number != 1 and settings.block_index == 1:
+                settings.block_index = number
+            if number != settings.block_index:
                 raise ValueError(
                     "Invalid Block number. It is "
                     + str(number)
                     + " and it should be "
-                    + str(_api_value(settings, "block_index", "blockIndex"))
+                    + str(settings.block_index)
                     + "."
                 )
         # Get status.
-        ch = _api_value(reply.data, "get_uint8", "getUInt8")()
+        ch = reply.data.get_uint8()
         if ch != 0:
-            reply.error = _api_value(reply.data, "get_uint8", "getUInt8")()
+            reply.error = reply.data.get_uint8()
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                TranslatorTags.RESULT
-            )
-            if _api_value(reply, "get_error", "getError")() != 0:
-                _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_start_tag(TranslatorTags.RESULT)
+            if reply.get_error() != 0:
+                reply.xml.append_line(
                     TranslatorTags.DATA_ACCESS_RESULT,
                     None,
-                    GXDLMS.error_code_to_string(
-                        _api_value(reply.xml, "output_type", "outputType"), reply.error
-                    ),
+                    GXDLMS.error_code_to_string(reply.xml.output_type, reply.error),
                 )
             elif reply.data.available() != 0:
                 blockLength = _GXCommon.get_object_count(reply.data)
-                if (
-                    _api_value(reply, "more_data", "moreData") & RequestTypes.FRAME
-                ) == 0:
+                if (reply.more_data & RequestTypes.FRAME) == 0:
                     if blockLength > len(reply.data) - reply.data.position:
-                        _api_value(reply.xml, "append_comment", "appendComment")(
+                        reply.xml.append_comment(
                             "Block is not complete."
                             + str(len(reply.data) - reply.data.position)
                             + "/"
                             + str(blockLength)
                             + "."
                         )
-                _api_value(reply.xml, "append_line", "appendLine")(
+                reply.xml.append_line(
                     TranslatorTags.RAW_DATA,
                     None,
-                    _api_value(reply.data, "to_hex", "toHex")(
+                    reply.data.to_hex(
                         False, reply.data.position, reply.data.available()
                     ),
                 )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.RESULT
-            )
+            reply.xml.append_end_tag(TranslatorTags.RESULT)
         elif reply.data.available() != 0:
             # Get data size.
             blockLength = _GXCommon.get_object_count(reply.data)
             # if whole block is read.
-            if (_api_value(reply, "more_data", "moreData") & RequestTypes.FRAME) == 0:
+            if (reply.more_data & RequestTypes.FRAME) == 0:
                 # Check Block length.
                 if blockLength > reply.data.available():
                     raise GXDLMSInsufficientDataException(
                         blockLength, reply.data.available()
                     )
                 # Keep command if this is last block for XML Client.
-                if (
-                    _api_value(reply, "more_data", "moreData") & RequestTypes.DATABLOCK
-                ) != 0:
+                if (reply.more_data & RequestTypes.DATABLOCK) != 0:
                     reply.command = Command.NONE
             if blockLength == 0:
                 # If meter sends empty data block.
@@ -3568,16 +2996,15 @@ class GXDLMS:
             else:
                 GXDLMS.get_data_from_block(reply.data, index)
             # If last packet and data is not try to peek.
-            if _api_value(reply, "more_data", "moreData") == RequestTypes.NONE:
+            if reply.more_data == RequestTypes.NONE:
                 reply.data.position = 0
-                _api_value(settings, "reset_block_index", "resetBlockIndex")()
+                settings.reset_block_index()
 
             if (
-                _api_value(reply, "more_data", "moreData") == RequestTypes.NONE
+                reply.more_data == RequestTypes.NONE
                 and settings
                 and settings.command == Command.GET_REQUEST
-                and _api_value(settings, "command_type", "commandType")
-                == GetCommandType.WITH_LIST
+                and settings.command_type == GetCommandType.WITH_LIST
             ):
                 GXDLMS.handle_get_response_with_list(settings, reply)
                 ret = False
@@ -3595,23 +3022,15 @@ class GXDLMS:
         # pylint: disable=too-many-locals
         """Execute the handle get response operation using the supplied protocol state."""
         ret = True
-        type_ = _api_value(reply.data, "get_uint8", "getUInt8")()
-        _api_slot(reply, "invoke_id", "invokeId").value = _api_value(
-            reply.data, "get_uint8", "getUInt8"
-        )()
+        type_ = reply.data.get_uint8()
+        reply.invoke_id = reply.data.get_uint8()
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                Command.GET_RESPONSE
-            )
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                Command.GET_RESPONSE, type_
-            )
-            _api_value(reply.xml, "append_line", "appendLine")(
+            reply.xml.append_start_tag(Command.GET_RESPONSE)
+            reply.xml.append_start_tag(Command.GET_RESPONSE, type_)
+            reply.xml.append_line(
                 TranslatorTags.INVOKE_ID,
                 None,
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(
-                    _api_value(reply, "invoke_id", "invokeId"), 2
-                ),
+                reply.xml.integer_to_hex(reply.invoke_id, 2),
             )
         empty = False
         if type_ == GetCommandType.NORMAL:
@@ -3625,15 +3044,9 @@ class GXDLMS:
             raise ValueError("Invalid Get response.")
         if reply.xml:
             if not empty:
-                _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.RESULT
-                )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                Command.GET_RESPONSE, type_
-            )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                Command.GET_RESPONSE
-            )
+                reply.xml.append_end_tag(TranslatorTags.RESULT)
+            reply.xml.append_end_tag(Command.GET_RESPONSE, type_)
+            reply.xml.append_end_tag(Command.GET_RESPONSE)
         return ret
 
     handleGetResponse = _deprecated_method(
@@ -3646,30 +3059,26 @@ class GXDLMS:
         # pylint: disable=broad-except
         """Execute the handle gbt operation using the supplied protocol state."""
         index = data.data.position - 1
-        _api_slot(data, "gbt_window_size", "gbtWindowSize").value = _api_value(
-            settings, "gbt_window_size", "gbtWindowSize"
-        )
-        bc = _api_value(data.data, "get_uint8", "getUInt8")()
+        data.gbt_window_size = settings.gbt_window_size
+        bc = data.data.get_uint8()
         data.streaming = (bc & 0x40) != 0
         gbtWindowSize = int(bc & 0x3F)
-        bn = _api_value(data.data, "get_uint16", "getUInt16")()
-        bna = _api_value(data.data, "get_uint16", "getUInt16")()
+        bn = data.data.get_uint16()
+        bna = data.data.get_uint16()
 
         if not data.xml:
             # Remove existing data when first block is received.
             if bn == 1:
                 index = 0
-            elif bna != _api_value(settings, "block_index", "blockIndex") - 1:
+            elif bna != settings.block_index - 1:
                 # If this block is already received.
                 data.data.size = index
                 data.command = Command.NONE
                 return
 
-        _api_slot(data, "block_number", "blockNumber").value = bn
-        _api_slot(data, "block_number_ack", "blockNumberAck").value = bna
-        _api_slot(settings, "block_number_ack", "blockNumberAck").value = _api_value(
-            data, "block_number", "blockNumber"
-        )
+        data.block_number = bn
+        data.block_number_ack = bna
+        settings.block_number_ack = data.block_number
         data.command = Command.NONE
         len_ = _GXCommon.get_object_count(data.data)
         if len_ > data.data.size - data.data.position:
@@ -3677,88 +3086,65 @@ class GXDLMS:
             return
         if data.xml:
             if (data.data.size - data.data.position) != len_:
-                _api_value(data.xml, "append_comment", "appendComment")(
+                data.xml.append_comment(
                     "Data length is "
                     + str(len_)
                     + "and there are "
                     + str(data.data.size - data.data.position)
                     + " bytes."
                 )
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                Command.GENERAL_BLOCK_TRANSFER
-            )
+            data.xml.append_start_tag(Command.GENERAL_BLOCK_TRANSFER)
             if data.xml.comments:
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Last block: " + (bc & 0x80) != 0
-                )
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Streaming: " + data.streaming
-                )
-                _api_value(data.xml, "append_comment", "appendComment")(
-                    "Window size: " + gbtWindowSize
-                )
-            _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_comment("Last block: " + (bc & 0x80) != 0)
+                data.xml.append_comment("Streaming: " + data.streaming)
+                data.xml.append_comment("Window size: " + gbtWindowSize)
+            data.xml.append_line(
                 TranslatorTags.BLOCK_CONTROL,
                 None,
-                _api_value(data.xml, "integer_to_hex", "integerToHex")(bc, 2),
+                data.xml.integer_to_hex(bc, 2),
             )
-            _api_value(data.xml, "append_line", "appendLine")(
+            data.xml.append_line(
                 TranslatorTags.BLOCK_NUMBER,
                 None,
-                _api_value(data.xml, "integer_to_hex", "integerToHex")(
-                    _api_value(data, "block_number", "blockNumber"), 4
-                ),
+                data.xml.integer_to_hex(data.block_number, 4),
             )
-            _api_value(data.xml, "append_line", "appendLine")(
+            data.xml.append_line(
                 TranslatorTags.BLOCK_NUMBER_ACK,
                 None,
-                _api_value(data.xml, "integer_to_hex", "integerToHex")(
-                    _api_value(data, "block_number_ack", "blockNumberAck"), 4
-                ),
+                data.xml.integer_to_hex(data.block_number_ack, 4),
             )
             if (bc & 0x80) != 0 and data.xml.comments:
                 pos = data.data.position
-                len2 = _api_value(data.xml, "get_xml_length", "getXmlLength")()
+                len2 = data.xml.get_xml_length()
                 try:
                     reply = GXReplyData()
                     reply.data = data.data
                     reply.xml = data.xml
-                    _api_value(reply.xml, "start_comment", "startComment")("")
+                    reply.xml.start_comment("")
                     GXDLMS.get_pdu(settings, reply)
-                    _api_value(reply.xml, "end_comment", "endComment")()
+                    reply.xml.end_comment()
                 except Exception:
-                    _api_slot(data.xml, "set_xml_length", "setXmlLength").value = len2
+                    data.xml.set_xml_length = len2
                 data.data.position = pos
-            _api_value(data.xml, "append_line", "appendLine")(
+            data.xml.append_line(
                 TranslatorTags.BLOCK_DATA,
                 None,
-                _api_value(data.data, "to_hex", "toHex")(
-                    False, data.data.position, len_
-                ),
+                data.data.to_hex(False, data.data.position, len_),
             )
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                Command.GENERAL_BLOCK_TRANSFER
-            )
+            data.xml.append_end_tag(Command.GENERAL_BLOCK_TRANSFER)
             return
         GXDLMS.get_data_from_block(data.data, index)
         if (bc & 0x80) == 0:
-            _api_slot(data, "more_data", "moreData").value = RequestTypes(
-                _api_value(data, "more_data", "moreData") | RequestTypes.GBT
-            )
+            data.more_data = RequestTypes(data.more_data | RequestTypes.GBT)
         else:
-            _api_slot(data, "more_data", "moreData").value = RequestTypes(
-                _api_value(data, "more_data", "moreData") & ~RequestTypes.GBT
-            )
+            data.more_data = RequestTypes(data.more_data & ~RequestTypes.GBT)
             if data.data.size != 0:
                 data.data.position = 0
                 GXDLMS.get_pdu(settings, data)
             if (
                 data.data.position != data.data.size
                 and (data.command in (Command.READ_RESPONSE, Command.GET_RESPONSE))
-                and (
-                    _api_value(data, "more_data", "moreData") == RequestTypes.NONE
-                    or data.peek
-                )
+                and (data.more_data == RequestTypes.NONE or data.peek)
             ):
                 data.data.position = 0
                 GXDLMS.get_value_from_data(settings, data)
@@ -3785,29 +3171,52 @@ class GXDLMS:
                 if cipher.security:
                     key = cipher.dedicated_key or cipher.block_cipher_key
                     params = AesGcmParameter(
-                        0, settings.source_system_title or settings.pre_established_system_title,
-                        key, cipher.authentication_key,
+                        0,
+                        settings.source_system_title
+                        or settings.pre_established_system_title,
+                        key,
+                        cipher.authentication_key,
                     )
                     inner = cls._decrypt_pdu(settings, params, GXByteBuffer(content))
-                    if params.security != cipher.security or params.security_suite != cipher.security_suite:
+                    if (
+                        params.security != cipher.security
+                        or params.security_suite != cipher.security_suite
+                    ):
                         raise ValueError("Unexpected GeneralSigning protection")
                     content = inner
                 if not content or content[0] not in (
-                    Command.GET_RESPONSE, Command.SET_RESPONSE, Command.METHOD_RESPONSE,
-                    Command.READ_RESPONSE, Command.WRITE_RESPONSE, Command.ACCESS_RESPONSE,
-                    Command.GET_REQUEST, Command.SET_REQUEST, Command.METHOD_REQUEST,
-                    Command.READ_REQUEST, Command.WRITE_REQUEST, Command.ACCESS_REQUEST,
-                    Command.DATA_NOTIFICATION, Command.EVENT_NOTIFICATION,
-                    Command.EXCEPTION_RESPONSE, Command.CONFIRMED_SERVICE_ERROR,
+                    Command.GET_RESPONSE,
+                    Command.SET_RESPONSE,
+                    Command.METHOD_RESPONSE,
+                    Command.READ_RESPONSE,
+                    Command.WRITE_RESPONSE,
+                    Command.ACCESS_RESPONSE,
+                    Command.GET_REQUEST,
+                    Command.SET_REQUEST,
+                    Command.METHOD_REQUEST,
+                    Command.READ_REQUEST,
+                    Command.WRITE_REQUEST,
+                    Command.ACCESS_REQUEST,
+                    Command.DATA_NOTIFICATION,
+                    Command.EVENT_NOTIFICATION,
+                    Command.EXCEPTION_RESPONSE,
+                    Command.CONFIRMED_SERVICE_ERROR,
                 ):
                     raise ValueError("Invalid signed APDU")
                 data.data.size = data.data.position = index
                 data.data.set(content)
                 data.ciphered_command = cmd
                 cmd = data.data.get_uint8()
-            elif _general_signing.enabled(getattr(settings, "cipher", None)) and cmd not in (
-                Command.AARQ, Command.AARE, Command.RELEASE_REQUEST, Command.RELEASE_RESPONSE,
-                Command.GENERAL_BLOCK_TRANSFER, Command.GATEWAY_REQUEST, Command.GATEWAY_RESPONSE,
+            elif _general_signing.enabled(
+                getattr(settings, "cipher", None)
+            ) and cmd not in (
+                Command.AARQ,
+                Command.AARE,
+                Command.RELEASE_REQUEST,
+                Command.RELEASE_RESPONSE,
+                Command.GENERAL_BLOCK_TRANSFER,
+                Command.GATEWAY_REQUEST,
+                Command.GATEWAY_RESPONSE,
             ):
                 raise ValueError("Expected a signed APDU")
             data.command = cmd
@@ -3827,9 +3236,8 @@ class GXDLMS:
                 GXDLMS.handle_access_response(settings, data)
             elif cmd == Command.GENERAL_BLOCK_TRANSFER:
                 if data.xml or (
-                    not _api_value(settings, "is_server", "isServer")
-                    and (_api_value(data, "more_data", "moreData") & RequestTypes.FRAME)
-                    == 0
+                    not settings.is_server
+                    and (data.more_data & RequestTypes.FRAME) == 0
                 ):
                     GXDLMS.handle_gbt(settings, data)
             elif cmd in (Command.AARQ, Command.AARE):
@@ -3896,7 +3304,7 @@ class GXDLMS:
             elif cmd == Command.GATEWAY_REQUEST:
                 pass
             elif cmd == Command.GATEWAY_RESPONSE:
-                _api_value(data.data, "get_uint8", "getUInt8")()
+                data.data.get_uint8()
                 pda = bytearray(_GXCommon.get_object_count(data.data))
                 data.data.get(pda)
                 GXDLMS.get_data_from_block(data.data, index)
@@ -3904,21 +3312,18 @@ class GXDLMS:
                 GXDLMS.get_pdu(settings, data)
             else:
                 raise ValueError("Invalid Command.")
-        elif (_api_value(data, "more_data", "moreData") & RequestTypes.FRAME) == 0:
-            if (
-                not data.peek
-                and _api_value(data, "more_data", "moreData") == RequestTypes.NONE
-            ):
+        elif (data.more_data & RequestTypes.FRAME) == 0:
+            if not data.peek and data.more_data == RequestTypes.NONE:
                 if data.command in (Command.AARE, Command.AARQ):
                     data.data.position = 0
                 else:
                     data.data.position = 1
             if cmd == Command.GENERAL_BLOCK_TRANSFER:
-                data.data.position = _api_value(data, "cipher_index", "cipherIndex") + 1
+                data.data.position = data.cipher_index + 1
                 GXDLMS.handle_gbt(settings, data)
-                _api_slot(data, "cipher_index", "cipherIndex").value = data.data.size
+                data.cipher_index = data.data.size
                 data.command = Command.NONE
-            elif _api_value(settings, "is_server", "isServer"):
+            elif settings.is_server:
                 if cmd in (
                     Command.GLO_READ_REQUEST,
                     Command.GLO_WRITE_REQUEST,
@@ -3936,7 +3341,7 @@ class GXDLMS:
                     GXDLMS.get_pdu(settings, data)
             else:
                 # Client do not need a command any more.
-                if _api_value(data, "is_more_data", "isMoreData")():
+                if data.is_more_data():
                     data.command = Command.NONE
                 if cmd in (
                     Command.GLO_READ_RESPONSE,
@@ -3951,20 +3356,16 @@ class GXDLMS:
                     Command.GENERAL_DED_CIPHERING,
                 ):
                     data.command = Command.NONE
-                    data.data.position = _api_value(data, "cipher_index", "cipherIndex")
+                    data.data.position = data.cipher_index
                     GXDLMS.get_pdu(settings, data)
-                if (
-                    cmd == Command.READ_RESPONSE
-                    and _api_value(data, "total_count", "totalCount") > 1
-                ):
+                if cmd == Command.READ_RESPONSE and data.total_count > 1:
                     if not GXDLMS.handle_read_response(settings, data, 0):
                         return
 
         if (
             cmd == Command.READ_RESPONSE
-            and _api_value(data, "command_type", "commandType")
-            == SingleReadResponse.DATA_BLOCK_RESULT
-            and (_api_value(data, "more_data", "moreData") & RequestTypes.FRAME) != 0
+            and data.command_type == SingleReadResponse.DATA_BLOCK_RESULT
+            and (data.more_data & RequestTypes.FRAME) != 0
         ):
             return
         if (
@@ -3977,10 +3378,7 @@ class GXDLMS:
                 Command.METHOD_RESPONSE,
                 Command.DATA_NOTIFICATION,
             )
-            and (
-                _api_value(data, "more_data", "moreData") == RequestTypes.NONE
-                or data.peek
-            )
+            and (data.more_data == RequestTypes.NONE or data.peek)
         ):
             GXDLMS.get_value_from_data(settings, data)
 
@@ -3997,61 +3395,38 @@ class GXDLMS:
     def handle_confirmed_service_error(cls, data):
         """Execute the handle confirmed service error operation using the supplied protocol state."""
         if data.xml:
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                Command.CONFIRMED_SERVICE_ERROR
-            )
-            if (
-                _api_value(data.xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
-                _api_value(data.data, "get_uint8", "getUInt8")()
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.INITIATE_ERROR
-                )
-                type_ = _api_value(data.data, "get_uint8", "getUInt8")()
+            data.xml.append_start_tag(Command.CONFIRMED_SERVICE_ERROR)
+            if data.xml.output_type == TranslatorOutputType.STANDARD_XML:
+                data.data.get_uint8()
+                data.xml.append_start_tag(TranslatorTags.INITIATE_ERROR)
+                type_ = data.data.get_uint8()
                 tag = TranslatorStandardTags.service_error_to_string(type_)
                 value = TranslatorStandardTags.get_service_error_value(
-                    type_, _api_value(data.data, "get_uint8", "getUInt8")()
+                    type_, data.data.get_uint8()
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
-                    "x:" + tag, None, value
-                )
-                _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.INITIATE_ERROR
-                )
+                data.xml.append_line("x:" + tag, None, value)
+                data.xml.append_end_tag(TranslatorTags.INITIATE_ERROR)
             else:
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.SERVICE,
                     None,
-                    _api_value(data.xml, "integer_to_hex", "integerToHex")(
-                        _api_value(data.data, "get_uint8", "getUInt8")(), 2
-                    ),
+                    data.xml.integer_to_hex(data.data.get_uint8(), 2),
                 )
-                type_ = _api_value(data.data, "get_uint8", "getUInt8")()
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.SERVICE_ERROR
-                )
-                _api_value(data.xml, "append_line", "appendLine")(
+                type_ = data.data.get_uint8()
+                data.xml.append_start_tag(TranslatorTags.SERVICE_ERROR)
+                data.xml.append_line(
                     TranslatorSimpleTags.service_error_to_string(type_),
                     None,
                     TranslatorSimpleTags.get_service_error_value(
-                        type_, _api_value(data.data, "get_uint8", "getUInt8")()
+                        type_, data.data.get_uint8()
                     ),
                 )
-                _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.SERVICE_ERROR
-                )
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                Command.CONFIRMED_SERVICE_ERROR
-            )
+                data.xml.append_end_tag(TranslatorTags.SERVICE_ERROR)
+            data.xml.append_end_tag(Command.CONFIRMED_SERVICE_ERROR)
         else:
-            service = ConfirmedServiceError(
-                _api_value(data.data, "get_uint8", "getUInt8")()
-            )
-            type_ = _api_value(data.data, "get_uint8", "getUInt8")()
-            raise GXDLMSConfirmedServiceError(
-                service, type_, _api_value(data.data, "get_uint8", "getUInt8")()
-            )
+            service = ConfirmedServiceError(data.data.get_uint8())
+            type_ = data.data.get_uint8()
+            raise GXDLMSConfirmedServiceError(service, type_, data.data.get_uint8())
 
     handleConfirmedServiceError = _deprecated_method(
         handle_confirmed_service_error,
@@ -4065,46 +3440,39 @@ class GXDLMS:
     )
     def handle_exception_response(cls, data):
         """Execute the handle exception response operation using the supplied protocol state."""
-        state = _api_value(data.data, "get_uint8", "getUInt8")()
-        error = ExceptionServiceError(_api_value(data.data, "get_uint8", "getUInt8")())
+        state = data.data.get_uint8()
+        error = ExceptionServiceError(data.data.get_uint8())
         value = None
         if (
             error == ExceptionServiceError.INVOCATION_COUNTER_ERROR
             and data.data.available() > 3
         ):
-            value = _api_value(data.data, "get_uint32", "getUInt32")()
+            value = data.data.get_uint32()
         if data.xml:
-            _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                Command.EXCEPTION_RESPONSE
-            )
-            if (
-                _api_value(data.xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
-                _api_value(data.xml, "append_line", "appendLine")(
+            data.xml.append_start_tag(Command.EXCEPTION_RESPONSE)
+            if data.xml.output_type == TranslatorOutputType.STANDARD_XML:
+                data.xml.append_line(
                     TranslatorTags.STATE_ERROR,
                     None,
                     TranslatorStandardTags.state_error_to_string(state),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.SERVICE_ERROR,
                     None,
                     TranslatorStandardTags.exception_service_error_to_string(error),
                 )
             else:
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.STATE_ERROR,
                     None,
                     TranslatorSimpleTags.state_error_to_string(state),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.SERVICE_ERROR,
                     None,
                     TranslatorSimpleTags.exception_service_error_to_string(error),
                 )
-            _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                Command.EXCEPTION_RESPONSE
-            )
+            data.xml.append_end_tag(Command.EXCEPTION_RESPONSE)
         else:
             raise GXDLMSExceptionResponse(state, error, value)
 
@@ -4122,43 +3490,33 @@ class GXDLMS:
         """Execute the handle glo ded request operation using the supplied protocol state."""
         if settings.cipher is None:
             raise ValueError("Secure connection is not supported.")
-        if (_api_value(data, "more_data", "moreData") & RequestTypes.FRAME) == 0:
+        if (data.more_data & RequestTypes.FRAME) == 0:
             data.data.position = data.data.position - 1
             p = None
             if (
-                _api_value(settings.cipher, "dedicated_key", "dedicatedKey")
+                settings.cipher.dedicated_key
                 and (settings.connected & ConnectionState.DLMS) != 0
             ):
                 p = AesGcmParameter(
                     0,
-                    _api_value(settings, "source_system_title", "sourceSystemTitle"),
-                    _api_value(settings.cipher, "dedicated_key", "dedicatedKey"),
-                    _api_value(
-                        settings.cipher, "authentication_key", "authenticationKey"
-                    ),
+                    settings.source_system_title,
+                    settings.cipher.dedicated_key,
+                    settings.cipher.authentication_key,
                 )
             else:
                 p = AesGcmParameter(
                     0,
-                    _api_value(settings, "source_system_title", "sourceSystemTitle"),
-                    _api_value(settings.cipher, "block_cipher_key", "blockCipherKey"),
-                    _api_value(
-                        settings.cipher, "authentication_key", "authenticationKey"
-                    ),
+                    settings.source_system_title,
+                    settings.cipher.block_cipher_key,
+                    settings.cipher.authentication_key,
                 )
             tmp = cls._decrypt_pdu(settings, p, data.data)
-            if (
-                _api_value(data, "is_complete", "isComplete")
-                and (_api_value(data, "more_data", "moreData") & RequestTypes.FRAME)
-                == 0
-            ):
+            if data.is_complete and (data.more_data & RequestTypes.FRAME) == 0:
                 # pylint: disable=W0212
-                settings._onPduEventHandler(
-                    _api_value(data, "more_data", "moreData") == 0, tmp
-                )
+                settings._onPduEventHandler(data.more_data == 0, tmp)
             data.data.clear()
             data.data.set(tmp)
-            data.command = Command(_api_value(data.data, "get_uint8", "getUInt8")())
+            data.command = Command(data.data.get_uint8())
             if data.command in (Command.DATA_NOTIFICATION, Command.INFORMATION_REPORT):
                 data.command = Command.NONE
                 data.data.position = data.data.position - 1
@@ -4181,50 +3539,36 @@ class GXDLMS:
         else:
             if settings.cipher is None:
                 raise ValueError("Secure connection is not supported.")
-            if (_api_value(data, "more_data", "moreData") & RequestTypes.FRAME) == 0:
+            if (data.more_data & RequestTypes.FRAME) == 0:
                 data.data.position = data.data.position - 1
                 bb = GXByteBuffer(data.data)
                 data.data.size = data.data.position = index
                 p = None
                 if (
-                    _api_value(settings.cipher, "dedicated_key", "dedicatedKey")
+                    settings.cipher.dedicated_key
                     and (settings.connected & ConnectionState.DLMS) != 0
                 ):
                     p = AesGcmParameter(
                         0,
-                        _api_value(
-                            settings, "source_system_title", "sourceSystemTitle"
-                        ),
-                        _api_value(settings.cipher, "dedicated_key", "dedicatedKey"),
-                        _api_value(
-                            settings.cipher, "authentication_key", "authenticationKey"
-                        ),
+                        settings.source_system_title,
+                        settings.cipher.dedicated_key,
+                        settings.cipher.authentication_key,
                     )
                 else:
                     p = AesGcmParameter(
                         0,
-                        _api_value(
-                            settings, "source_system_title", "sourceSystemTitle"
-                        ),
-                        _api_value(
-                            settings.cipher, "block_cipher_key", "blockCipherKey"
-                        ),
-                        _api_value(
-                            settings.cipher, "authentication_key", "authenticationKey"
-                        ),
+                        settings.source_system_title,
+                        settings.cipher.block_cipher_key,
+                        settings.cipher.authentication_key,
                     )
                 tmp = cls._decrypt_pdu(settings, p, bb)
                 data.data.set(tmp)
                 # pylint: disable=W0212
-                settings._onPduEventHandler(
-                    _api_value(data, "more_data", "moreData") == 0, data.data.array()
-                )
-                _api_slot(data, "ciphered_command", "cipheredCommand").value = (
-                    data.command
-                )
+                settings._onPduEventHandler(data.more_data == 0, data.data.array())
+                data.ciphered_command = data.command
                 data.command = Command.NONE
                 GXDLMS.get_pdu(settings, data)
-                _api_slot(data, "cipher_index", "cipherIndex").value = data.data.size
+                data.cipher_index = data.data.size
 
     handleGloDedResponse = _deprecated_method(
         handle_glo_ded_response, "handleGloDedResponse", "handle_glo_ded_response"
@@ -4239,19 +3583,17 @@ class GXDLMS:
         """Execute the handle general ciphering operation using the supplied protocol state."""
         if settings.cipher is None:
             raise ValueError("Secure connection is not supported.")
-        if (_api_value(data, "more_data", "moreData") & RequestTypes.FRAME) == 0:
+        if (data.more_data & RequestTypes.FRAME) == 0:
             data.data.position = data.data.position - 1
             p = AesGcmParameter(
                 0,
-                _api_value(settings, "source_system_title", "sourceSystemTitle"),
-                _api_value(settings.cipher, "block_cipher_key", "blockCipherKey"),
-                _api_value(settings.cipher, "authentication_key", "authenticationKey"),
+                settings.source_system_title,
+                settings.cipher.block_cipher_key,
+                settings.cipher.authentication_key,
             )
             tmp = cls._decrypt_pdu(settings, p, data.data)
             # pylint: disable=W0212
-            settings._onPduEventHandler(
-                _api_value(data, "more_data", "moreData") == 0, tmp
-            )
+            settings._onPduEventHandler(data.more_data == 0, tmp)
 
             data.data.clear()
             data.data.set(tmp)
@@ -4263,81 +3605,59 @@ class GXDLMS:
                     if data.xml is None:
                         raise ex
             if data.xml:
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    Command.GENERAL_CIPHERING
-                )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_start_tag(Command.GENERAL_CIPHERING)
+                data.xml.append_line(
                     TranslatorTags.TRANSACTION_ID,
                     None,
-                    _api_value(data.xml, "integer_to_hex", "integerToHex")(
-                        _api_value(p, "invocation_counter", "invocationCounter"),
+                    data.xml.integer_to_hex(
+                        p.invocation_counter,
                         16,
                         True,
                     ),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.ORIGINATOR_SYSTEM_TITLE,
                     None,
-                    GXByteBuffer.hex(
-                        _api_value(p, "system_title", "systemTitle"), False
-                    ),
+                    GXByteBuffer.hex(p.system_title, False),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.RECIPIENT_SYSTEM_TITLE,
                     None,
                     GXByteBuffer.hex(
-                        _api_value(p, "recipient_system_title", "recipientSystemTitle"),
+                        p.recipient_system_title,
                         False,
                     ),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.DATE_TIME,
                     None,
-                    GXByteBuffer.hex(_api_value(p, "date_time", "dateTime"), False),
+                    GXByteBuffer.hex(p.date_time, False),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.OTHER_INFORMATION,
                     None,
-                    GXByteBuffer.hex(
-                        _api_value(p, "other_information", "otherInformation"), False
-                    ),
+                    GXByteBuffer.hex(p.other_information, False),
                 )
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.KEY_INFO
-                )
-                _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.AGREED_KEY
-                )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_start_tag(TranslatorTags.KEY_INFO)
+                data.xml.append_start_tag(TranslatorTags.AGREED_KEY)
+                data.xml.append_line(
                     TranslatorTags.KEY_PARAMETERS,
                     None,
-                    _api_value(data.xml, "integer_to_hex", "integerToHex")(
-                        _api_value(p, "key_parameters", "keyParameters"), 2, True
-                    ),
+                    data.xml.integer_to_hex(p.key_parameters, 2, True),
                 )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_line(
                     TranslatorTags.KEY_CIPHERED_DATA,
                     None,
-                    GXByteBuffer.hex(
-                        _api_value(p, "key_ciphered_data", "keyCipheredData"), False
-                    ),
+                    GXByteBuffer.hex(p.key_ciphered_data, False),
                 )
-                _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.AGREED_KEY
-                )
-                _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.KEY_INFO
-                )
-                _api_value(data.xml, "append_line", "appendLine")(
+                data.xml.append_end_tag(TranslatorTags.AGREED_KEY)
+                data.xml.append_end_tag(TranslatorTags.KEY_INFO)
+                data.xml.append_line(
                     TranslatorTags.CIPHERED_CONTENT,
                     None,
-                    GXByteBuffer.hex(
-                        _api_value(p, "ciphered_content", "cipheredContent"), False
-                    ),
+                    GXByteBuffer.hex(p.ciphered_content, False),
                 )
-                _api_value(data.xml, "append_end_tag", "appendEndTag")(
-                    Command.GENERAL_CIPHERING
-                )
+                data.xml.append_end_tag(Command.GENERAL_CIPHERING)
 
     handleGeneralCiphering = _deprecated_method(
         handle_general_ciphering, "handleGeneralCiphering", "handle_general_ciphering"
@@ -4351,20 +3671,18 @@ class GXDLMS:
         info = _GXDataInfo()
         if isinstance(reply.value, list):
             info.type_ = DataType.ARRAY
-            info.count = _api_value(reply, "total_count", "totalCount")
-            info.index = _api_value(reply, "get_count", "getCount")()
+            info.count = reply.total_count
+            info.index = reply.get_count()
         index = data.position
-        data.position = _api_value(reply, "read_position", "readPosition")
+        data.position = reply.read_position
         try:
             value = _GXCommon.get_data(settings, data, info)
             if value is not None:
                 if not isinstance(value, list):
-                    _api_slot(reply, "value_type", "valueType").value = info.type_
+                    reply.value_type = info.type_
                     reply.value = value
-                    _api_slot(reply, "total_count", "totalCount").value = 0
-                    _api_slot(reply, "read_position", "readPosition").value = (
-                        data.position
-                    )
+                    reply.total_count = 0
+                    reply.read_position = data.position
                 else:
                     if value:
                         if reply.value is None:
@@ -4374,21 +3692,19 @@ class GXDLMS:
                             list_ += reply.value
                             list_ += value
                             reply.value = list_
-                    _api_slot(reply, "read_position", "readPosition").value = (
-                        data.position
-                    )
-                    _api_slot(reply, "total_count", "totalCount").value = info.count
+                    reply.read_position = data.position
+                    reply.total_count = info.count
             elif info.complete and reply.command == Command.DATA_NOTIFICATION:
-                _api_slot(reply, "read_position", "readPosition").value = data.position
+                reply.read_position = data.position
         finally:
             data.position = index
         if (
             reply.command != Command.DATA_NOTIFICATION
             and info.complete
-            and _api_value(reply, "more_data", "moreData") == RequestTypes.NONE
+            and reply.more_data == RequestTypes.NONE
         ):
             if settings:
-                _api_value(settings, "reset_block_index", "resetBlockIndex")()
+                settings.reset_block_index()
             data.position = 0
 
     getValueFromData = _deprecated_method(
@@ -4404,12 +3720,12 @@ class GXDLMS:
         isNotify = False
         target = data
         index = reply.position
-        if _api_value(settings, "interface_type", "interfaceType") in (
+        if settings.interface_type in (
             InterfaceType.HDLC,
             InterfaceType.HDLC_WITH_MODE_E,
         ):
             frame_ = GXDLMS.get_hdlc_data(
-                _api_value(settings, "is_server", "isServer"),
+                settings.is_server,
                 settings,
                 reply,
                 target,
@@ -4419,74 +3735,54 @@ class GXDLMS:
             if notify and frame_ in (0x13, 0x3):
                 target = notify
                 isNotify = True
-            _api_slot(target, "frame_id", "frameId").value = frame_
-        elif (
-            _api_value(settings, "interface_type", "interfaceType")
-            == InterfaceType.WRAPPER
-        ):
+            target.frame_id = frame_
+        elif settings.interface_type == InterfaceType.WRAPPER:
             if not GXDLMS.__getTcpData(settings, reply, target, notify):
                 target = notify
                 isNotify = True
-        elif (
-            _api_value(settings, "interface_type", "interfaceType")
-            == InterfaceType.WIRELESS_MBUS
-        ):
+        elif settings.interface_type == InterfaceType.WIRELESS_MBUS:
             GXDLMS.__getWirelessMBusData(settings, reply, target)
-        elif (
-            _api_value(settings, "interface_type", "interfaceType") == InterfaceType.PDU
-        ):
-            _api_slot(target, "packet_length", "packetLength").value = len(reply)
-            target.complete = _api_value(target, "packet_length", "packetLength") != 0
-        elif (
-            _api_value(settings, "interface_type", "interfaceType") == InterfaceType.PLC
-        ):
+        elif settings.interface_type == InterfaceType.PDU:
+            target.packet_length = len(reply)
+            target.complete = target.packet_length != 0
+        elif settings.interface_type == InterfaceType.PLC:
             GXDLMS.__getPlcData(settings, reply, data)
-        elif (
-            _api_value(settings, "interface_type", "interfaceType")
-            == InterfaceType.PLC_HDLC
-        ):
+        elif settings.interface_type == InterfaceType.PLC_HDLC:
             frame_ = GXDLMS.__getPlcHdlcData(settings, reply, data)
-        elif (
-            _api_value(settings, "interface_type", "interfaceType")
-            == InterfaceType.WIRED_MBUS
-        ):
+        elif settings.interface_type == InterfaceType.WIRED_MBUS:
             GXDLMS.__getWiredMBusData(settings, reply, data)
         else:
             raise ValueError("Invalid Interface type.")
         if not target.complete:
             reply.position = index
             return False
-        if settings.is_server and settings.interface_type in (InterfaceType.HDLC,InterfaceType.HDLC_WITH_MODE_E):
-            if getattr(settings,'hdlc_sequence_error',0) or (not settings.connected&ConnectionState.HDLC and frame_&3!=3):
-                target.command=Command.NONE
-                reply.position=min(reply.size,target.packet_length+1)
-                return True
-        if (
-            _api_value(settings, "interface_type", "interfaceType")
-            != InterfaceType.PLC_HDLC
+        if settings.is_server and settings.interface_type in (
+            InterfaceType.HDLC,
+            InterfaceType.HDLC_WITH_MODE_E,
         ):
+            if getattr(settings, 'hdlc_sequence_error', 0) or (
+                not settings.connected & ConnectionState.HDLC and frame_ & 3 != 3
+            ):
+                target.command = Command.NONE
+                reply.position = min(reply.size, target.packet_length + 1)
+                return True
+        if settings.interface_type != InterfaceType.PLC_HDLC:
             GXDLMS.get_data_from_frame(
                 reply,
                 target,
-                GXDLMS.use_hdlc(
-                    _api_value(settings, "interface_type", "interfaceType")
-                ),
+                GXDLMS.use_hdlc(settings.interface_type),
             )
         # If keepalive or get next frame request.
         if data.xml or (
-            (
-                frame_ not in (0x13, 0x3)
-                or _api_value(data, "is_more_data", "isMoreData")()
-            )
-            and (frame_ & 0x1) != 0
+            (frame_ not in (0x13, 0x3) or data.is_more_data()) and (frame_ & 0x1) != 0
         ):
-            if frame_ == 0x3 and _api_value(target, "is_more_data", "isMoreData")():
+            if frame_ == 0x3 and target.is_more_data():
                 tmp = GXDLMS.get_data(settings, reply, data, notify)
                 target.data.position = 0
                 return tmp
             return True
 
-        if frame_ == 0x13 and not _api_value(target, "is_more_data", "isMoreData")():
+        if frame_ == 0x13 and not target.is_more_data():
             target.data.position = 0
 
         GXDLMS.get_pdu(settings, target)
@@ -4502,9 +3798,7 @@ class GXDLMS:
             ):
                 isNotify = True
                 notify.complete = data.complete
-                _api_slot(notify, "more_data", "moreData").value = _api_value(
-                    data, "more_data", "moreData"
-                )
+                notify.more_data = data.more_data
                 notify.command = data.command
                 notify.invoke_id = data.invoke_id
                 notify.ciphered_command = data.ciphered_command
@@ -4516,8 +3810,7 @@ class GXDLMS:
                 notify.value = data.value
                 data.value = None
         if not isLast or (
-            _api_value(data, "more_data", "moreData") == RequestTypes.GBT
-            and reply.available() != 0
+            data.more_data == RequestTypes.GBT and reply.available() != 0
         ):
             return GXDLMS.get_data(settings, reply, data, notify)
         if isNotify:
@@ -4532,7 +3825,7 @@ class GXDLMS:
         """Return the current data from frame value."""
         data = info.data
         offset = len(data)
-        cnt = _api_value(info, "packet_length", "packetLength") - reply.position
+        cnt = info.packet_length - reply.position
         if cnt != 0:
             data.capacity = offset + cnt
             data.set(reply, reply.position, cnt)
@@ -4640,28 +3933,28 @@ class GXDLMS:
     def parse_snrm_ua_response(cls, data, settings):
         """Execute the parse snrm ua response operation using the supplied protocol state."""
         if data.available() != 0:
-            _api_value(data, "get_uint8", "getUInt8")()
-            _api_value(data, "get_uint8", "getUInt8")()
-            _api_value(data, "get_uint8", "getUInt8")()
+            data.get_uint8()
+            data.get_uint8()
+            data.get_uint8()
             while data.position < len(data):
-                id_ = _api_value(data, "get_uint8", "getUInt8")()
-                len2 = _api_value(data, "get_uint8", "getUInt8")()
+                id_ = data.get_uint8()
+                len2 = data.get_uint8()
                 if len2 == 1:
-                    val = _api_value(data, "get_uint8", "getUInt8")()
+                    val = data.get_uint8()
                 elif len2 == 2:
-                    val = _api_value(data, "get_uint16", "getUInt16")()
+                    val = data.get_uint16()
                 elif len2 == 4:
-                    val = _api_value(data, "get_uint32", "getUInt32")()
+                    val = data.get_uint32()
                 else:
                     raise Exception("Invalid Exception.")
                 if id_ == _HDLCInfo.MAX_INFO_RX:
-                    _api_slot(settings, "max_info_tx", "maxInfoTX").value = val
+                    settings.max_info_tx = val
                 elif id_ == _HDLCInfo.MAX_INFO_TX:
-                    _api_slot(settings, "max_info_rx", "maxInfoRX").value = val
+                    settings.max_info_rx = val
                 elif id_ == _HDLCInfo.WINDOW_SIZE_RX:
-                    _api_slot(settings, "window_size_tx", "windowSizeTX").value = val
+                    settings.window_size_tx = val
                 elif id_ == _HDLCInfo.WINDOW_SIZE_TX:
-                    _api_slot(settings, "window_size_rx", "windowSizeRX").value = val
+                    settings.window_size_rx = val
                 else:
                     raise Exception("Invalid UA response.")
 
@@ -4676,11 +3969,11 @@ class GXDLMS:
     def append_hdlc_parameter(cls, data, value):
         """Execute the append hdlc parameter operation using the supplied protocol state."""
         if value < 0x100:
-            _api_value(data, "set_uint8", "setUInt8")(1)
-            _api_value(data, "set_uint8", "setUInt8")(value)
+            data.set_uint8(1)
+            data.set_uint8(value)
         else:
-            _api_value(data, "set_uint8", "setUInt8")(2)
-            _api_value(data, "set_uint16", "setUInt16")(value)
+            data.set_uint8(2)
+            data.set_uint16(value)
 
     appendHdlcParameter = _deprecated_method(
         append_hdlc_parameter, "appendHdlcParameter", "append_hdlc_parameter"

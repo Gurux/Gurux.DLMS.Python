@@ -29,7 +29,6 @@
 import xml.etree.ElementTree as ET
 
 from ._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _keyword_aliases,
@@ -87,9 +86,7 @@ class GXDLMSXmlPdu:
         """Execute the compare operation using the supplied protocol state."""
         cnt = expected_node.getChildNodes().getLength()
         if expected_node.getNodeName().compareTo(actual_node.getNodeName()) != 0:
-            a = _api_value(
-                expected_node, "get_attributes", "getAttributes"
-            )().getNamedItem("Value")
+            a = expected_node.get_attributes().getNamedItem("Value")
             if (
                 expected_node.getNodeName().compareTo("None") == 0
                 and a
@@ -137,11 +134,12 @@ class GXDLMSXmlPdu:
                 .compareTo(actual_node.getChildNodes().item(pos).getNodeValue())
                 != 0
             ):
-                a = _api_value(
-                    expected_node.getChildNodes().item(pos),
-                    "get_attributes",
-                    "getAttributes",
-                )().getNamedItem("Value")
+                a = (
+                    expected_node.getChildNodes()
+                    .item(pos)
+                    .get_attributes()
+                    .getNamedItem("Value")
+                )
                 if (
                     a is None
                     or (

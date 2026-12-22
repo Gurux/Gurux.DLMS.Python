@@ -27,8 +27,6 @@
 """Public protocol APIs for GXStandardObisCodeCollection; obsolete spellings remain compatible."""
 
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _keyword_aliases,
@@ -424,11 +422,9 @@ class GXStandardObisCodeCollection(list):
                     it.obis[0:],
                     it.description,
                     it,
-                    _api_value(it, "data_type", "dataType"),
+                    it.data_type,
                 )
-                _api_slot(tmp, "ui_data_type", "uiDataType").value = _api_value(
-                    it, "ui_data_type", "uiDataType"
-                )
+                tmp.ui_data_type = it.ui_data_type
                 list_.append(tmp)
                 tmp2 = it.description.split(";")
                 if len(tmp2) > 1:

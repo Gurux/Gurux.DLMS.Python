@@ -33,7 +33,7 @@ from gurux_dlms.objects.enums.CertificateType import CertificateType
 from gurux_dlms.internal._GXCommon import _GXCommon
 from gurux_dlms.enums.BerType import BerType
 
-from .._api_migration import _api_value, _canonical_api, _deprecated_method
+from .._api_migration import _canonical_api, _deprecated_method
 
 from ..GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
 from .GXAsn1Context import GXAsn1Context
@@ -112,24 +112,24 @@ class GXAsn1Converter:
     @classmethod
     def __getValue(cls, bb, objects, s, getNext):
         """Return the buffer value using the requested decoding parameters."""
-        type_ = _api_value(bb, "get_uint8", "getUInt8")()
+        type_ = bb.get_uint8()
         len_ = _GXCommon.get_object_count(bb)
         if len_ > bb.available():
             raise GXDLMSInsufficientDataException(len_, bb.available())
         connectPos = 0
         if s:
-            connectPos = _api_value(s, "xml_length", "xmlLength")
+            connectPos = s.xml_length
         start = bb.position
         tagString = ""
         if s:
-            _api_value(s, "append_spaces", "appendSpaces")()
-            if type == BerType.INTEGER:
+            s.append_spaces()
+            if type_ == BerType.INTEGER:
                 if len_ in (1, 2, 4, 8):
-                    tagString = _api_value(s, "get_tag", "getTag")(-len_)
+                    tagString = s.get_tag(-len_)
                 else:
-                    tagString = _api_value(s, "get_tag", "getTag")(BerType.INTEGER)
+                    tagString = s.get_tag(BerType.INTEGER)
             else:
-                tagString = s.GetTag(type_)
+                tagString = s.get_tag(type_)
             s.append("<" + tagString + ">")
 
         if type_ in (
@@ -162,9 +162,7 @@ class GXAsn1Converter:
                     break
             if s:
                 # Append comment.
-                _api_value(s, "append_comment", "appendComment")(
-                    connectPos, str(cnt) + " elements."
-                )
+                s.append_comment(connectPos, str(cnt) + " elements.")
                 s.decrease()
         elif type_ == (BerType.CONSTRUCTED | BerType.SET):
             if s:
@@ -187,75 +185,63 @@ class GXAsn1Converter:
             objects.append(oi)
             if s:
                 if oi.description:
-                    _api_value(s, "append_comment", "appendComment")(
-                        connectPos, oi.description
-                    )
+                    s.append_comment(connectPos, oi.description)
                 s.append(str(oi))
         elif type_ == BerType.PRINTABLE_STRING:
-            str_ = _api_value(bb, "get_string", "getString")(bb.position, len_)
+            str_ = bb.get_string(bb.position, len_)
             bb.position += len_
             objects.append(str_)
             if s:
-                s.Append(str_)
+                s.append(str_)
         elif type_ == BerType.BMP_STRING:
             str_ = bb.GetStringUnicode(len_)
             objects.append(str_)
             if s:
-                s.Append(str_)
+                s.append(str_)
         elif type_ == BerType.UTF8STRING:
-            objects.append(
-                GXAsn1Utf8String(
-                    _api_value(bb, "get_string", "getString")(bb.position, len_)
-                )
-            )
+            objects.append(GXAsn1Utf8String(bb.get_string(bb.position, len_)))
             bb.position += len_
             if s:
-                s.append(str(objects[len(objects) - 1]))
+                s.append(str(objects[-1]))
         elif type_ == BerType.IA5_STRING:
-            objects.append(
-                GXAsn1Ia5String(_api_value(bb, "get_string", "getString")(len_))
-            )
+            objects.append(GXAsn1Ia5String(bb.get_string(len_)))
             if s:
-                s.Append(str(objects[len(objects) - 1]))
+                s.append(str(objects[-1]))
         elif type_ == BerType.INTEGER:
             if len_ == 1:
-                objects.append(_api_value(bb, "get_int8", "getInt8")())
+                objects.append(bb.get_int8())
             elif len_ == 2:
-                objects.append(_api_value(bb, "get_int16", "getInt16")())
+                objects.append(bb.get_int16())
             elif len_ == 4:
-                objects.append(_api_value(bb, "get_int32", "getInt32")())
+                objects.append(bb.get_int32())
             else:
                 tmp2 = bytearray(len_)
                 bb.get(tmp2)
                 objects.append(GXAsn1Integer(tmp2))
             if s:
-                s.Append(str(objects[len(objects) - 1]))
+                s.append(str(objects[-1]))
         elif type_ == BerType.NULL:
             objects.append(None)
         elif type_ == BerType.BIT_STRING:
-            tmp3 = GXBitString(
-                _api_value(bb, "sub_array", "subArray")(bb.position, len_)
-            )
+            tmp3 = GXBitString(bb.sub_array(bb.position, len_))
             objects.append(tmp3)
             bb.position += len_
             if s:
                 # Append comment.
-                _api_value(s, "append_comment", "appendComment")(
-                    connectPos, str(len(tmp3)) + " bit."
-                )
+                s.append_comment(connectPos, str(len(tmp3)) + " bit.")
                 s.append(str(tmp3))
         elif type_ == BerType.UTC_TIME:
             tmp2 = bytearray(len_)
             bb.get(tmp2)
             objects.append(cls.__getUtcTime(tmp2.decode("utf-8")))
             if s:
-                s.append(str(objects[objects.Count - 1]))
+                s.append(str(objects[-1]))
         elif type_ == BerType.GENERALIZED_TIME:
             tmp2 = bytes(len_)
             bb.get(tmp2)
             objects.append(_GXCommon.get_generalized_time(str(tmp2)))
             if s:
-                s.append(str(objects[objects.Count - 1]))
+                s.append(str(objects[-1]))
         elif type_ in (
             BerType.CONTEXT,
             (BerType.CONTEXT | 1),
@@ -297,7 +283,7 @@ class GXAsn1Converter:
                 if s:
                     s.append(GXByteBuffer.to_hex(tmp2, False))
         elif type_ == BerType.BOOLEAN:
-            b = _api_value(bb, "get_uint8", "getUInt8")() != 0
+            b = bb.get_uint8() != 0
             objects.append(b)
             if s:
                 s.append(str(b))
@@ -363,15 +349,20 @@ class GXAsn1Converter:
         if (
             not isinstance(algorithm, GXAsn1Sequence)
             or len(algorithm) != 2
-            or str(algorithm[0]) != X9ObjectIdentifierConverter.get_string(
+            or str(algorithm[0])
+            != X9ObjectIdentifierConverter.get_string(
                 X9ObjectIdentifier.ID_EC_PUBLIC_KEY
             )
         ):
             raise ValueError("Expected an EC key with a named curve.")
         curve = str(algorithm[1])
-        if curve == X9ObjectIdentifierConverter.get_string(X9ObjectIdentifier.PRIME256V1):
+        if curve == X9ObjectIdentifierConverter.get_string(
+            X9ObjectIdentifier.PRIME256V1
+        ):
             return Ecc.P256
-        if curve == X9ObjectIdentifierConverter.get_string(X9ObjectIdentifier.SECP384R1):
+        if curve == X9ObjectIdentifierConverter.get_string(
+            X9ObjectIdentifier.SECP384R1
+        ):
             return Ecc.P384
         raise ValueError("Expected a P-256 or P-384 key.")
 
@@ -399,7 +390,9 @@ class GXAsn1Converter:
             raise ValueError("Invalid ECDSA signature.")
         raw = bytearray()
         for value in pair:
-            if type(value) not in (int, GXAsn1Integer) or not 0 < value < 1 << (8 * width):
+            if type(value) not in (int, GXAsn1Integer) or not 0 < value < 1 << (
+                8 * width
+            ):
                 raise ValueError("Invalid ECDSA scalar.")
             raw.extend(value.to_bytes(width, "big"))
         if cls._encode_ecdsa_signature(raw) != signature:
@@ -425,14 +418,10 @@ class GXAsn1Converter:
                 cnt += cls.__getBytes(tmp, it)
             start = bb.size
             if target.constructed:
-                _api_value(bb, "set_uint8", "setUInt8")(
-                    BerType.CONSTRUCTED | BerType.CONTEXT | target.index
-                )
+                bb.set_uint8(BerType.CONSTRUCTED | BerType.CONTEXT | target.index)
                 _GXCommon.set_object_count(cnt, bb)
             else:
-                _api_value(tmp, "set_uint8", "setUInt8")(
-                    0, BerType.CONTEXT | target.index
-                )
+                tmp.set_uint8(0, BerType.CONTEXT | target.index)
             cnt += bb.size - start
             bb.set(tmp)
             return cnt
@@ -441,54 +430,52 @@ class GXAsn1Converter:
             for it in target:
                 cnt += cls.__getBytes(tmp, it)
             start = bb.size
-            _api_value(bb, "set_uint8", "setUInt8")(
-                BerType.CONSTRUCTED | BerType.SEQUENCE
-            )
+            bb.set_uint8(BerType.CONSTRUCTED | BerType.SEQUENCE)
             _GXCommon.set_object_count(cnt, bb)
             cnt += bb.size - start
             bb.set(tmp)
             return cnt
         if isinstance(target, str):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.PRINTABLE_STRING)
+            bb.set_uint8(BerType.PRINTABLE_STRING)
             _GXCommon.set_object_count(len(target), bb)
             bb.set(target)
         elif isinstance(target, GXInt8):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.INTEGER)
+            bb.set_uint8(BerType.INTEGER)
             _GXCommon.set_object_count(1, bb)
-            _api_value(bb, "set_int8", "setInt8")(target)
+            bb.set_int8(target)
         elif isinstance(target, GXInt16):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.INTEGER)
+            bb.set_uint8(BerType.INTEGER)
             _GXCommon.set_object_count(2, bb)
             bb.setInt16(target)
         elif isinstance(target, GXInt32):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.INTEGER)
+            bb.set_uint8(BerType.INTEGER)
             _GXCommon.set_object_count(4, bb)
             bb.setInt32(target)
         elif isinstance(target, GXAsn1Integer):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.INTEGER)
-            b = _api_value(target, "to_array", "toArray")()
+            bb.set_uint8(BerType.INTEGER)
+            b = target.to_array()
             _GXCommon.set_object_count(len(b), bb)
             bb.set(b)
         elif isinstance(target, GXInt64):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.INTEGER)
+            bb.set_uint8(BerType.INTEGER)
             _GXCommon.set_object_count(8, bb)
             bb.setInt64(target)
         elif isinstance(target, (bytes, bytearray)):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
+            bb.set_uint8(BerType.OCTET_STRING)
             _GXCommon.set_object_count(len(target), bb)
             bb.set(target)
         elif target is None:
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.NULL)
+            bb.set_uint8(BerType.NULL)
             _GXCommon.set_object_count(0, bb)
         elif isinstance(target, bool):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.BOOLEAN)
-            _api_value(bb, "set_uint8", "setUInt8")(1)
+            bb.set_uint8(BerType.BOOLEAN)
+            bb.set_uint8(1)
             if target:
-                _api_value(bb, "set_uint8", "setUInt8")(255)
+                bb.set_uint8(255)
             else:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
         elif isinstance(target, GXAsn1ObjectIdentifier):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.OBJECT_IDENTIFIER)
+            bb.set_uint8(BerType.OBJECT_IDENTIFIER)
             t = target.encoded
             _GXCommon.set_object_count(len(t), bb)
             bb.set(t)
@@ -498,9 +485,7 @@ class GXAsn1Converter:
                 tmp = GXByteBuffer()
                 cnt += cls.__getBytes(tmp2, target[0])
                 cnt += cls.__getBytes(tmp2, target[1])
-                _api_value(tmp, "set_uint8", "setUInt8")(
-                    BerType.CONSTRUCTED | BerType.SEQUENCE
-                )
+                tmp.set_uint8(BerType.CONSTRUCTED | BerType.SEQUENCE)
                 _GXCommon.set_object_count(cnt, tmp)
                 tmp.set(tmp2)
             else:
@@ -508,45 +493,43 @@ class GXAsn1Converter:
                 tmp = tmp2
             # Update len.
             cnt = bb.size
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.CONSTRUCTED | BerType.SET)
+            bb.set_uint8(BerType.CONSTRUCTED | BerType.SET)
             _GXCommon.set_object_count(tmp.size, bb)
             bb.set(tmp)
             return bb.size - cnt
         elif isinstance(target, GXAsn1Utf8String):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.UTF8STRING)
+            bb.set_uint8(BerType.UTF8STRING)
             str_ = str(target)
             _GXCommon.set_object_count(len(str_), bb)
             bb.set(str_)
         elif isinstance(target, GXAsn1Ia5String):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.IA5_STRING)
+            bb.set_uint8(BerType.IA5_STRING)
             _GXCommon.set_object_count(len(target), bb)
             bb.set(target)
         elif isinstance(target, GXBitString):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.BIT_STRING)
+            bb.set_uint8(BerType.BIT_STRING)
             _GXCommon.set_object_count(1 + len(target.value), bb)
-            _api_value(bb, "set_uint8", "setUInt8")(
-                _api_value(target, "pad_bits_legacy", "padBits")
-            )
+            bb.set_uint8(target.pad_bits_legacy)
             bb.set(target.value)
         elif isinstance(target, GXAsn1PublicKey):
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.BIT_STRING)
+            bb.set_uint8(BerType.BIT_STRING)
             # size is 64 bytes + padding and uncompressed point indicator.
             _GXCommon.set_object_count(66, bb)
             # add padding.
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
             # prefixed with the uncompressed point indicator 04
-            _api_value(bb, "set_uint8", "setUInt8")(4)
+            bb.set_uint8(4)
             bb.add(target.value)
             # Count is type + size + 64 bytes + padding + uncompressed point
             # indicator.
             return 68
         elif isinstance(target, datetime.datetime):
             # Save date time in UTC.
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.UTC_TIME)
+            bb.set_uint8(BerType.UTC_TIME)
             if target.tzinfo is not None:
                 target = target.astimezone(datetime.timezone.utc)
             str_ = cls.__dateToString(target)
-            _api_value(bb, "set_uint8", "setUInt8")(len(str_))
+            bb.set_uint8(len(str_))
             bb.set(str_.encode("ascii"))
         elif isinstance(target, (GXAsn1Sequence, list)):
             tmp = GXByteBuffer()
@@ -555,17 +538,13 @@ class GXAsn1Converter:
             start = bb.size
             if isinstance(target, GXAsn1Context):
                 if target.constructed:
-                    _api_value(bb, "set_uint8", "setUInt8")(
+                    bb.set_uint8(
                         (BerType.CONSTRUCTED | BerType.SEQUENCE | target.Index)
                     )
                 else:
-                    _api_value(bb, "set_uint8", "setUInt8")(
-                        BerType.SEQUENCE | target.index
-                    )
+                    bb.set_uint8(BerType.SEQUENCE | target.index)
             else:
-                _api_value(bb, "set_uint8", "setUInt8")(
-                    BerType.CONSTRUCTED | BerType.SEQUENCE
-                )
+                bb.set_uint8(BerType.CONSTRUCTED | BerType.SEQUENCE)
             _GXCommon.set_object_count(cnt, bb)
             cnt += bb.size - start
             bb.set(tmp)
@@ -602,7 +581,7 @@ class GXAsn1Converter:
         Returns:
             Subject."""
         bb = GXByteBuffer(system_title)
-        return "CN=" + _api_value(bb, "to_hex", "toHex")(False, 0)
+        return "CN=" + bb.to_hex(False, 0)
 
     systemTitleToSubject = _deprecated_method(
         system_title_to_subject, "systemTitleToSubject", "system_title_to_subject"

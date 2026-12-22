@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSMBusClient; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -44,7 +43,7 @@ from .enums import MBusEncryptionKeyStatus
 from ..internal._GXLocalizer import _GXLocalizer
 
 
-# pylint: disable=too-many-instance-attributes
+# pylint: disable=too-many-instance-attributes,too-many-public-methods
 class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     """
     Online help:
@@ -117,16 +116,16 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     def send_data(self, client, data):
         """Sends data to the M-Bus slave device."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        bb.set_uint8(DataType.ARRAY)
+        bb.set_uint8(DataType.STRUCTURE)
         _GXCommon.set_object_count(len(data), bb)
         for it in data:
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(3)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(3)
+            bb.set_uint8(DataType.OCTET_STRING)
             _GXCommon.set_object_count(it.DataInformation.Length, bb)
             bb.set(it.DataInformation)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+            bb.set_uint8(DataType.OCTET_STRING)
             _GXCommon.set_object_count(it.ValueInformation.Length, bb)
             bb.set(it.ValueInformation)
             _GXCommon.set_data(None, bb, _GXCommon.get_dlms_data_type(it.Data), it.Data)
@@ -144,9 +143,9 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     def set_encryption_key(self, client, encryption_key):
         """Sets the encryption key in the M-Bus client and enables encrypted communication with the M-Bus slave device."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        bb.set_uint8(DataType.OCTET_STRING)
         if not encryption_key:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
         else:
             _GXCommon.set_object_count(encryption_key.Length, bb)
             bb.set(encryption_key)
@@ -166,9 +165,9 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     def transfer_key(self, client, encryption_key):
         """Transfers an encryption key to the M-Bus slave device."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        bb.set_uint8(DataType.OCTET_STRING)
         if not encryption_key:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
         else:
             _GXCommon.set_object_count(encryption_key.Length, bb)
             bb.set(encryption_key)
@@ -187,7 +186,6 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
         if self.version < 2 or selection not in (0, 1, 2, 3):
             raise ValueError("Invalid M-Bus version or selection.")
         return client.method(self, 10, selection, DataType.INT8)
-
 
     @_canonical_api("getValues", "get_values", "instance", {}, "method")
     def get_values(self):
@@ -222,10 +220,14 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             self.alarm,
             self.configuration,
             self.encryption_key_status,
-        ] + ([
-            self.configuration_extension,
-            self.invocation_status,
-        ] if self.version >= 2 else [])
+        ] + (
+            [
+                self.configuration_extension,
+                self.invocation_status,
+            ]
+            if self.version >= 2
+            else []
+        )
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -331,19 +333,37 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
     def get_names(self):
         """Return display labels in COSEM attribute-index order."""
         return (
-            _GXLocalizer.gettext("Logical name"),
-            _GXLocalizer.gettext("MBus port reference"),
-            _GXLocalizer.gettext("Capture definition"),
-            _GXLocalizer.gettext("Capture period"),
-            _GXLocalizer.gettext("Primary address"),
-            _GXLocalizer.gettext("Identification number"),
-            _GXLocalizer.gettext("Manufacturer id"),
-            _GXLocalizer.gettext("Version"),
-            _GXLocalizer.gettext("Device type"),
-            _GXLocalizer.gettext("Access number"),
-            _GXLocalizer.gettext("Status"),
-            _GXLocalizer.gettext("Alarm"),
-        ) + ((_GXLocalizer.gettext("Configuration"), _GXLocalizer.gettext("Encryption key status")) if self.version else ()) + ((_GXLocalizer.gettext("Configuration extension"), _GXLocalizer.gettext("Invocation status")) if self.version >= 2 else ())
+            (
+                _GXLocalizer.gettext("Logical name"),
+                _GXLocalizer.gettext("MBus port reference"),
+                _GXLocalizer.gettext("Capture definition"),
+                _GXLocalizer.gettext("Capture period"),
+                _GXLocalizer.gettext("Primary address"),
+                _GXLocalizer.gettext("Identification number"),
+                _GXLocalizer.gettext("Manufacturer id"),
+                _GXLocalizer.gettext("Version"),
+                _GXLocalizer.gettext("Device type"),
+                _GXLocalizer.gettext("Access number"),
+                _GXLocalizer.gettext("Status"),
+                _GXLocalizer.gettext("Alarm"),
+            )
+            + (
+                (
+                    _GXLocalizer.gettext("Configuration"),
+                    _GXLocalizer.gettext("Encryption key status"),
+                )
+                if self.version
+                else ()
+            )
+            + (
+                (
+                    _GXLocalizer.gettext("Configuration extension"),
+                    _GXLocalizer.gettext("Invocation status"),
+                )
+                if self.version >= 2
+                else ()
+            )
+        )
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -359,10 +379,14 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Data send"),
             _GXLocalizer.gettext("Set encryption key"),
             _GXLocalizer.gettext("Transfer key"),
-        ) + ((
-            _GXLocalizer.gettext("Transfer security information"),
-            _GXLocalizer.gettext("Invocations reset"),
-        ) if self.version >= 2 else ())
+        ) + (
+            (
+                _GXLocalizer.gettext("Transfer security information"),
+                _GXLocalizer.gettext("Invocations reset"),
+            )
+            if self.version >= 2
+            else ()
+        )
 
     getMethodNames = _deprecated_method(
         get_method_names, "getMethodNames", "get_method_names"
@@ -428,11 +452,11 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             ret = _GXCommon.logical_name_to_bytes(self.m_bus_port_reference)
         elif e.index == 3:
             buff = GXByteBuffer()
-            _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+            buff.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(len(self.capture_definition), buff)
             for k, v in self.capture_definition:
-                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(buff, "set_uint8", "setUInt8")(2)
+                buff.set_uint8(DataType.STRUCTURE)
+                buff.set_uint8(2)
                 for block in (k, v):
                     if isinstance(block, str):
                         block = bytes.fromhex(block)
@@ -489,8 +513,12 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
             self.capture_definition = []
             if e.value:
                 for it in e.value:
-                    if not isinstance(it, (list, tuple)) or len(it) != 2 or not all(
-                        isinstance(block, (bytes, bytearray)) for block in it
+                    if (
+                        not isinstance(it, (list, tuple))
+                        or len(it) != 2
+                        or not all(
+                            isinstance(block, (bytes, bytearray)) for block in it
+                        )
                     ):
                         self.capture_definition.clear()
                         e.error = ErrorCode.UNMATCHED_TYPE
@@ -527,118 +555,58 @@ class GXDLMSMBusClient(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.m_bus_port_reference = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("MBusPortReference")
+        self.m_bus_port_reference = reader.read_element_content_as_string(
+            "MBusPortReference"
+        )
         self.capture_definition = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "CaptureDefinition", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                d = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Data")
-                v = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Value")
+        if reader.is_start_element("CaptureDefinition", True):
+            while reader.is_start_element("Item", True):
+                d = reader.read_element_content_as_string("Data")
+                v = reader.read_element_content_as_string("Value")
                 self.capture_definition.append((d, v))
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "CaptureDefinition"
-            )
-        self.capture_period = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CapturePeriod")
-        self.primary_address = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("PrimaryAddress")
-        self.identification_number = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("IdentificationNumber")
-        self.manufacturer_id = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ManufacturerID")
-        self.data_header_version = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("DataHeaderVersion")
-        self.device_type = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("DeviceType")
-        self.access_number = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AccessNumber")
-        self.status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Status")
-        self.alarm = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Alarm")
+            reader.read_end_element("CaptureDefinition")
+        self.capture_period = reader.read_element_content_as_int("CapturePeriod")
+        self.primary_address = reader.read_element_content_as_int("PrimaryAddress")
+        self.identification_number = reader.read_element_content_as_int(
+            "IdentificationNumber"
+        )
+        self.manufacturer_id = reader.read_element_content_as_int("ManufacturerID")
+        self.data_header_version = reader.read_element_content_as_int(
+            "DataHeaderVersion"
+        )
+        self.device_type = reader.read_element_content_as_int("DeviceType")
+        self.access_number = reader.read_element_content_as_int("AccessNumber")
+        self.status = reader.read_element_content_as_int("Status")
+        self.alarm = reader.read_element_content_as_int("Alarm")
         if self.version != 0:
-            self.configuration = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Configuration")
+            self.configuration = reader.read_element_content_as_int("Configuration")
             self.encryption_key_status = MBusEncryptionKeyStatus(
-                _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("EncryptionKeyStatus")
+                reader.read_element_content_as_int("EncryptionKeyStatus")
             )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MBusPortReference", self.m_bus_port_reference
-        )
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "CaptureDefinition"
-        )
+        writer.write_element_string("MBusPortReference", self.m_bus_port_reference)
+        writer.write_start_element("CaptureDefinition")
         if self.capture_definition:
             for k, v in self.capture_definition:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Data", k
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Value", v
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CapturePeriod", self.capture_period
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PrimaryAddress", self.primary_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "IdentificationNumber", self.identification_number
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ManufacturerID", self.manufacturer_id
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DataHeaderVersion", self.data_header_version
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DeviceType", self.device_type
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AccessNumber", self.access_number
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Status", self.status
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Alarm", self.alarm
-        )
+                writer.write_start_element("Item")
+                writer.write_element_string("Data", k)
+                writer.write_element_string("Value", v)
+                writer.write_end_element()
+        writer.write_end_element()
+        writer.write_element_string("CapturePeriod", self.capture_period)
+        writer.write_element_string("PrimaryAddress", self.primary_address)
+        writer.write_element_string("IdentificationNumber", self.identification_number)
+        writer.write_element_string("ManufacturerID", self.manufacturer_id)
+        writer.write_element_string("DataHeaderVersion", self.data_header_version)
+        writer.write_element_string("DeviceType", self.device_type)
+        writer.write_element_string("AccessNumber", self.access_number)
+        writer.write_element_string("Status", self.status)
+        writer.write_element_string("Alarm", self.alarm)
         if self.version != 0:
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Configuration", self.configuration
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string("Configuration", self.configuration)
+            writer.write_element_string(
                 "EncryptionKeyStatus", self.encryption_key_status
             )
 

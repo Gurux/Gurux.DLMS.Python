@@ -30,7 +30,6 @@
 from __future__ import print_function
 
 from ._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _keyword_aliases,
@@ -1149,6 +1148,7 @@ class GXDLMSChipperingStream:
             "forTag": "for_tag",
         }
     )
+    # pylint: disable=too-many-positional-arguments
     def __init__(
         self, for_security, for_encrypt, block_cipher_key, for_aad, iv, for_tag
     ):
@@ -1764,7 +1764,7 @@ class GXDLMSChipperingStream:
         pos = 0
         while pos != buf_count:
             tmp[pos] ^= buf[pos]
-            _api_value(self.output, "set_uint8", "setUInt8")(tmp[pos])
+            self.output.set_uint8(tmp[pos])
             pos += 1
         self.xor(self.s, hashBytes)
         self.multiply_h(self.s)

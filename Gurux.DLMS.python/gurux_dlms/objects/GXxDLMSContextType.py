@@ -27,8 +27,6 @@
 """Public protocol APIs for GXxDLMSContextType; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -68,9 +66,7 @@ class GXxDLMSContextType(object):
     def get_conformance(self):
         """Return the current conformance value."""
         if self.__settings:
-            return _api_value(
-                self.__settings, "proposed_conformance", "proposedConformance"
-            )
+            return self.__settings.proposed_conformance
         return self.__conformance
 
     getConformance = _deprecated_method(
@@ -81,9 +77,7 @@ class GXxDLMSContextType(object):
     def set_conformance(self, value):
         """Update the configured conformance value."""
         if self.__settings:
-            _api_slot(
-                self.__settings, "proposed_conformance", "proposedConformance"
-            ).value = value
+            self.__settings.proposed_conformance = value
         self.__conformance = value
 
     setConformance = _deprecated_method(
@@ -96,9 +90,7 @@ class GXxDLMSContextType(object):
     def get_max_receive_pdu_size(self):
         """Return the current max receive pdu size value."""
         if self.__settings:
-            return _api_value(
-                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
-            )
+            return self.__settings.max_server_pdu_size
         return self.__maxReceivePduSize
 
     getMaxReceivePduSize = _deprecated_method(
@@ -111,9 +103,7 @@ class GXxDLMSContextType(object):
     def set_max_receive_pdu_size(self, value):
         """Update the configured max receive pdu size value."""
         if self.__settings:
-            _api_slot(
-                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
-            ).value = value
+            self.__settings.max_server_pdu_size = value
         self.__maxReceivePduSize = value
 
     setMaxReceivePduSize = _deprecated_method(
@@ -126,9 +116,7 @@ class GXxDLMSContextType(object):
     def get_max_send_pdu_size(self):
         """Return the current max send pdu size value."""
         if self.__settings:
-            return _api_value(
-                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
-            )
+            return self.__settings.max_server_pdu_size
         return self.__maxSendPduSize
 
     getMaxSendPduSize = _deprecated_method(
@@ -141,9 +129,7 @@ class GXxDLMSContextType(object):
     def set_max_send_pdu_size(self, value):
         """Update the configured max send pdu size value."""
         if self.__settings:
-            _api_slot(
-                self.__settings, "max_server_pdu_size", "maxServerPDUSize"
-            ).value = value
+            self.__settings.max_server_pdu_size = value
         self.__maxSendPduSize = value
 
     setMaxSendPduSize = _deprecated_method(
@@ -156,9 +142,7 @@ class GXxDLMSContextType(object):
     def get_dlms_version_number(self):
         """Return the current dlms version number value."""
         if self.__settings:
-            return _api_value(
-                self.__settings, "dlms_version_number", "dlmsVersionNumber"
-            )
+            return self.__settings.dlms_version_number
         return self.__dlmsVersionNumber
 
     getDlmsVersionNumber = _deprecated_method(
@@ -171,9 +155,7 @@ class GXxDLMSContextType(object):
     def set_dlms_version_number(self, value):
         """Update the configured dlms version number value."""
         if self.__settings:
-            _api_slot(
-                self.__settings, "dlms_version_number", "dlmsVersionNumber"
-            ).value = value
+            self.__settings.dlms_version_number = value
         self.__dlmsVersionNumber = value
 
     setDlmsVersionNumber = _deprecated_method(

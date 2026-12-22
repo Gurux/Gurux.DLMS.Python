@@ -30,7 +30,6 @@ import math
 import datetime
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -267,8 +266,8 @@ class GXDLMSDemandRegister(GXDLMSObject, IGXDLMSBase):
             ret = self.last_average_value
         elif e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             _GXCommon.set_data(
                 settings, data, DataType.INT8, math.floor(math.log(self.scaler, 10))
             )
@@ -302,7 +301,7 @@ class GXDLMSDemandRegister(GXDLMSObject, IGXDLMSBase):
         elif e.index == 2:
             if self.scaler != 1 and e.value:
                 try:
-                    if _api_value(settings, "is_server", "isServer"):
+                    if settings.is_server:
                         self.current_average_value = e.value
                     else:
                         self.current_average_value = e.value * self.scaler
@@ -314,7 +313,7 @@ class GXDLMSDemandRegister(GXDLMSObject, IGXDLMSBase):
         elif e.index == 3:
             if self.scaler != 1 and e.value:
                 try:
-                    if _api_value(settings, "is_server", "isServer"):
+                    if settings.is_server:
                         self.last_average_value = e.value
                     else:
                         self.last_average_value = e.value * self.scaler
@@ -375,65 +374,33 @@ class GXDLMSDemandRegister(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.current_average_value = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("CurrentAverageValue", None, self, 2)
-        self.last_average_value = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("LastAverageValue", None, self, 3)
-        self.scaler = _api_value(
-            reader, "read_element_content_as_double", "readElementContentAsDouble"
-        )("Scaler", 1)
-        self.unit = Unit(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Unit")
+        self.current_average_value = reader.read_element_content_as_object(
+            "CurrentAverageValue", None, self, 2
         )
-        self.status = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("Status", None, self, 5)
-        self.capture_time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("CaptureTime")
-        self.start_time_current = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("StartTimeCurrent")
-        self.period = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Period")
-        self.number_of_periods = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("NumberOfPeriods")
+        self.last_average_value = reader.read_element_content_as_object(
+            "LastAverageValue", None, self, 3
+        )
+        self.scaler = reader.read_element_content_as_double("Scaler", 1)
+        self.unit = Unit(reader.read_element_content_as_int("Unit"))
+        self.status = reader.read_element_content_as_object("Status", None, self, 5)
+        self.capture_time = reader.read_element_content_as_date_time("CaptureTime")
+        self.start_time_current = reader.read_element_content_as_date_time(
+            "StartTimeCurrent"
+        )
+        self.period = reader.read_element_content_as_int("Period")
+        self.number_of_periods = reader.read_element_content_as_int("NumberOfPeriods")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_object", "writeElementObject")(
-            "CurrentAverageValue", self.current_average_value
-        )
-        _api_value(writer, "write_element_object", "writeElementObject")(
-            "LastAverageValue", self.last_average_value
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Scaler", self.scaler, 1
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Unit", int(self.unit)
-        )
-        _api_value(writer, "write_element_object", "writeElementObject")(
-            "Status", self.status
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CaptureTime", self.capture_time
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "StartTimeCurrent", self.start_time_current
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Period", self.period
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "NumberOfPeriods", self.number_of_periods
-        )
+        writer.write_element_object("CurrentAverageValue", self.current_average_value)
+        writer.write_element_object("LastAverageValue", self.last_average_value)
+        writer.write_element_string("Scaler", self.scaler, 1)
+        writer.write_element_string("Unit", int(self.unit))
+        writer.write_element_object("Status", self.status)
+        writer.write_element_string("CaptureTime", self.capture_time)
+        writer.write_element_string("StartTimeCurrent", self.start_time_current)
+        writer.write_element_string("Period", self.period)
+        writer.write_element_string("NumberOfPeriods", self.number_of_periods)
 
     capture_time, captureTime = _migrated_attribute("captureTime", "capture_time")
     current_average_value, currentAverageValue = _migrated_attribute(

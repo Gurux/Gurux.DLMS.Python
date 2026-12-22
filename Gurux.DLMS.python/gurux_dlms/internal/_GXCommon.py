@@ -29,7 +29,7 @@
 
 from datetime import datetime
 
-from .._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+from .._api_migration import _canonical_api, _deprecated_method
 
 from ..GXDLMSInsufficientDataException import GXDLMSInsufficientDataException
 from ..GXTimeZone import GXTimeZone
@@ -137,14 +137,14 @@ class _GXCommon:
     @_canonical_api("getObjectCount", "get_object_count", "class", {}, "method")
     def get_object_count(cls, data):
         """Get object count.  If first byte is 0x80 or higger it will tell bytes count. data received data. Object count."""
-        cnt = _api_value(data, "get_uint8", "getUInt8")()
+        cnt = data.get_uint8()
         if cnt > 0x80:
             if cnt == 0x81:
-                cnt = _api_value(data, "get_uint8", "getUInt8")()
+                cnt = data.get_uint8()
             elif cnt == 0x82:
-                cnt = _api_value(data, "get_uint16", "getUInt16")()
+                cnt = data.get_uint16()
             elif cnt == 0x84:
-                cnt = int(_api_value(data, "get_uint32", "getUInt32")())
+                cnt = int(data.get_uint32())
             else:
                 raise ValueError("Invalid count.")
         return cnt
@@ -198,7 +198,7 @@ class _GXCommon:
     @_canonical_api("addString", "add_string", "class", {}, "method")
     def add_string(cls, value, bb):
         """Add string to byte buffer. value String to add. bb Byte buffer where string is added."""
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        bb.set_uint8(DataType.OCTET_STRING)
         if not value:
             _GXCommon.set_object_count(0, bb)
         else:
@@ -217,19 +217,19 @@ class _GXCommon:
     def set_object_count(cls, count, buff):
         """Set item count. count buff"""
         if count < 0x80:
-            _api_value(buff, "set_uint8", "setUInt8")(count)
+            buff.set_uint8(count)
             ret = 1
         elif count < 0x100:
-            _api_value(buff, "set_uint8", "setUInt8")(0x81)
-            _api_value(buff, "set_uint8", "setUInt8")(count)
+            buff.set_uint8(0x81)
+            buff.set_uint8(count)
             ret = 2
         elif count < 0x10000:
-            _api_value(buff, "set_uint8", "setUInt8")(0x82)
-            _api_value(buff, "set_uint16", "setUInt16")(count)
+            buff.set_uint8(0x82)
+            buff.set_uint16(count)
             ret = 3
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(0x84)
-            _api_value(buff, "set_uint32", "setUInt32")(count)
+            buff.set_uint8(0x84)
+            buff.set_uint32(count)
             ret = 5
         return ret
 
@@ -317,14 +317,10 @@ class _GXCommon:
         knownType = info.type_ != DataType.NONE
         #  Get data type if it is unknown.
         if not knownType:
-            info.type_ = _api_value(data, "get_uint8", "getUInt8")()
+            info.type_ = data.get_uint8()
         if info.type_ == DataType.NONE:
             if info.xml:
-                _api_value(info.xml, "append_line", "appendLine")(
-                    "<"
-                    + _api_value(info.xml, "get_data_type", "getDataType")(info.type_)
-                    + " />"
-                )
+                info.xml.append_line("<" + info.xml.get_data_type(info.type_) + " />")
             return value
         if data.position == len(data):
             info.complete = False
@@ -443,10 +439,10 @@ class _GXCommon:
         if info.count == 0:
             info.count = _GXCommon.get_object_count(buff)
         if info.xml:
-            _api_value(info.xml, "append_start_tag", "appendStartTag")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_start_tag(
+                info.xml.get_data_type(info.type_),
                 "Qty",
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(info.count, 2),
+                info.xml.integer_to_hex(info.count, 2),
             )
         size = len(buff) - buff.position
         if info.count != 0 and size < 1:
@@ -472,9 +468,7 @@ class _GXCommon:
                 value.append(tmp)
             pos += 1
         if info.xml:
-            _api_value(info.xml, "append_end_tag", "appendEndTag")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_)
-            )
+            info.xml.append_end_tag(info.xml.get_data_type(info.type_))
         info.index = pos
         return value
 
@@ -501,23 +495,23 @@ class _GXCommon:
             return None
         str_ = None
         if info.xml:
-            str_ = _api_value(buff, "to_hex", "toHex")(False, buff.position, 4)
+            str_ = buff.to_hex(False, buff.position, 4)
         try:
             value = GXTime(None)
             #  Get time.
-            hour = _api_value(buff, "get_uint8", "getUInt8")()
+            hour = buff.get_uint8()
             if hour == 0xFF:
                 hour = 0
                 value.skip |= DateTimeSkips.HOUR
-            minute = _api_value(buff, "get_uint8", "getUInt8")()
+            minute = buff.get_uint8()
             if minute == 0xFF:
                 minute = 0
                 value.skip |= DateTimeSkips.MINUTE
-            second = _api_value(buff, "get_uint8", "getUInt8")()
+            second = buff.get_uint8()
             if second == 0xFF:
                 second = 0
                 value.skip |= DateTimeSkips.SECOND
-            ms = _api_value(buff, "get_uint8", "getUInt8")()
+            ms = buff.get_uint8()
             if ms != 0xFF:
                 ms *= 10
             else:
@@ -529,9 +523,9 @@ class _GXCommon:
                 raise ex
         if info.xml:
             if value:
-                _api_value(info.xml, "append_comment", "appendComment")(str(value))
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+                info.xml.append_comment(str(value))
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
                 str_,
             )
@@ -560,16 +554,16 @@ class _GXCommon:
             return None
         str_ = None
         if info.xml:
-            str_ = _api_value(buff, "to_hex", "toHex")(False, buff.position, 5)
+            str_ = buff.to_hex(False, buff.position, 5)
         try:
             dt = GXDate()
             #  Get year.
-            year = _api_value(buff, "get_uint16", "getUInt16")()
+            year = buff.get_uint16()
             if year < 1900 or year == 0xFFFF:
                 dt.skip |= DateTimeSkips.YEAR
                 year = 2000
             #  Get month
-            month = _api_value(buff, "get_uint8", "getUInt8")()
+            month = buff.get_uint8()
             if month == 0xFE:
                 dt.extra |= DateTimeExtraInfo.DST_BEGIN
                 month = 1
@@ -581,7 +575,7 @@ class _GXCommon:
                     dt.skip |= DateTimeSkips.MONTH
                     month = 1
             #  Get day
-            day = _api_value(buff, "get_uint8", "getUInt8")()
+            day = buff.get_uint8()
             if day == 0xFE:
                 dt.extra |= DateTimeExtraInfo.LAST_DAY
                 day = 1
@@ -595,16 +589,16 @@ class _GXCommon:
             dt.value = datetime(year, month, day, 0, 0, 0, 0)
             value = dt
             #  Skip week day
-            if _api_value(buff, "get_uint8", "getUInt8")() == 0xFF:
+            if buff.get_uint8() == 0xFF:
                 dt.skip |= DateTimeSkips.DAY_OF_WEEK
         except Exception as ex:
             if info.xml is None:
                 raise ex
         if info.xml:
             if value:
-                _api_value(info.xml, "append_comment", "appendComment")(str(value))
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+                info.xml.append_comment(str(value))
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
                 str_,
             )
@@ -634,35 +628,35 @@ class _GXCommon:
             return None
         str_ = None
         if info.xml:
-            str_ = _api_value(buff, "to_hex", "toHex")(False, buff.position, 12)
+            str_ = buff.to_hex(False, buff.position, 12)
         dt = GXDateTime()
         try:
             #  Get year.
-            year = _api_value(buff, "get_uint16", "getUInt16")()
+            year = buff.get_uint16()
             #  Get month
-            month = _api_value(buff, "get_uint8", "getUInt8")()
+            month = buff.get_uint8()
             #  Get day
-            day = _api_value(buff, "get_uint8", "getUInt8")()
+            day = buff.get_uint8()
             #  Skip week day
-            dayOfWeek = _api_value(buff, "get_uint8", "getUInt8")()
+            dayOfWeek = buff.get_uint8()
             if dayOfWeek == 0xFF:
                 skip |= DateTimeSkips.DAY_OF_WEEK
             else:
-                _api_slot(dt, "day_of_week", "dayOfWeek").value = dayOfWeek
+                dt.day_of_week = dayOfWeek
             #  Get time.
-            hour = _api_value(buff, "get_uint8", "getUInt8")()
-            minute = _api_value(buff, "get_uint8", "getUInt8")()
-            second = _api_value(buff, "get_uint8", "getUInt8")()
-            ms = _api_value(buff, "get_uint8", "getUInt8")() & 0xFF
+            hour = buff.get_uint8()
+            minute = buff.get_uint8()
+            second = buff.get_uint8()
+            ms = buff.get_uint8() & 0xFF
             if ms != 0xFF:
                 ms *= 10
             else:
                 ms = -1
-            deviation = _api_value(buff, "get_int16", "getInt16")()
+            deviation = buff.get_int16()
             if deviation == -32768:
                 deviation = 0x8000
                 skip |= DateTimeSkips.DEVITATION
-            status = _api_value(buff, "get_uint8", "getUInt8")()
+            status = buff.get_uint8()
             dt.status = status
             if year < 1900 or year == 0xFFFF:
                 skip |= DateTimeSkips.YEAR
@@ -704,7 +698,7 @@ class _GXCommon:
                 ms = 0
             tz = None
             if deviation != 0x8000:
-                if _api_value(settings, "use_utc2_normal_time", "useUtc2NormalTime"):
+                if settings.use_utc2_normal_time:
                     tz = deviation
                 else:
                     tz = -deviation
@@ -728,9 +722,9 @@ class _GXCommon:
                 raise ex
         if info.xml:
             if dt.skip & DateTimeSkips.YEAR == 0 and value:
-                _api_value(info.xml, "append_comment", "appendComment")(str(value))
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+                info.xml.append_comment(str(value))
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
                 str_,
             )
@@ -756,18 +750,16 @@ class _GXCommon:
         if len(buff) - buff.position < 8:
             info.complete = False
             return None
-        value = _api_value(buff, "get_double", "getDouble")()
+        value = buff.get_double()
         if info.xml:
             if info.xml.comments:
-                _api_value(info.xml, "append_comment", "appendComment")(
-                    f"{value}".rstrip("0").rstrip(".")
-                )
+                info.xml.append_comment(f"{value}".rstrip("0").rstrip("."))
             tmp = GXByteBuffer()
             cls.set_data(settings, tmp, DataType.FLOAT64, value)
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(tmp, "to_hex", "toHex")(False, 1, len(tmp) - 1),
+                tmp.to_hex(False, 1, len(tmp) - 1),
             )
         return GXFloat64(value)
 
@@ -791,18 +783,16 @@ class _GXCommon:
         if len(buff) - buff.position < 4:
             info.complete = False
             return None
-        value = _api_value(buff, "get_float", "getFloat")()
+        value = buff.get_float()
         if info.xml:
             if info.xml.comments:
-                _api_value(info.xml, "append_comment", "appendComment")(
-                    f"{value}".rstrip("0").rstrip(".")
-                )
+                info.xml.append_comment(f"{value}".rstrip("0").rstrip("."))
             tmp = GXByteBuffer()
             cls.set_data(settings, tmp, DataType.FLOAT32, value)
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(tmp, "to_hex", "toHex")(False, 1, len(tmp) - 1),
+                tmp.to_hex(False, 1, len(tmp) - 1),
             )
         return GXFloat32(value)
 
@@ -826,12 +816,12 @@ class _GXCommon:
         if len(buff) - buff.position < 1:
             info.complete = False
             return None
-        value = _api_value(buff, "get_uint8", "getUInt8")()
+        value = buff.get_uint8()
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 2),
+                info.xml.integer_to_hex(value, 2),
             )
         return GXEnum(value)
 
@@ -855,12 +845,12 @@ class _GXCommon:
         if len(buff) - buff.position < 8:
             info.complete = False
             return None
-        value = _api_value(buff, "get_uint64", "getUInt64")()
+        value = buff.get_uint64()
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 16),
+                info.xml.integer_to_hex(value, 16),
             )
         return GXUInt64(value)
 
@@ -884,12 +874,12 @@ class _GXCommon:
         if len(buff) - buff.position < 8:
             info.complete = False
             return None
-        value = _api_value(buff, "get_int64", "getInt64")()
+        value = buff.get_int64()
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 16),
+                info.xml.integer_to_hex(value, 16),
             )
         return value
 
@@ -913,12 +903,12 @@ class _GXCommon:
         if len(buff) - buff.position < 2:
             info.complete = False
             return None
-        value = _api_value(buff, "get_uint16", "getUInt16")()
+        value = buff.get_uint16()
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 4),
+                info.xml.integer_to_hex(value, 4),
             )
         return GXUInt16(value)
 
@@ -977,9 +967,9 @@ class _GXCommon:
         dt = None
         pos = 0
         while pos != len_:
-            dt = _api_value(buff, "get_uint8", "getUInt8")()
+            dt = buff.get_uint8()
             if dt == DataType.ARRAY:
-                cnt = _api_value(buff, "get_uint16", "getUInt16")()
+                cnt = buff.get_uint16()
                 tmp = []
                 tmp2 = []
                 cls.get_data_types(buff, tmp, 1)
@@ -990,9 +980,7 @@ class _GXCommon:
                 cols.append(tmp2)
             elif dt == DataType.STRUCTURE:
                 tmp = []
-                cls.get_data_types(
-                    buff, tmp, _api_value(buff, "get_uint8", "getUInt8")()
-                )
+                cls.get_data_types(buff, tmp, buff.get_uint8())
                 cols.append(tmp)
             else:
                 cols.append(dt)
@@ -1008,25 +996,19 @@ class _GXCommon:
         """Execute the append data type as xml operation using the supplied protocol state."""
         for it in cols:
             if isinstance(it, (DataType,)):
-                _api_value(info.xml, "append_empty_tag", "appendEmptyTag")(
-                    _api_value(info.xml, "get_data_type", "getDataType")(it)
-                )
+                info.xml.append_empty_tag(info.xml.get_data_type(it))
             elif isinstance(it, GXStructure):
-                _api_value(info.xml, "append_start_tag", "appendStartTag")(
+                info.xml.append_start_tag(
                     cls.DATA_TYPE_OFFSET + DataType.STRUCTURE, None, None
                 )
                 cls.append_data_type_as_xml(it, info)
-                _api_value(info.xml, "append_end_tag", "appendEndTag")(
-                    cls.DATA_TYPE_OFFSET + DataType.STRUCTURE
-                )
+                info.xml.append_end_tag(cls.DATA_TYPE_OFFSET + DataType.STRUCTURE)
             elif isinstance(it, GXArray):
-                _api_value(info.xml, "append_start_tag", "appendStartTag")(
+                info.xml.append_start_tag(
                     cls.DATA_TYPE_OFFSET + DataType.ARRAY, None, None
                 )
                 cls.append_data_type_as_xml(it, info)
-                _api_value(info.xml, "append_end_tag", "appendEndTag")(
-                    cls.DATA_TYPE_OFFSET + DataType.ARRAY
-                )
+                info.xml.append_end_tag(cls.DATA_TYPE_OFFSET + DataType.ARRAY)
 
     appendDataTypeAsXml = _deprecated_method(
         append_data_type_as_xml, "appendDataTypeAsXml", "append_data_type_as_xml"
@@ -1045,6 +1027,7 @@ class _GXCommon:
     @_canonical_api("getCompactArray", "get_compact_array", "class", {}, "method")
     def get_compact_array(cls, settings, buff, info):
         """Decode bounded nested compact arrays and preserve their XML descriptor."""
+        # pylint: disable=import-outside-toplevel
         from ._GXCompactArray import decode_compact_array
 
         return decode_compact_array(settings, buff, info)
@@ -1071,12 +1054,12 @@ class _GXCommon:
         if len(buff) - buff.position < 1:
             info.complete = False
             return None
-        value = _api_value(buff, "get_uint8", "getUInt8")() & 0xFF
+        value = buff.get_uint8() & 0xFF
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 2),
+                info.xml.integer_to_hex(value, 2),
             )
         return GXUInt8(value)
 
@@ -1100,12 +1083,12 @@ class _GXCommon:
         if len(buff) - buff.position < 2:
             info.complete = False
             return None
-        value = int(_api_value(buff, "get_int16", "getInt16")())
+        value = int(buff.get_int16())
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 4),
+                info.xml.integer_to_hex(value, 4),
             )
         return value
 
@@ -1129,12 +1112,12 @@ class _GXCommon:
         if len(buff) - buff.position < 1:
             info.complete = False
             return None
-        value = int(_api_value(buff, "get_int8", "getInt8")())
+        value = int(buff.get_int8())
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 2),
+                info.xml.integer_to_hex(value, 2),
             )
         return GXInt8(value)
 
@@ -1155,12 +1138,12 @@ class _GXCommon:
         if len(buff) - buff.position < 1:
             info.complete = False
             return None
-        value = _api_value(buff, "get_uint8", "getUInt8")()
+        value = buff.get_uint8()
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 2),
+                info.xml.integer_to_hex(value, 2),
             )
         return value
 
@@ -1199,17 +1182,15 @@ class _GXCommon:
         else:
             value = ""
         if info.xml:
-            if _api_value(info.xml, "show_string_as_hex", "showStringAsHex"):
-                _api_value(info.xml, "append_line", "appendLine")(
-                    _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            if info.xml.show_string_as_hex:
+                info.xml.append_line(
+                    info.xml.get_data_type(info.type_),
                     None,
-                    _api_value(buff, "to_hex", "toHex")(
-                        False, buff.position - len_, len_
-                    ),
+                    buff.to_hex(False, buff.position - len_, len_),
                 )
             else:
-                _api_value(info.xml, "append_line", "appendLine")(
-                    _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+                info.xml.append_line(
+                    info.xml.get_data_type(info.type_),
                     None,
                     value,
                 )
@@ -1253,9 +1234,7 @@ class _GXCommon:
             if info.xml.comments and tmp:
                 #  This might be a logical name.
                 if len(tmp) == 6 and tmp[5] == 255:
-                    _api_value(info.xml, "append_comment", "appendComment")(
-                        cls.to_logical_name(tmp)
-                    )
+                    info.xml.append_comment(cls.to_logical_name(tmp))
                 else:
                     isString = True
                     #  Try to move octect string to DateTime, Date or time.
@@ -1271,9 +1250,7 @@ class _GXCommon:
                             dt = _GXCommon.change_type(settings, tmp, type_)
                             year = dt.value.year
                             if 1970 < year < 2100:
-                                _api_value(info.xml, "append_comment", "appendComment")(
-                                    str(dt)
-                                )
+                                info.xml.append_comment(str(dt))
                                 isString = False
                         except Exception:
                             isString = True
@@ -1283,11 +1260,9 @@ class _GXCommon:
                                 isString = False
                                 break
                         if isString:
-                            _api_value(info.xml, "append_comment", "appendComment")(
-                                str(tmp)
-                            )
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+                            info.xml.append_comment(str(tmp))
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
                 GXByteBuffer.hex(tmp, False),
             )
@@ -1322,22 +1297,20 @@ class _GXCommon:
                 info.complete = False
                 return None
         if len_ > 0:
-            value = _api_value(buff, "get_string", "getString")(buff.position, len_)
+            value = buff.get_string(buff.position, len_)
             buff.position += len_
         else:
             value = ""
         if info.xml:
-            if _api_value(info.xml, "show_string_as_hex", "showStringAsHex"):
-                _api_value(info.xml, "append_line", "appendLine")(
-                    _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            if info.xml.show_string_as_hex:
+                info.xml.append_line(
+                    info.xml.get_data_type(info.type_),
                     None,
-                    _api_value(buff, "to_hex", "toHex")(
-                        False, buff.position - len_, len_
-                    ),
+                    buff.to_hex(False, buff.position - len_, len_),
                 )
             else:
-                _api_value(info.xml, "append_line", "appendLine")(
-                    _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+                info.xml.append_line(
+                    info.xml.get_data_type(info.type_),
                     None,
                     value,
                 )
@@ -1362,12 +1335,12 @@ class _GXCommon:
         if len(buff) - buff.position < 4:
             info.complete = False
             return None
-        value = _api_value(buff, "get_uint32", "getUInt32")()
+        value = buff.get_uint32()
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 8),
+                info.xml.integer_to_hex(value, 8),
             )
         return GXUInt32(value)
 
@@ -1390,12 +1363,12 @@ class _GXCommon:
         if len(buff) - buff.position < 4:
             info.complete = False
             return None
-        value = int(_api_value(buff, "get_int32", "getInt32")())
+        value = int(buff.get_int32())
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
-                _api_value(info.xml, "integer_to_hex", "integerToHex")(value, 8),
+                info.xml.integer_to_hex(value, 8),
             )
         return value
 
@@ -1426,11 +1399,11 @@ class _GXCommon:
             return None
         sb = ""
         while cnt > 0:
-            sb += cls.to_bit_string(_api_value(buff, "get_int8", "getInt8")(), cnt)
+            sb += cls.to_bit_string(buff.get_int8(), cnt)
             cnt -= 8
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
                 sb,
             )
@@ -1455,10 +1428,10 @@ class _GXCommon:
         if len(buff) - buff.position < 1:
             info.complete = False
             return None
-        value = bool(_api_value(buff, "get_uint8", "getUInt8")() != 0)
+        value = bool(buff.get_uint8() != 0)
         if info.xml:
-            _api_value(info.xml, "append_line", "appendLine")(
-                _api_value(info.xml, "get_data_type", "getDataType")(info.type_),
+            info.xml.append_line(
+                info.xml.get_data_type(info.type_),
                 None,
                 str(value).lower(),
             )
@@ -1481,16 +1454,16 @@ class _GXCommon:
         pos = buff.position
         while pos != len(buff):
             size += 1
-            if _api_value(buff, "get_uint8", "getUInt8")(pos) & 0x1 == 1:
+            if buff.get_uint8(pos) & 0x1 == 1:
                 break
             pos += 1
         if size == 1:
-            ret = (_api_value(buff, "get_uint8", "getUInt8")() & 0xFE) >> 1
+            ret = (buff.get_uint8() & 0xFE) >> 1
         elif size == 2:
-            ret = _api_value(buff, "get_uint16", "getUInt16")()
+            ret = buff.get_uint16()
             ret = ((ret & 0xFE) >> 1) | ((ret & 0xFE00) >> 2)
         elif size == 4:
-            ret = _api_value(buff, "get_uint32", "getUInt32")()
+            ret = buff.get_uint32()
             ret = (
                 ((ret & 0xFE) >> 1)
                 | ((ret & 0xFE00) >> 2)
@@ -1524,7 +1497,7 @@ class _GXCommon:
             buff.set(value)
             return
 
-        _api_value(buff, "set_uint8", "setUInt8")(data_type)
+        buff.set_uint8(data_type)
         if data_type == DataType.NONE:
             pass
         elif data_type in _DELTA_TYPES:
@@ -1534,23 +1507,23 @@ class _GXCommon:
             buff.set(raw)
         elif data_type == DataType.BOOLEAN:
             if value:
-                _api_value(buff, "set_uint8", "setUInt8")(1)
+                buff.set_uint8(1)
             else:
-                _api_value(buff, "set_uint8", "setUInt8")(0)
+                buff.set_uint8(0)
         elif data_type == DataType.UINT8:
-            _api_value(buff, "set_uint8", "setUInt8")(value)
+            buff.set_uint8(value)
         elif data_type in (DataType.INT8, DataType.ENUM):
-            _api_value(buff, "set_int8", "setInt8")(value)
+            buff.set_int8(value)
         elif data_type in (DataType.UINT16, DataType.INT16):
-            _api_value(buff, "set_uint16", "setUInt16")(value)
+            buff.set_uint16(value)
         elif data_type in (DataType.UINT32, DataType.INT32):
-            _api_value(buff, "set_uint32", "setUInt32")(value)
+            buff.set_uint32(value)
         elif data_type in (DataType.UINT64, DataType.INT64):
-            _api_value(buff, "set_uint64", "setUInt64")(value)
+            buff.set_uint64(value)
         elif data_type == DataType.FLOAT32:
-            _api_value(buff, "set_float", "setFloat")(value)
+            buff.set_float(value)
         elif data_type == DataType.FLOAT64:
-            _api_value(buff, "set_double", "setDouble")(value)
+            buff.set_double(value)
         elif data_type == DataType.BITSTRING:
             cls.set_bit_string(buff, value, True)
         elif data_type == DataType.STRING:
@@ -1560,14 +1533,14 @@ class _GXCommon:
         elif data_type == DataType.OCTET_STRING:
             if isinstance(value, GXDate):
                 #  Add size
-                _api_value(buff, "set_uint8", "setUInt8")(5)
+                buff.set_uint8(5)
                 cls.set_date(buff, value)
             elif isinstance(value, GXTime):
                 #  Add size
-                _api_value(buff, "set_uint8", "setUInt8")(4)
+                buff.set_uint8(4)
                 cls.set_time(buff, value)
             elif isinstance(value, (GXDateTime, datetime)):
-                _api_value(buff, "set_uint8", "setUInt8")(12)
+                buff.set_uint8(12)
                 cls.set_date_time(settings, buff, value)
             else:
                 cls.set_octet_string(buff, value)
@@ -1605,25 +1578,25 @@ class _GXCommon:
         dt = _GXCommon.__getDateTime(value)
         #  Add time.
         if dt.skip & DateTimeSkips.HOUR != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.hour)
+            buff.set_uint8(dt.value.hour)
         if dt.skip & DateTimeSkips.MINUTE != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.minute)
+            buff.set_uint8(dt.value.minute)
         if dt.skip & DateTimeSkips.SECOND != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.second)
+            buff.set_uint8(dt.value.second)
         if dt.skip & DateTimeSkips.MILLISECOND != DateTimeSkips.NONE:
             #  Hundredth of seconds is not used.
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
             ms = dt.value.microsecond
             if ms != 0:
                 ms /= 10000
-            _api_value(buff, "set_uint8", "setUInt8")(int(ms))
+            buff.set_uint8(int(ms))
 
     setTime = _deprecated_method(set_time, "setTime", "set_time")
 
@@ -1642,38 +1615,36 @@ class _GXCommon:
         dt = _GXCommon.__getDateTime(value)
         #  Add year.
         if dt.skip & DateTimeSkips.YEAR != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint16", "setUInt16")(0xFFFF)
+            buff.set_uint16(0xFFFF)
         else:
-            _api_value(buff, "set_uint16", "setUInt16")(dt.value.year)
+            buff.set_uint16(dt.value.year)
         #  Add month
         if dt.extra & DateTimeExtraInfo.DST_BEGIN != 0:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFE)
+            buff.set_uint8(0xFE)
         elif dt.extra & DateTimeExtraInfo.DST_END != 0:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFD)
+            buff.set_uint8(0xFD)
         elif dt.skip & DateTimeSkips.MONTH != 0:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.month)
+            buff.set_uint8(dt.value.month)
         #  Add day
         if dt.extra & DateTimeExtraInfo.LAST_DAY2 != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFD)
+            buff.set_uint8(0xFD)
         elif dt.extra & DateTimeExtraInfo.LAST_DAY != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFE)
+            buff.set_uint8(0xFE)
         elif dt.skip & DateTimeSkips.DAY != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.day)
+            buff.set_uint8(dt.value.day)
 
         #  Day of week.
         if dt.skip & DateTimeSkips.DAY_OF_WEEK != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            if _api_value(dt, "day_of_week", "dayOfWeek") == 0:
-                _api_value(buff, "set_uint8", "setUInt8")(dt.value.weekday() + 1)
+            if dt.day_of_week == 0:
+                buff.set_uint8(dt.value.weekday() + 1)
             else:
-                _api_value(buff, "set_uint8", "setUInt8")(
-                    _api_value(dt, "day_of_week", "dayOfWeek")
-                )
+                buff.set_uint8(dt.day_of_week)
 
     setDate = _deprecated_method(set_date, "setDate", "set_date")
 
@@ -1705,89 +1676,85 @@ class _GXCommon:
         """Convert date time to DLMS bytes. buff Byte buffer where data is write. value Added value."""
         dt = cls.__getDateTime(value)
         skip = dt.skip
-        if settings and _api_value(settings, "date_time_skips", "dateTimeSkips"):
-            skip = skip or _api_value(settings, "date_time_skips", "dateTimeSkips")
+        if settings and settings.date_time_skips:
+            skip = skip or settings.date_time_skips
 
         #  Add year.
         if skip & DateTimeSkips.YEAR != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint16", "setUInt16")(0xFFFF)
+            buff.set_uint16(0xFFFF)
         else:
-            _api_value(buff, "set_uint16", "setUInt16")(dt.value.year)
+            buff.set_uint16(dt.value.year)
         #  Add month
         if dt.extra & DateTimeExtraInfo.DST_BEGIN != 0:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFD)
+            buff.set_uint8(0xFD)
         elif dt.extra & DateTimeExtraInfo.DST_END != 0:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFE)
+            buff.set_uint8(0xFE)
         elif skip & DateTimeSkips.MONTH != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.month)
+            buff.set_uint8(dt.value.month)
 
         #  Add day
         if dt.extra & DateTimeExtraInfo.LAST_DAY2 != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFD)
+            buff.set_uint8(0xFD)
         elif dt.extra & DateTimeExtraInfo.LAST_DAY != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFE)
+            buff.set_uint8(0xFE)
         elif skip & DateTimeSkips.DAY != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.day)
+            buff.set_uint8(dt.value.day)
         #  Day of week.
         if skip & DateTimeSkips.DAY_OF_WEEK != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            if _api_value(dt, "day_of_week", "dayOfWeek") == 0:
-                _api_value(buff, "set_uint8", "setUInt8")(dt.value.weekday() + 1)
+            if dt.day_of_week == 0:
+                buff.set_uint8(dt.value.weekday() + 1)
             else:
-                _api_value(buff, "set_uint8", "setUInt8")(
-                    _api_value(dt, "day_of_week", "dayOfWeek")
-                )
+                buff.set_uint8(dt.day_of_week)
         #  Add time.
         if skip & DateTimeSkips.HOUR != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.hour)
+            buff.set_uint8(dt.value.hour)
         if skip & DateTimeSkips.MINUTE != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.minute)
+            buff.set_uint8(dt.value.minute)
         if skip & DateTimeSkips.SECOND != DateTimeSkips.NONE:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(dt.value.second)
+            buff.set_uint8(dt.value.second)
         if skip & DateTimeSkips.MILLISECOND != DateTimeSkips.NONE:
             #  Hundredth of seconds is not used.
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
         else:
             ms = dt.value.microsecond
             if ms != 0:
                 ms /= 10000
-            _api_value(buff, "set_uint8", "setUInt8")(int(ms))
+            buff.set_uint8(int(ms))
         #  devitation not used.
-        if skip & DateTimeSkips.DEVITATION != DateTimeSkips.NONE or dt.value.utcoffset() is None:
-            _api_value(buff, "set_uint16", "setUInt16")(0x8000)
+        if (
+            skip & DateTimeSkips.DEVITATION != DateTimeSkips.NONE
+            or dt.value.utcoffset() is None
+        ):
+            buff.set_uint16(0x8000)
         else:
             #  Add devitation.
             d = int(dt.value.utcoffset().total_seconds() / 60)
-            if not (
-                settings
-                and _api_value(settings, "use_utc2_normal_time", "useUtc2NormalTime")
-            ):
+            if not (settings and settings.use_utc2_normal_time):
                 d = -d
-            _api_value(buff, "set_uint16", "setUInt16")(d)
+            buff.set_uint16(d)
         #  Add clock_status
         if skip & DateTimeSkips.STATUS == DateTimeSkips.NONE:
             if (
                 dt.value.dst()
                 or dt.status & ClockStatus.DAYLIGHT_SAVE_ACTIVE != ClockStatus.OK
             ):
-                _api_value(buff, "set_uint8", "setUInt8")(
-                    dt.status | ClockStatus.DAYLIGHT_SAVE_ACTIVE
-                )
+                buff.set_uint8(dt.status | ClockStatus.DAYLIGHT_SAVE_ACTIVE)
             else:
-                _api_value(buff, "set_uint8", "setUInt8")(dt.status)
+                buff.set_uint8(dt.status)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(0xFF)
+            buff.set_uint8(0xFF)
 
     setDateTime = _deprecated_method(set_date_time, "setDateTime", "set_date_time")
 
@@ -1795,7 +1762,7 @@ class _GXCommon:
     @_canonical_api("setBcd", "set_bcd", "class", {}, "method")
     def set_bcd(cls, buff, value):
         """Update the configured bcd value."""
-        _api_value(buff, "set_uint8", "setUInt8")(value)
+        buff.set_uint8(value)
 
     setBcd = _deprecated_method(set_bcd, "setBcd", "set_bcd")
 
@@ -1845,7 +1812,7 @@ class _GXCommon:
             _GXCommon.set_object_count(len(tmp), buff)
             buff.set(tmp)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(0)
+            buff.set_uint8(0)
 
     setUtfString = _deprecated_method(set_utf_string, "setUtfString", "set_utf_string")
 
@@ -1858,7 +1825,7 @@ class _GXCommon:
             _GXCommon.set_object_count(len(tmp), buff)
             buff.set(tmp)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(0)
+            buff.set_uint8(0)
 
     setString = _deprecated_method(set_string, "setString", "set_string")
 
@@ -1887,19 +1854,19 @@ class _GXCommon:
                 index -= 1
                 if index == -1:
                     index = 7
-                    _api_value(buff, "set_uint8", "setUInt8")(val)
+                    buff.set_uint8(val)
                     val = 0
                 pos += 1
             if index != 7:
-                _api_value(buff, "set_uint8", "setUInt8")(val)
+                buff.set_uint8(val)
         elif isinstance(value, (bytearray, bytes)):
             _GXCommon.set_object_count(8 * len(value), buff)
             buff.set(value)
         elif isinstance(value, int):
             _GXCommon.set_object_count(8, buff)
-            _api_value(buff, "set_uint8", "setUInt8")(value)
+            buff.set_uint8(value)
         elif value is None:
-            _api_value(buff, "set_uint8", "setUInt8")(0)
+            buff.set_uint8(0)
         else:
             raise ValueError("BitString must give as string.")
 

@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """COSEM interface class 161: G3PlcHybridRfMacSetup."""
 
-from .._api_migration import _api_slot, _api_value, _canonical_api
+from .._api_migration import _canonical_api
 
 from ..internal._GXLocalizer import _GXLocalizer
 
@@ -38,6 +38,7 @@ from .gxdlms_hybrid_rf_pos_entry import GXDLMSHybridRfPosEntry
 from ..GXBitString import GXBitString
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSG3PlcHybridRfMacSetup(_CosemObject):
     """Implement G3PlcHybridRfMacSetup attributes and protocol serialization.
 
@@ -345,7 +346,7 @@ class GXDLMSG3PlcHybridRfMacSetup(_CosemObject):
             result = _encode(
                 settings, ("array", GXDLMSHybridRfPosEntry), entries, self.version
             )
-            _api_slot(e, "byte_array", "byteArray").value = True
+            e.byte_array = True
             return result
         except (ValueError, TypeError, OverflowError):
             e.error = ErrorCode.UNMATCHED_TYPE
@@ -378,9 +379,7 @@ class GXDLMSG3PlcHybridRfMacSetup(_CosemObject):
                             "An eight-bit duplicate detection value is required."
                         )
                     )
-                self.mac_duplicate_detection_ttl_rf = _api_value(
-                    GXBitString(bits), "to_integer", "toInteger"
-                )()
+                self.mac_duplicate_detection_ttl_rf = GXBitString(bits).to_integer()
             except (ValueError, TypeError):
                 e.error = ErrorCode.UNMATCHED_TYPE
             return

@@ -27,8 +27,6 @@
 """Public protocol APIs for GXCiphering; obsolete spellings remain compatible."""
 
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -129,18 +127,18 @@ class GXCiphering(GXICipher):
     def decrypt(cls, settings, p, data):
         """Decrypt the supplied data using the configured security parameters."""
         tmp = []
-        _api_slot(p, "shared_secret", "sharedSecret").value = _api_value(
-            settings.cipher, "shared_secret", "sharedSecret"
-        )
+        p.shared_secret = settings.cipher.shared_secret
         tmp = GXDLMSChippering.decrypt_aes_gcm(settings, p, data)
         if settings.is_server and p.xml is None:
-            floor=getattr(settings,'expected_invocation_counter',0)
+            floor = getattr(settings, 'expected_invocation_counter', 0)
             if p.invocation_counter < floor:
-                raise GXDLMSExceptionResponse(StateError.SERVICE_NOT_ALLOWED,ExceptionServiceError.INVOCATION_COUNTER_ERROR,floor)
-            settings.expected_invocation_counter=p.invocation_counter+1
-        _api_slot(settings.cipher, "shared_secret", "sharedSecret").value = _api_value(
-            p, "shared_secret", "sharedSecret"
-        )
+                raise GXDLMSExceptionResponse(
+                    StateError.SERVICE_NOT_ALLOWED,
+                    ExceptionServiceError.INVOCATION_COUNTER_ERROR,
+                    floor,
+                )
+            settings.expected_invocation_counter = p.invocation_counter + 1
+        settings.cipher.shared_secret = p.shared_secret
         return tmp
 
     #
@@ -189,14 +187,12 @@ class GXCiphering(GXICipher):
             0x10, self.system_title, self.block_cipher_key, self.authentication_key
         )
         p.security = Security.AUTHENTICATION
-        _api_slot(p, "invocation_counter", "invocationCounter").value = (
-            self.invocation_counter
-        )
+        p.invocation_counter = self.invocation_counter
         bb = GXByteBuffer()
         GXDLMSChippering.encrypt_aes_gcm(p, challenge)
-        _api_value(bb, "set_uint8", "setUInt8")(0x10)
-        _api_value(bb, "set_uint32", "setUInt32")(self.invocation_counter)
-        bb.set(_api_value(p, "count_tag", "countTag"))
+        bb.set_uint8(0x10)
+        bb.set_uint32(self.invocation_counter)
+        bb.set(p.count_tag)
         return bb.array()
 
     generateGmacPassword = _deprecated_method(

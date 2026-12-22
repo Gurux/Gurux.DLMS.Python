@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSImageTransfer; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -227,13 +226,13 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
             ret = self.image_transfer_status
         elif e.index == 7:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             #  Count
-            _api_value(data, "set_uint8", "setUInt8")(len(self.image_activate_info))
+            data.set_uint8(len(self.image_activate_info))
             for it in self.image_activate_info:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                data.set_uint8(DataType.STRUCTURE)
                 #  Item count.
-                _api_value(data, "set_uint8", "setUInt8")(int(3))
+                data.set_uint8(int(3))
                 _GXCommon.set_data(settings, data, DataType.UINT32, it.size)
                 _GXCommon.set_data(
                     settings, data, DataType.OCTET_STRING, it.identification
@@ -305,13 +304,11 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
         """Execute the image transfer initiate operation using the supplied protocol state."""
         if self.image_block_size == 0:
             raise ValueError("Invalid image block size.")
-        if self.image_block_size > _api_value(
-            client, "max_receive_pdu_size", "maxReceivePDUSize"
-        ):
+        if self.image_block_size > client.max_receive_pdu_size:
             raise ValueError("Image block size is bigger than max PDU size.")
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(
             None, data, DataType.OCTET_STRING, _GXCommon.get_bytes(image_identifier)
         )
@@ -343,8 +340,8 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
         pos = 0
         while pos != cnt:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             _GXCommon.set_data(None, data, DataType.UINT32, pos)
             tmp = None
             len_ = len(image_block_value) - ((pos + 1) * self.image_block_size)
@@ -383,91 +380,60 @@ class GXDLMSImageTransfer(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.image_block_size = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ImageBlockSize")
-        self.image_transferred_blocks_status = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("ImageTransferredBlocksStatus")
-        self.image_first_not_transferred_block_number = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("ImageFirstNotTransferredBlockNumber")
-        self.image_transfer_enabled = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ImageTransferEnabled")
-            != 0
+        self.image_block_size = reader.read_element_content_as_int("ImageBlockSize")
+        self.image_transferred_blocks_status = reader.read_element_content_as_string(
+            "ImageTransferredBlocksStatus"
         )
-        self.image_transfer_status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ImageTransferStatus")
+        self.image_first_not_transferred_block_number = (
+            reader.read_element_content_as_long("ImageFirstNotTransferredBlockNumber")
+        )
+        self.image_transfer_enabled = (
+            reader.read_element_content_as_int("ImageTransferEnabled") != 0
+        )
+        self.image_transfer_status = reader.read_element_content_as_int(
+            "ImageTransferStatus"
+        )
         self.image_activate_info = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ImageActivateInfo", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("ImageActivateInfo", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSImageActivateInfo()
-                it.size = _api_value(
-                    reader,
-                    "read_element_content_as_u_long",
-                    "readElementContentAsULong",
-                )("Size")
+                it.size = reader.read_element_content_as_u_long("Size")
                 it.identification = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Identification")
+                    reader.read_element_content_as_string("Identification")
                 )
                 it.signature = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Signature")
+                    reader.read_element_content_as_string("Signature")
                 )
                 self.image_activate_info.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "ImageActivateInfo"
-            )
+            reader.read_end_element("ImageActivateInfo")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ImageBlockSize", self.image_block_size
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("ImageBlockSize", self.image_block_size)
+        writer.write_element_string(
             "ImageTransferredBlocksStatus", self.image_transferred_blocks_status
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "ImageFirstNotTransferredBlockNumber",
             self.image_first_not_transferred_block_number,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ImageTransferEnabled", self.image_transfer_enabled
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("ImageTransferEnabled", self.image_transfer_enabled)
+        writer.write_element_string(
             "ImageTransferStatus", int(self.image_transfer_status)
         )
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "ImageActivateInfo"
-        )
+        writer.write_start_element("ImageActivateInfo")
         if self.image_activate_info:
             for it in self.image_activate_info:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Size", it.size
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("Size", it.size)
+                writer.write_element_string(
                     "Identification", GXByteBuffer.hex(it.identification, False)
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "Signature", GXByteBuffer.hex(it.signature, False)
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_end_element()
+        writer.write_end_element()
 
     image_activate_info, imageActivateInfo = _migrated_attribute(
         "imageActivateInfo", "image_activate_info"

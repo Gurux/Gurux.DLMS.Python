@@ -26,9 +26,6 @@
 # --------------------------------------------------------------------------
 """Named and typed Gurux XML layouts for the additional COSEM objects."""
 
-from .._api_migration import _api_value
-
-
 from ..internal._GXLocalizer import _GXLocalizer
 
 from ..enums import DataType
@@ -121,35 +118,32 @@ def _model_layout(model, version):
 
 def _write_capture_objects(writer, tag, descriptor, value):
     """Write capture sources with their optional access restrictions."""
-    _api_value(writer, "write_start_element", "writeStartElement")(tag)
+    writer.write_start_element(tag)
     for target, capture in value:
-        _api_value(writer, "write_start_element", "writeStartElement")("Item")
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ObjectType", _api_value(target, "object_type", "objectType")
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "LN", _api_value(target, "logical_name", "logicalName")
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_start_element("Item")
+        writer.write_element_string("ObjectType", target.object_type)
+        writer.write_element_string("LN", target.logical_name)
+        writer.write_element_string(
             "Attribute" if descriptor == "capture_objects" else "AI",
-            _api_value(capture, "attribute_index", "attributeIndex"),
+            capture.attribute_index,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "Data" if descriptor == "capture_objects" else "DI",
-            _api_value(capture, "data_index", "dataIndex"),
+            capture.data_index,
         )
         if descriptor == "protected_objects":
             restriction = _native("protected_objects", [(target, capture)])[0][4]
             _write_xml_value(writer, "Restriction", restriction)
-        _api_value(writer, "write_end_element", "writeEndElement")()
-    _api_value(writer, "write_end_element", "writeEndElement")()
+        writer.write_end_element()
+    writer.write_end_element()
 
 
+# pylint: disable=too-many-arguments
 def _write_named(writer, tag, descriptor, value, version, *, item_tag="Item"):
     """Write a reference-style named subtree, preserving typed time metadata."""
     if isinstance(descriptor, type) and issubclass(descriptor, _CosemStructure):
         value = _as_record(descriptor, value)
-        _api_value(writer, "write_start_element", "writeStartElement")(tag)
+        writer.write_start_element(tag)
         for child_tag, path in _model_layout(value, version):
             _write_named(
                 writer,
@@ -158,10 +152,10 @@ def _write_named(writer, tag, descriptor, value, version, *, item_tag="Item"):
                 _get_path(value, path),
                 version,
             )
-        _api_value(writer, "write_end_element", "writeEndElement")()
+        writer.write_end_element()
     elif isinstance(descriptor, tuple):
         kind, fields = descriptor
-        _api_value(writer, "write_start_element", "writeStartElement")(tag)
+        writer.write_start_element(tag)
         if kind == "array":
             for item in value or []:
                 _write_named(writer, item_tag, fields, item, version)
@@ -173,14 +167,14 @@ def _write_named(writer, tag, descriptor, value, version, *, item_tag="Item"):
             )
             for name, field, item in zip(names, fields, value):
                 _write_named(writer, name, field, item, version)
-        _api_value(writer, "write_end_element", "writeEndElement")()
+        writer.write_end_element()
     elif descriptor in ("capture_objects", "protected_objects"):
         _write_capture_objects(writer, tag, descriptor, value)
     elif descriptor in ("logical_name", "reference", "text"):
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             tag,
             (
-                _api_value(value, "logical_name", "logicalName")
+                value.logical_name
                 if descriptor == "reference" and value
                 else value if descriptor != "reference" else None
             ),
@@ -201,7 +195,7 @@ def _write_named(writer, tag, descriptor, value, version, *, item_tag="Item"):
     elif descriptor == DataType.NONE:
         _write_xml_value(writer, tag, value)
     else:
-        _api_value(writer, "write_element_string", "writeElementString")(tag, value)
+        writer.write_element_string(tag, value)
 
 
 def _read_named(node, descriptor, version):
@@ -278,7 +272,7 @@ def save_object(instance, writer, xml_fields):
         if mode == "typed":
             _write_xml_value(writer, tag, _native(descriptor, value, instance.version))
         elif mode == "axdr":
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 tag,
                 GXByteBuffer.hex(_encode(None, descriptor, value, instance.version)),
             )
@@ -300,13 +294,10 @@ def load_object(instance, reader, xml_fields):
     ValueError after the rest of the object has been consumed, so the existing
     collection reader cannot loop indefinitely on an unchanged cursor.
     """
-    layout = {
-        tag: (path, mode, override)
-        for tag, path, mode, override in xml_fields
-    }
+    layout = {tag: (path, mode, override) for tag, path, mode, override in xml_fields}
     error = None
     while True:
-        node = _api_value(reader, "current_element", "currentElement")
+        node = reader.current_element
         if node is None or node.tag.startswith("GXDLMS"):
             break
         entry = layout.get(node.tag)
@@ -329,10 +320,10 @@ def load_object(instance, reader, xml_fields):
         except (ValueError, TypeError, OverflowError, AttributeError) as exception:
             error = exception
         for _ in node.iter():
-            if _api_value(reader, "is_eof", "isEOF")():
+            if reader.is_eof():
                 break
-            _api_value(reader, "get_next", "getNext")()
-        if _api_value(reader, "is_eof", "isEOF")() and any(
+            reader.get_next()
+        if reader.is_eof() and any(
             element is reader.last_element for element in node.iter()
         ):
             break

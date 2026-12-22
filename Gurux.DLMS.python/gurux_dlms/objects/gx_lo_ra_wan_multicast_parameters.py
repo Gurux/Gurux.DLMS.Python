@@ -31,6 +31,7 @@ from ..enums import DataType
 from ..GXDateTime import GXDateTime
 
 
+# pylint: disable=too-many-instance-attributes
 class GXLoRaWanMulticastParameters(_CosemStructure):
     """Mutable protocol record; fields follow the .NET reference wire order."""
 

@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSMonitoredValue; obsolete spellings remain compatible."""
 
-from .._api_migration import _api_value, _migrated_attribute
+from .._api_migration import _migrated_attribute
 
 from ..enums import ObjectType
 
@@ -47,8 +47,8 @@ class GXDLMSMonitoredValue:
 
     def update(self, value, index):
         """Update the stored reference using the supplied object and attribute index."""
-        self.object_type = _api_value(value, "object_type", "objectType")
-        self.logical_name = _api_value(value, "logical_name", "logicalName")
+        self.object_type = value.object_type
+        self.logical_name = value.logical_name
         self.attribute_index = index
 
     def __str__(self):

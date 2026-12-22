@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSAutoAnswer; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -80,9 +79,13 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
                 self.number_of_rings_in_listening_window,
                 self.number_of_rings_out_listening_window,
             ],
-        ] + ([
-            self.allowed_callers,
-        ] if self.version >= 2 else [])
+        ] + (
+            [
+                self.allowed_callers,
+            ]
+            if self.version >= 2
+            else []
+        )
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -212,14 +215,14 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
         elif e.index == 3:
             cnt = len(self.listening_window)
             buff = GXByteBuffer()
-            _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+            buff.set_uint8(DataType.ARRAY)
             #  Add count
             _GXCommon.set_object_count(cnt, buff)
             if cnt != 0:
                 for it in self.listening_window:
-                    _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                    buff.set_uint8(DataType.STRUCTURE)
                     #  Count
-                    _api_value(buff, "set_uint8", "setUInt8")(2)
+                    buff.set_uint8(2)
                     #  Start time
                     _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, it[0])
                     #  End time
@@ -231,7 +234,7 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
             ret = self.number_of_calls
         elif e.index == 6:
             buff = GXByteBuffer()
-            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            buff.set_uint8(DataType.STRUCTURE)
             _GXCommon.set_object_count(2, buff)
             _GXCommon.set_data(
                 settings, buff, DataType.UINT8, self.number_of_rings_in_listening_window
@@ -289,70 +292,40 @@ class GXDLMSAutoAnswer(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.mode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Mode")
+        self.mode = reader.read_element_content_as_int("Mode")
         self.listening_window = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ListeningWindow", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                start = _api_value(
-                    reader,
-                    "read_element_content_as_date_time",
-                    "readElementContentAsDateTime",
-                )("Start")
-                end = _api_value(
-                    reader,
-                    "read_element_content_as_date_time",
-                    "readElementContentAsDateTime",
-                )("End")
+        if reader.is_start_element("ListeningWindow", True):
+            while reader.is_start_element("Item", True):
+                start = reader.read_element_content_as_date_time("Start")
+                end = reader.read_element_content_as_date_time("End")
                 self.listening_window.append((start, end))
-            _api_value(reader, "read_end_element", "readEndElement")("ListeningWindow")
-        self.status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Status")
-        self.number_of_calls = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("NumberOfCalls")
-        self.number_of_rings_in_listening_window = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("NumberOfRingsInListeningWindow")
-        self.number_of_rings_out_listening_window = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("NumberOfRingsOutListeningWindow")
+            reader.read_end_element("ListeningWindow")
+        self.status = reader.read_element_content_as_int("Status")
+        self.number_of_calls = reader.read_element_content_as_int("NumberOfCalls")
+        self.number_of_rings_in_listening_window = reader.read_element_content_as_int(
+            "NumberOfRingsInListeningWindow"
+        )
+        self.number_of_rings_out_listening_window = reader.read_element_content_as_int(
+            "NumberOfRingsOutListeningWindow"
+        )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Mode", int(self.mode)
-        )
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "ListeningWindow"
-        )
+        writer.write_element_string("Mode", int(self.mode))
+        writer.write_start_element("ListeningWindow")
         if self.listening_window:
             for k, v in self.listening_window:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Start", k
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "End", v
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Status", int(self.status)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "NumberOfCalls", self.number_of_calls
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("Start", k)
+                writer.write_element_string("End", v)
+                writer.write_end_element()
+        writer.write_end_element()
+        writer.write_element_string("Status", int(self.status))
+        writer.write_element_string("NumberOfCalls", self.number_of_calls)
+        writer.write_element_string(
             "NumberOfRingsInListeningWindow", self.number_of_rings_in_listening_window
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "NumberOfRingsOutListeningWindow", self.number_of_rings_out_listening_window
         )
 

@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSPrimeNbOfdmPlcMacCounters; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -260,45 +259,21 @@ class GXDLMSPrimeNbOfdmPlcMacCounters(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.tx_data_pkt_count = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("TxDataPktCount")
-        self.rx_data_pkt_count = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("RxDataPktCount")
-        self.tx_ctrl_pkt_count = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("TxCtrlPktCount")
-        self.rx_ctrl_pkt_count = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("RxCtrlPktCount")
-        self.csma_fail_count = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("CsmaFailCount")
-        self.csma_ch_busy_count = _api_value(
-            reader, "read_element_content_as_long", "readElementContentAsLong"
-        )("CsmaChBusyCount")
+        self.tx_data_pkt_count = reader.read_element_content_as_long("TxDataPktCount")
+        self.rx_data_pkt_count = reader.read_element_content_as_long("RxDataPktCount")
+        self.tx_ctrl_pkt_count = reader.read_element_content_as_long("TxCtrlPktCount")
+        self.rx_ctrl_pkt_count = reader.read_element_content_as_long("RxCtrlPktCount")
+        self.csma_fail_count = reader.read_element_content_as_long("CsmaFailCount")
+        self.csma_ch_busy_count = reader.read_element_content_as_long("CsmaChBusyCount")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TxDataPktCount", self.tx_data_pkt_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "RxDataPktCount", self.rx_data_pkt_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TxCtrlPktCount", self.tx_ctrl_pkt_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "RxCtrlPktCount", self.rx_ctrl_pkt_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CsmaFailCount", self.csma_fail_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CsmaChBusyCount", self.csma_ch_busy_count
-        )
+        writer.write_element_string("TxDataPktCount", self.tx_data_pkt_count)
+        writer.write_element_string("RxDataPktCount", self.rx_data_pkt_count)
+        writer.write_element_string("TxCtrlPktCount", self.tx_ctrl_pkt_count)
+        writer.write_element_string("RxCtrlPktCount", self.rx_ctrl_pkt_count)
+        writer.write_element_string("CsmaFailCount", self.csma_fail_count)
+        writer.write_element_string("CsmaChBusyCount", self.csma_ch_busy_count)
 
     csma_ch_busy_count, csmaChBusyCount = _migrated_attribute(
         "csmaChBusyCount", "csma_ch_busy_count"

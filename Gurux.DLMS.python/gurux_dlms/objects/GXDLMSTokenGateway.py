@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSTokenGateway; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -212,22 +211,22 @@ class GXDLMSTokenGateway(GXDLMSObject, IGXDLMSBase):
             ret = self.time
         elif e.index == 4:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if not self.descriptions:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
-                _api_value(bb, "set_uint8", "setUInt8")(len(self.descriptions))
+                bb.set_uint8(len(self.descriptions))
                 for it in self.descriptions:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-                    _api_value(bb, "set_uint8", "setUInt8")(int(len(it)))
+                    bb.set_uint8(DataType.OCTET_STRING)
+                    bb.set_uint8(int(len(it)))
                     bb.set(it)
             ret = bb
         elif e.index == 5:
             ret = self.delivery_method
         elif e.index == 6:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
             _GXCommon.set_data(settings, bb, DataType.ENUM, self.status_code)
             _GXCommon.set_data(settings, bb, DataType.BITSTRING, self.data_value)
             ret = bb
@@ -268,66 +267,32 @@ class GXDLMSTokenGateway(GXDLMSObject, IGXDLMSBase):
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         self.token = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("Token")
+            reader.read_element_content_as_string("Token")
         )
-        self.time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("Time")
+        self.time = reader.read_element_content_as_date_time("Time")
         self.descriptions = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "Descriptions", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                self.descriptions.append(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Name")
-                )
-            _api_value(reader, "read_end_element", "readEndElement")("Descriptions")
-        self.delivery_method = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("DeliveryMethod")
-        self.status_code = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Status")
-        self.data_value = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Data")
+        if reader.is_start_element("Descriptions", True):
+            while reader.is_start_element("Item", True):
+                self.descriptions.append(reader.read_element_content_as_string("Name"))
+            reader.read_end_element("Descriptions")
+        self.delivery_method = reader.read_element_content_as_int("DeliveryMethod")
+        self.status_code = reader.read_element_content_as_int("Status")
+        self.data_value = reader.read_element_content_as_string("Data")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Token", GXByteBuffer.hex(self.token, False)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Time", self.time
-        )
+        writer.write_element_string("Token", GXByteBuffer.hex(self.token, False))
+        writer.write_element_string("Time", self.time)
         if self.descriptions:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "Descriptions"
-            )
+            writer.write_start_element("Descriptions")
             for it in self.descriptions:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Name", it
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DeliveryMethod", int(self.delivery_method)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Status", int(self.status_code)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Data", self.data_value
-        )
+                writer.write_start_element("Item")
+                writer.write_element_string("Name", it)
+                writer.write_end_element()
+            writer.write_end_element()
+        writer.write_element_string("DeliveryMethod", int(self.delivery_method))
+        writer.write_element_string("Status", int(self.status_code))
+        writer.write_element_string("Data", self.data_value)
 
     data_value, dataValue = _migrated_attribute("dataValue", "data_value")
     delivery_method, deliveryMethod = _migrated_attribute(

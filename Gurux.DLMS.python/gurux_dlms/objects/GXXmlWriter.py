@@ -29,7 +29,6 @@
 import xml.etree.ElementTree as ET
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -126,9 +125,9 @@ class GXXmlWriter:
             elif isinstance(value, str):
                 ET.SubElement(self.get_target(), name).text = value
             elif isinstance(value, GXDateTime):
-                ET.SubElement(self.get_target(), name).text = _api_value(
-                    value, "to_format_meter_string", "toFormatMeterString"
-                )("%m/%d/%Y %H:%M:%S")
+                ET.SubElement(self.get_target(), name).text = (
+                    value.to_format_meter_string("%m/%d/%Y %H:%M:%S")
+                )
             elif isinstance(value, bool):
                 if value:
                     ET.SubElement(self.get_target(), name).text = "1"
@@ -224,9 +223,7 @@ class GXXmlWriter:
                 if isinstance(value, (float)):
                     target.set("UIType", str(int(DataType.FLOAT64)))
                 if isinstance(value, GXDateTime):
-                    target.text = _api_value(
-                        value, "to_format_meter_string", "toFormatMeterString"
-                    )("%m/%d/%Y %H:%M:%S")
+                    target.text = value.to_format_meter_string("%m/%d/%Y %H:%M:%S")
                 elif isinstance(value, (bytearray, bytes)):
                     target.text = GXByteBuffer.hex(value)
                 elif isinstance(value, bool):

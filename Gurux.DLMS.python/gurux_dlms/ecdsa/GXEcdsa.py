@@ -31,7 +31,6 @@ import os
 import hashlib
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _keyword_aliases,
@@ -115,9 +114,7 @@ class GXEcdsa:
         k = int.from_bytes(
             self.__getRandomNumber(self.__privateKey.scheme), byteorder="big"
         )
-        pk = int.from_bytes(
-            _api_value(self.__privateKey, "raw_value", "rawValue"), byteorder="big"
-        )
+        pk = int.from_bytes(self.__privateKey.raw_value, byteorder="big")
         if not 0 < pk < self.__curve.n:
             raise ValueError("Invalid private key scalar.")
         R = GXEccPoint(0, 0)
@@ -160,7 +157,7 @@ class GXEcdsa:
         if not 0 < pk < self.__curve.n:
             raise ValueError("Invalid private key scalar.")
         bb = GXByteBuffer()
-        bb.set(_api_value(public_key, "raw_value", "rawValue"))
+        bb.set(public_key.raw_value)
         size = self.__schemeSize(self.__privateKey.scheme)
         x = int.from_bytes(bb.sub_array(1, size), "big")
         y = int.from_bytes(bb.sub_array(1 + size, size), "big")
@@ -186,7 +183,7 @@ class GXEcdsa:
 
         raw = cls.__getRandomNumber(scheme)
         pk = GXPrivateKey.from_raw_bytes(raw)
-        pub = _api_value(pk, "get_public_key", "getPublicKey")()
+        pub = pk.get_public_key()
         return (pub, pk)
 
     generateKeyPair = _deprecated_method(
@@ -207,9 +204,7 @@ class GXEcdsa:
         if self.__publicKey is None:
             if self.__privateKey is None:
                 raise ValueError("Invalid private key.")
-            self.__publicKey = _api_value(
-                self.__privateKey, "get_public_key", "getPublicKey"
-            )()
+            self.__publicKey = self.__privateKey.get_public_key()
 
         self.validate(self.__publicKey)
 
@@ -246,16 +241,14 @@ class GXEcdsa:
         if public_key is None:
             raise ValueError("Invalid public key.")
         size = cls.__schemeSize(public_key.scheme)
-        raw = _api_value(public_key, "raw_value", "rawValue")
+        raw = public_key.raw_value
         if len(raw) != 1 + 2 * size or raw[0] != 4:
             raise ValueError("Invalid uncompressed public key encoding.")
         x = int.from_bytes(
-            _api_value(public_key, "raw_value", "rawValue")[1 : 1 + size],
+            public_key.raw_value[1 : 1 + size],
             byteorder="big",
         )
-        y = int.from_bytes(
-            _api_value(public_key, "raw_value", "rawValue")[1 + size :], byteorder="big"
-        )
+        y = int.from_bytes(public_key.raw_value[1 + size :], byteorder="big")
         curve = GXCurve(public_key.scheme)
         if not (0 <= x < curve.p and 0 <= y < curve.p):
             raise ValueError("Public key coordinates are outside the field.")

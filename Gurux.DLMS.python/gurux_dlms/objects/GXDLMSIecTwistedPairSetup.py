@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSIecTwistedPairSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -224,42 +223,24 @@ class GXDLMSIecTwistedPairSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.mode = IecTwistedPairSetupMode(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Mode")
-        )
-        self.speed = BaudRate(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Speed")
-        )
+        self.mode = IecTwistedPairSetupMode(reader.read_element_content_as_int("Mode"))
+        self.speed = BaudRate(reader.read_element_content_as_int("Speed"))
         self.primary_addresses = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("PrimaryAddresses")
+            reader.read_element_content_as_string("PrimaryAddresses")
         )
         self.tabis = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("Tabis")
+            reader.read_element_content_as_string("Tabis")
         )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Mode", self.mode
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Speed", self.speed
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("Mode", self.mode)
+        writer.write_element_string("Speed", self.speed)
+        writer.write_element_string(
             "PrimaryAddresses", GXByteBuffer.hex(self.primary_addresses)
         )
         if self.tabis:
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Tabis", GXByteBuffer.hex(self.tabis)
-            )
+            writer.write_element_string("Tabis", GXByteBuffer.hex(self.tabis))
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
     primary_addresses, primaryAddresses = _migrated_attribute(

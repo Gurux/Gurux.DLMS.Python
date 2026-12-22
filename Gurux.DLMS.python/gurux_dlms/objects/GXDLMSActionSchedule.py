@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSActionSchedule; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -199,8 +198,8 @@ class GXDLMSActionSchedule(GXDLMSObject, IGXDLMSBase):
             return _GXCommon.logical_name_to_bytes(self.logical_name)
         if e.index == 2:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
             _GXCommon.set_data(
                 settings,
                 bb,
@@ -217,15 +216,15 @@ class GXDLMSActionSchedule(GXDLMSObject, IGXDLMSBase):
             return self.type_
         if e.index == 4:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if not self.execution_time:
                 _GXCommon.set_object_count(0, bb)
             else:
                 _GXCommon.set_object_count(len(self.execution_time), bb)
                 for it in self.execution_time:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                    bb.set_uint8(DataType.STRUCTURE)
                     #  Count
-                    _api_value(bb, "set_uint8", "setUInt8")(2)
+                    bb.set_uint8(2)
                     #  Time
                     _GXCommon.set_data(settings, bb, DataType.OCTET_STRING, GXTime(it))
                     #  Date
@@ -247,9 +246,7 @@ class GXDLMSActionSchedule(GXDLMSObject, IGXDLMSBase):
         elif e.index == 2:
             if e.value:
                 ln = _GXCommon.to_logical_name(e.value[0])
-                self.target = _api_value(settings.objects, "find_by_ln", "findByLN")(
-                    ObjectType.SCRIPT_TABLE, ln
-                )
+                self.target = settings.objects.find_by_ln(ObjectType.SCRIPT_TABLE, ln)
                 if not self.target:
                     self.target = GXDLMSScriptTable(ln)
                 self.executed_script_selector = e.value[1]
@@ -294,74 +291,52 @@ class GXDLMSActionSchedule(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        ot = ObjectType(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ObjectType")
+        ot = ObjectType(reader.read_element_content_as_int("ObjectType"))
+        ln = reader.read_element_content_as_string(
+            "TargetLN" if reader.name() == "TargetLN" else "LN"
         )
-        ln = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("TargetLN" if reader.name() == "TargetLN" else "LN")
         if ot != ObjectType.NONE and ln:
-            self.target = _api_value(reader.objects, "find_by_ln", "findByLN")(ot, ln)
+            self.target = reader.objects.find_by_ln(ot, ln)
             #  if object is not load yet.
             if not self.target:
                 self.target = GXDLMSScriptTable(ln)
-        self.executed_script_selector = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ExecutedScriptSelector")
-        self.type_ = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Type")
+        self.executed_script_selector = reader.read_element_content_as_int(
+            "ExecutedScriptSelector"
+        )
+        self.type_ = reader.read_element_content_as_int("Type")
         self.execution_time = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ExecutionTime", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Time", False
-            ):
+        if reader.is_start_element("ExecutionTime", True):
+            while reader.is_start_element("Time", False):
                 last = reader.is_eof()
-                it = _api_value(
-                    reader,
-                    "read_element_content_as_date_time",
-                    "readElementContentAsDateTime",
-                )("Time")
+                it = reader.read_element_content_as_date_time("Time")
                 self.execution_time.append(it)
                 if last:
                     break
-            _api_value(reader, "read_end_element", "readEndElement")("ExecutionTime")
+            reader.read_end_element("ExecutionTime")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
         if self.target:
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "ObjectType", int(_api_value(self.target, "object_type", "objectType"))
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string("ObjectType", int(self.target.object_type))
+            writer.write_element_string(
                 "TargetLN", self.target.logical_name if self.target else "0.0.0.0.0.0"
             )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "ExecutedScriptSelector", self.executed_script_selector
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Type", int(self.type_)
-        )
+        writer.write_element_string("Type", int(self.type_))
         if self.execution_time:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "ExecutionTime"
-            )
+            writer.write_start_element("ExecutionTime")
             for it in self.execution_time:
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Time", it
-                )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_string("Time", it)
+            writer.write_end_element()
 
     @_canonical_api("postLoad", "post_load", "instance", {}, "method")
     def post_load(self, reader):
         #  Upload target after load.
         """Resolve object references after loading a COSEM collection from XML."""
         if self.target:
-            t = _api_value(reader.objects, "find_by_ln", "findByLN")(
+            t = reader.objects.find_by_ln(
                 ObjectType.SCRIPT_TABLE,
                 self.target.logical_name if self.target else "0.0.0.0.0.0",
             )

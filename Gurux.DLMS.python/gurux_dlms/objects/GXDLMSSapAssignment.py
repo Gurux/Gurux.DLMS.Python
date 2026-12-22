@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSSapAssignment; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -70,9 +69,9 @@ class GXDLMSSapAssignment(GXDLMSObject, IGXDLMSBase):
     def add_sap(self, client, id_, name):
         """Add new SAP item."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        data.set_uint8(DataType.STRUCTURE)
         # Add structure size.
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(2)
         _GXCommon.set_data(client.settings, data, DataType.UINT16, id_)
         _GXCommon.set_data(client.settings, data, DataType.OCTET_STRING, name.encode())
         return client.method(self, 1, data.array(), DataType.STRUCTURE)
@@ -83,9 +82,9 @@ class GXDLMSSapAssignment(GXDLMSObject, IGXDLMSBase):
     def remove_sap(self, client, name):
         """Remove SAP item."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        data.set_uint8(DataType.STRUCTURE)
         # Add structure size.
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(2)
         _GXCommon.set_data(client.settings, data, DataType.UINT16, 0)
         _GXCommon.set_data(client.settings, data, DataType.OCTET_STRING, name.encode())
         return client.method(self, 1, data.array(), DataType.STRUCTURE)
@@ -187,13 +186,13 @@ class GXDLMSSapAssignment(GXDLMSObject, IGXDLMSBase):
         if e.index == 2:
             cnt = len(self.sap_assignment_list)
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             #  Add count
             _GXCommon.set_object_count(cnt, data)
             if cnt != 0:
                 for k, v in self.sap_assignment_list:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(2)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(2)
                     #  Count
                     _GXCommon.set_data(settings, data, DataType.UINT16, k)
                     _GXCommon.set_data(
@@ -231,41 +230,23 @@ class GXDLMSSapAssignment(GXDLMSObject, IGXDLMSBase):
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         self.sap_assignment_list = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "SapAssignmentList", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                sap = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SAP")
-                ldn = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("LDN")
+        if reader.is_start_element("SapAssignmentList", True):
+            while reader.is_start_element("Item", True):
+                sap = reader.read_element_content_as_int("SAP")
+                ldn = reader.read_element_content_as_string("LDN")
                 self.sap_assignment_list.append((sap, ldn))
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "SapAssignmentList"
-            )
+            reader.read_end_element("SapAssignmentList")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
         if self.sap_assignment_list:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "SapAssignmentList"
-            )
+            writer.write_start_element("SapAssignmentList")
             for k, v in self.sap_assignment_list:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SAP", k
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "LDN", v
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("SAP", k)
+                writer.write_element_string("LDN", v)
+                writer.write_end_element()
+            writer.write_end_element()
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
     sap_assignment_list, sapAssignmentList = _migrated_attribute(

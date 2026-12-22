@@ -203,6 +203,7 @@ def _count(value: int) -> bytes:
     return bytes((0x80 | width,)) + value.to_bytes(width, "big")
 
 
+# pylint: disable=too-many-public-methods
 class _PduCodec:
     """Own one synchronous codec operation and its bounded input cursor."""
 
@@ -363,6 +364,7 @@ class _PduCodec:
             raise ValueError("Incomplete A-XDR value")
         self.position = buffer.position
         xml = self.translator.data_to_xml(GXByteBuffer(self.raw[start : self.position]))
+        # pylint: disable-next=protected-access
         return self.translator._parse_xml_fragment(xml)
 
     def encode_data(self, node: Any) -> bytes:

@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSNtpSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -104,11 +103,11 @@ class GXDLMSNtpSetup(GXDLMSObject, IGXDLMSBase):
     def add_authentication_key(self, client, id_, key):
         """Adds a new symmetric authentication key to authentication key array. client: DLMS client. id_: Authentication key Id. authentication Key. Returns Action bytes."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.UINT32)
-        _api_value(bb, "set_uint32", "setUInt32")(id_)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
+        bb.set_uint8(DataType.UINT32)
+        bb.set_uint32(id_)
+        bb.set_uint8(DataType.OCTET_STRING)
         _GXCommon.set_object_count(key.length, bb)
         bb.set(key)
         return client.method(self, 2, bb.array(), DataType.STRUCTURE)
@@ -284,16 +283,16 @@ class GXDLMSNtpSetup(GXDLMSObject, IGXDLMSBase):
             ret = self.authentication
         elif e.index == 6:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             # Add count
             _GXCommon.set_object_count(len(self.keys), bb)
             for key_id, key in self.keys.items():
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                bb.set_uint8(DataType.STRUCTURE)
                 # Count
-                _api_value(bb, "set_uint8", "setUInt8")(2)
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.UINT32)
-                _api_value(bb, "set_uint32", "setUInt32")(key_id)
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+                bb.set_uint8(2)
+                bb.set_uint8(DataType.UINT32)
+                bb.set_uint32(key_id)
+                bb.set_uint8(DataType.OCTET_STRING)
                 _GXCommon.set_object_count(len(key), bb)
                 bb.set(key)
             ret = bb.array()
@@ -341,72 +340,41 @@ class GXDLMSNtpSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.activated = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Activated", 1)
-            != 0
+        self.activated = reader.read_element_content_as_int("Activated", 1) != 0
+        self.server_address = reader.read_element_content_as_string(
+            "ServerAddress", None
         )
-        self.server_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("ServerAddress", None)
-        self.port = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Port", 0)
+        self.port = reader.read_element_content_as_int("Port", 0)
         self.authentication = NtpAuthenticationMethod(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Authentication", 0)
+            reader.read_element_content_as_int("Authentication", 0)
         )
         self.keys.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")("Keys", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                id_ = _api_value(
-                    reader, "read_element_content_as_long", "readElementContentAsLong"
-                )("ID")
+        if reader.is_start_element("Keys", True):
+            while reader.is_start_element("Item", True):
+                id_ = reader.read_element_content_as_long("ID")
                 key = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Key")
+                    reader.read_element_content_as_string("Key")
                 )
                 self.keys[id_] = key
         self.client_key = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("ClientKey", None)
+            reader.read_element_content_as_string("ClientKey", None)
         )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Activated", self.activated
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ServerAddress", self.server_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Port", self.port
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Authentication", int(self.authentication)
-        )
-        _api_value(writer, "write_start_element", "writeStartElement")("Keys")
+        writer.write_element_string("Activated", self.activated)
+        writer.write_element_string("ServerAddress", self.server_address)
+        writer.write_element_string("Port", self.port)
+        writer.write_element_string("Authentication", int(self.authentication))
+        writer.write_start_element("Keys")
         for key_id, key in self.keys.items():
-            _api_value(writer, "write_start_element", "writeStartElement")("Item")
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "ID", str(key_id)
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Key", GXByteBuffer.hex(key, False)
-            )
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_start_element("Item")
+            writer.write_element_string("ID", str(key_id))
+            writer.write_element_string("Key", GXByteBuffer.hex(key, False))
+            writer.write_end_element()
+        writer.write_end_element()
         # Keys
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "ClientKey", GXByteBuffer.hex(self.client_key, False)
         )
 

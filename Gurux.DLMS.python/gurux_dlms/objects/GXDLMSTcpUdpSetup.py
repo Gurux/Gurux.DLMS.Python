@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSTcpUdpSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -243,39 +242,27 @@ class GXDLMSTcpUdpSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.port = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Port")
-        self.ip_reference = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("IPReference")
-        self.maximum_segment_size = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaximumSegmentSize")
-        self.maximum_simultaneous_connections = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaximumSimultaneousConnections")
-        self.inactivity_timeout = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("InactivityTimeout")
+        self.port = reader.read_element_content_as_int("Port")
+        self.ip_reference = reader.read_element_content_as_string("IPReference")
+        self.maximum_segment_size = reader.read_element_content_as_int(
+            "MaximumSegmentSize"
+        )
+        self.maximum_simultaneous_connections = reader.read_element_content_as_int(
+            "MaximumSimultaneousConnections"
+        )
+        self.inactivity_timeout = reader.read_element_content_as_int(
+            "InactivityTimeout"
+        )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Port", self.port
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "IPReference", self.ip_reference
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaximumSegmentSize", self.maximum_segment_size
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("Port", self.port)
+        writer.write_element_string("IPReference", self.ip_reference)
+        writer.write_element_string("MaximumSegmentSize", self.maximum_segment_size)
+        writer.write_element_string(
             "MaximumSimultaneousConnections", self.maximum_simultaneous_connections
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "InactivityTimeout", self.inactivity_timeout
-        )
+        writer.write_element_string("InactivityTimeout", self.inactivity_timeout)
 
     inactivity_timeout, inactivityTimeout = _migrated_attribute(
         "inactivityTimeout", "inactivity_timeout"

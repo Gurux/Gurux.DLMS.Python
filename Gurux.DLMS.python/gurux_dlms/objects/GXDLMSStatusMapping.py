@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSStatusMapping; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -172,8 +171,8 @@ class GXDLMSStatusMapping(GXDLMSObject, IGXDLMSBase):
             return self.status_word
         if e.index == 3:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             _GXCommon.set_data(
                 settings, data, DataType.UINT8, self.mapping_table.refefence_table_id
             )
@@ -207,35 +206,30 @@ class GXDLMSStatusMapping(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.status_word = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("StatusWord", None, self, 2)
-        self.mapping_table.refefence_table_id = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("TableId")
-            & 0xFF
+        self.status_word = reader.read_element_content_as_object(
+            "StatusWord", None, self, 2
         )
-        self.mapping_table.refefence_table_mapping = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("RefefenceTableMapping", None, self, 3)
+        self.mapping_table.refefence_table_id = (
+            reader.read_element_content_as_int("TableId") & 0xFF
+        )
+        self.mapping_table.refefence_table_mapping = (
+            reader.read_element_content_as_object(
+                "RefefenceTableMapping", None, self, 3
+            )
+        )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_object", "writeElementObject")(
+        writer.write_element_object(
             "StatusWord",
             self.status_word,
             self.get_data_type(2),
             self.get_ui_data_type(2),
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TableId", self.mapping_table.refefence_table_id
-        )
+        writer.write_element_string("TableId", self.mapping_table.refefence_table_id)
         value = self.mapping_table.refefence_table_mapping
         dt = _GXCommon.get_dlms_data_type(value) if value is not None else DataType.NONE
-        _api_value(writer, "write_element_object", "writeElementObject")(
-            "RefefenceTableMapping", value, dt, DataType.NONE
-        )
+        writer.write_element_object("RefefenceTableMapping", value, dt, DataType.NONE)
 
     @_canonical_api("postLoad", "post_load", "instance", {}, "method")
     def post_load(self, reader):

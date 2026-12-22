@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -210,14 +208,14 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
     def __getMulticastEntries(self, settings):
         """Return the protocol representation of multicast entries."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if not self.multicast_entries:
             _GXCommon.set_object_count(0, bb)
         else:
             _GXCommon.set_object_count(len(self.multicast_entries), bb)
             for it in self.multicast_entries:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(2)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(2)
                 _GXCommon.set_data(settings, bb, DataType.INT8, it.id)
                 _GXCommon.set_data(settings, bb, DataType.INT16, it.members)
         return bb.array()
@@ -225,7 +223,7 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
     def __getSwitchTable(self, settings):
         """Return the protocol representation of switch table."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if not self.switch_table:
             _GXCommon.set_object_count(0, bb)
         else:
@@ -237,49 +235,49 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
     def __getDirectTable(self, settings):
         """Return the protocol representation of direct table."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if not self.direct_table:
             _GXCommon.set_object_count(0, bb)
         else:
             _GXCommon.set_object_count(len(self.direct_table), bb)
             for it in self.direct_table:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(7)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(7)
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT16,
-                    _api_value(it, "source_s_id", "sourceSId"),
+                    it.source_s_id,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT16,
-                    _api_value(it, "source_ln_id", "sourceLnId"),
+                    it.source_ln_id,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT16,
-                    _api_value(it, "source_lc_id", "sourceLcId"),
+                    it.source_lc_id,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT16,
-                    _api_value(it, "destination_s_id", "destinationSId"),
+                    it.destination_s_id,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT16,
-                    _api_value(it, "destination_ln_id", "destinationLnId"),
+                    it.destination_ln_id,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT16,
-                    _api_value(it, "destination_lc_id", "destinationLcId"),
+                    it.destination_lc_id,
                 )
                 _GXCommon.set_data(settings, bb, DataType.OCTET_STRING, it.did)
         return bb.array()
@@ -287,69 +285,55 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
     def __getAvailableSwitches(self, settings):
         """Return the protocol representation of available switches."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if not self.available_switches:
             _GXCommon.set_object_count(0, bb)
         else:
             _GXCommon.set_object_count(len(self.available_switches), bb)
             for it in self.available_switches:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(5)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(5)
                 _GXCommon.set_data(settings, bb, DataType.OCTET_STRING, it.sna)
-                _GXCommon.set_data(
-                    settings, bb, DataType.INT16, _api_value(it, "ls_id", "lsId")
-                )
+                _GXCommon.set_data(settings, bb, DataType.INT16, it.ls_id)
                 _GXCommon.set_data(settings, bb, DataType.INT8, it.level)
-                _GXCommon.set_data(
-                    settings, bb, DataType.INT8, _api_value(it, "rx_level", "rxLevel")
-                )
-                _GXCommon.set_data(
-                    settings, bb, DataType.INT8, _api_value(it, "rx_snr", "rxSnr")
-                )
+                _GXCommon.set_data(settings, bb, DataType.INT8, it.rx_level)
+                _GXCommon.set_data(settings, bb, DataType.INT8, it.rx_snr)
         return bb.array()
 
     def __getCommunications(self, settings):
         """Return the protocol representation of communications."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if not self.communications:
             _GXCommon.set_object_count(0, bb)
         else:
             _GXCommon.set_object_count(len(self.communications), bb)
             for it in self.communications:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(9)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(9)
                 _GXCommon.set_data(settings, bb, DataType.OCTET_STRING, it.eui)
-                _GXCommon.set_data(
-                    settings, bb, DataType.INT8, _api_value(it, "tx_power", "txPower")
-                )
-                _GXCommon.set_data(
-                    settings, bb, DataType.INT8, _api_value(it, "tx_coding", "txCoding")
-                )
-                _GXCommon.set_data(
-                    settings, bb, DataType.INT8, _api_value(it, "rx_coding", "rxCoding")
-                )
-                _GXCommon.set_data(
-                    settings, bb, DataType.INT8, _api_value(it, "rx_lvl", "rxLvl")
-                )
+                _GXCommon.set_data(settings, bb, DataType.INT8, it.tx_power)
+                _GXCommon.set_data(settings, bb, DataType.INT8, it.tx_coding)
+                _GXCommon.set_data(settings, bb, DataType.INT8, it.rx_coding)
+                _GXCommon.set_data(settings, bb, DataType.INT8, it.rx_lvl)
                 _GXCommon.set_data(settings, bb, DataType.INT8, it.snr)
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT8,
-                    _api_value(it, "tx_power_modified", "txPowerModified"),
+                    it.tx_power_modified,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT8,
-                    _api_value(it, "tx_coding_modified", "txCodingModified"),
+                    it.tx_coding_modified,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.INT8,
-                    _api_value(it, "rx_coding_modified", "rxCodingModified"),
+                    it.rx_coding_modified,
                 )
         return bb.array()
 
@@ -403,12 +387,12 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
         if value:
             for it in value:
                 v = GXMacDirectTable()
-                _api_slot(v, "source_s_id", "sourceSId").value = it[0]
-                _api_slot(v, "source_ln_id", "sourceLnId").value = it[1]
-                _api_slot(v, "source_lc_id", "sourceLcId").value = it[2]
-                _api_slot(v, "destination_s_id", "destinationSId").value = it[3]
-                _api_slot(v, "destination_ln_id", "destinationLnId").value = it[4]
-                _api_slot(v, "destination_lc_id", "destinationLcId").value = it[5]
+                v.source_s_id = it[0]
+                v.source_ln_id = it[1]
+                v.source_lc_id = it[2]
+                v.destination_s_id = it[3]
+                v.destination_ln_id = it[4]
+                v.destination_lc_id = it[5]
                 v.did = it[6]
                 data.append(v)
         return data
@@ -420,10 +404,10 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
             for it in value:
                 v = GXMacAvailableSwitch()
                 v.sna = it[0]
-                _api_slot(v, "ls_id", "lsId").value = it[1]
+                v.ls_id = it[1]
                 v.level = it[2]
-                _api_slot(v, "rx_level", "rxLevel").value = it[3]
-                _api_slot(v, "rx_snr", "rxSnr").value = it[4]
+                v.rx_level = it[3]
+                v.rx_snr = it[4]
                 data.append(v)
         return data
 
@@ -434,14 +418,14 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
             for it in value:
                 v = GXMacPhyCommunication()
                 v.eui = it[0]
-                _api_slot(v, "tx_power", "txPower").value = it[1]
-                _api_slot(v, "tx_coding", "txCoding").value = it[2]
-                _api_slot(v, "rx_coding", "rxCoding").value = it[3]
-                _api_slot(v, "rx_lvl", "rxLvl").value = it[4]
+                v.tx_power = it[1]
+                v.tx_coding = it[2]
+                v.rx_coding = it[3]
+                v.rx_lvl = it[4]
                 v.snr = it[5]
-                _api_slot(v, "tx_power_modified", "txPowerModified").value = it[6]
-                _api_slot(v, "tx_coding_modified", "txCodingModified").value = it[7]
-                _api_slot(v, "rx_coding_modified", "rxCodingModified").value = it[8]
+                v.tx_power_modified = it[6]
+                v.tx_coding_modified = it[7]
+                v.rx_coding_modified = it[8]
                 data.append(v)
         return data
 
@@ -472,171 +456,95 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
     def __loadMulticastEntries(cls, reader):
         """Restore the multicast entries entries from their persisted representation."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "MulticastEntries", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("MulticastEntries", True):
+            while reader.is_start_element("Item", True):
                 it = GXMacMulticastEntry()
                 list_.append(it)
-                it.id = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Id")
-                it.members = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Members")
-            _api_value(reader, "read_end_element", "readEndElement")("MulticastEntries")
+                it.id = reader.read_element_content_as_int("Id")
+                it.members = reader.read_element_content_as_int("Members")
+            reader.read_end_element("MulticastEntries")
         return list_
 
     @classmethod
     def __loadSwitchTable(cls, reader):
         """Restore the switch table entries from their persisted representation."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "SwitchTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", False
-            ):
-                list_.append(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Item")
-                )
-            _api_value(reader, "read_end_element", "readEndElement")("SwitchTable")
+        if reader.is_start_element("SwitchTable", True):
+            while reader.is_start_element("Item", False):
+                list_.append(reader.read_element_content_as_int("Item"))
+            reader.read_end_element("SwitchTable")
         return list_
 
     @classmethod
     def __loadDirectTable(cls, reader):
         """Restore the direct table entries from their persisted representation."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "DirectTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("DirectTable", True):
+            while reader.is_start_element("Item", True):
                 it = GXMacDirectTable()
                 list_.append(it)
-                _api_slot(it, "source_s_id", "sourceSId").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SourceSId")
-                _api_slot(it, "source_ln_id", "sourceLnId").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SourceLnId")
-                _api_slot(it, "source_lc_id", "sourceLcId").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SourceLcId")
-                _api_slot(it, "destination_s_id", "destinationSId").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("DestinationSId")
-                _api_slot(it, "destination_ln_id", "destinationLnId").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("DestinationLnId")
+                it.source_s_id = reader.read_element_content_as_int("SourceSId")
+                it.source_ln_id = reader.read_element_content_as_int("SourceLnId")
+                it.source_lc_id = reader.read_element_content_as_int("SourceLcId")
+                it.destination_s_id = reader.read_element_content_as_int(
+                    "DestinationSId"
                 )
-                _api_slot(it, "destination_lc_id", "destinationLcId").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("DestinationLcId")
+                it.destination_ln_id = reader.read_element_content_as_int(
+                    "DestinationLnId"
+                )
+                it.destination_lc_id = reader.read_element_content_as_int(
+                    "DestinationLcId"
                 )
                 it.did = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Did")
+                    reader.read_element_content_as_string("Did")
                 )
-            _api_value(reader, "read_end_element", "readEndElement")("DirectTable")
+            reader.read_end_element("DirectTable")
         return list_
 
     @classmethod
     def __loadAvailableSwitches(cls, reader):
         """Restore the available switches entries from their persisted representation."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "AvailableSwitches", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("AvailableSwitches", True):
+            while reader.is_start_element("Item", True):
                 it = GXMacAvailableSwitch()
                 list_.append(it)
                 it.sna = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Sna")
+                    reader.read_element_content_as_string("Sna")
                 )
-                _api_slot(it, "ls_id", "lsId").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("LsId")
-                it.level = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Level")
-                _api_slot(it, "rx_level", "rxLevel").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RxLevel")
-                _api_slot(it, "rx_snr", "rxSnr").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RxSnr")
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "AvailableSwitches"
-            )
+                it.ls_id = reader.read_element_content_as_int("LsId")
+                it.level = reader.read_element_content_as_int("Level")
+                it.rx_level = reader.read_element_content_as_int("RxLevel")
+                it.rx_snr = reader.read_element_content_as_int("RxSnr")
+            reader.read_end_element("AvailableSwitches")
         return list_
 
     @classmethod
     def __loadCommunications(cls, reader):
         """Restore the communications entries from their persisted representation."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "Communications", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("Communications", True):
+            while reader.is_start_element("Item", True):
                 it = GXMacPhyCommunication()
                 list_.append(it)
                 it.eui = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Eui")
+                    reader.read_element_content_as_string("Eui")
                 )
-                _api_slot(it, "tx_power", "txPower").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("TxPower")
-                _api_slot(it, "tx_coding", "txCoding").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("TxCoding")
-                _api_slot(it, "rx_coding", "rxCoding").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RxCoding")
-                _api_slot(it, "rx_lvl", "rxLvl").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RxLvl")
-                it.snr = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Snr")
-                _api_slot(it, "tx_power_modified", "txPowerModified").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("TxPowerModified")
+                it.tx_power = reader.read_element_content_as_int("TxPower")
+                it.tx_coding = reader.read_element_content_as_int("TxCoding")
+                it.rx_coding = reader.read_element_content_as_int("RxCoding")
+                it.rx_lvl = reader.read_element_content_as_int("RxLvl")
+                it.snr = reader.read_element_content_as_int("Snr")
+                it.tx_power_modified = reader.read_element_content_as_int(
+                    "TxPowerModified"
                 )
-                _api_slot(it, "tx_coding_modified", "txCodingModified").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("TxCodingModified")
+                it.tx_coding_modified = reader.read_element_content_as_int(
+                    "TxCodingModified"
                 )
-                _api_slot(it, "rx_coding_modified", "rxCodingModified").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("RxCodingModified")
+                it.rx_coding_modified = reader.read_element_content_as_int(
+                    "RxCodingModified"
                 )
-            _api_value(reader, "read_end_element", "readEndElement")("Communications")
+            reader.read_end_element("Communications")
         return list_
 
     def load(self, reader):
@@ -649,128 +557,88 @@ class GXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(GXDLMSObject, IGXDLMSBase
 
     def __saveMulticastEntries(self, writer):
         """Write the multicast entries entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "MulticastEntries"
-        )
+        writer.write_start_element("MulticastEntries")
         if self.multicast_entries:
             for it in self.multicast_entries:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Id", it.id
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Members", it.members
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("Id", it.id)
+                writer.write_element_string("Members", it.members)
+                writer.write_end_element()
+        writer.write_end_element()
 
     def __saveSwitchTable(self, writer):
         """Write the switch table entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")("SwitchTable")
+        writer.write_start_element("SwitchTable")
         if self.switch_table:
             for it in self.switch_table:
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Item", it
-                )
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_string("Item", it)
+        writer.write_end_element()
 
     def __saveDirectTable(self, writer):
         """Write the direct table entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")("DirectTable")
+        writer.write_start_element("DirectTable")
         if self.direct_table:
             for it in self.direct_table:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SourceSId", _api_value(it, "source_s_id", "sourceSId")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SourceLnId", _api_value(it, "source_ln_id", "sourceLnId")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SourceLcId", _api_value(it, "source_lc_id", "sourceLcId")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("SourceSId", it.source_s_id)
+                writer.write_element_string("SourceLnId", it.source_ln_id)
+                writer.write_element_string("SourceLcId", it.source_lc_id)
+                writer.write_element_string(
                     "DestinationSId",
-                    _api_value(it, "destination_s_id", "destinationSId"),
+                    it.destination_s_id,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "DestinationLnId",
-                    _api_value(it, "destination_ln_id", "destinationLnId"),
+                    it.destination_ln_id,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "DestinationLcId",
-                    _api_value(it, "destination_lc_id", "destinationLcId"),
+                    it.destination_lc_id,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Did", GXByteBuffer.hex(it.did, False)
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_string("Did", GXByteBuffer.hex(it.did, False))
+                writer.write_end_element()
+        writer.write_end_element()
 
     def __saveAvailableSwitches(self, writer):
         """Write the available switches entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "AvailableSwitches"
-        )
+        writer.write_start_element("AvailableSwitches")
         if self.available_switches:
             for it in self.available_switches:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Sna", GXByteBuffer.hex(it.sna, False)
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "LsId", _api_value(it, "ls_id", "lsId")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Level", it.level
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RxLevel", _api_value(it, "rx_level", "rxLevel")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RxSnr", _api_value(it, "rx_snr", "rxSnr")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("Sna", GXByteBuffer.hex(it.sna, False))
+                writer.write_element_string("LsId", it.ls_id)
+                writer.write_element_string("Level", it.level)
+                writer.write_element_string("RxLevel", it.rx_level)
+                writer.write_element_string("RxSnr", it.rx_snr)
+                writer.write_end_element()
+        writer.write_end_element()
 
     def __saveCommunications(self, writer):
         """Write the communications entries to their persisted representation."""
-        _api_value(writer, "write_start_element", "writeStartElement")("Communications")
+        writer.write_start_element("Communications")
         if self.communications:
             for it in self.communications:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Eui", GXByteBuffer.hex(it.eui, False)
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "TxPower", _api_value(it, "tx_power", "txPower")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "TxCoding", _api_value(it, "tx_coding", "txCoding")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RxCoding", _api_value(it, "rx_coding", "rxCoding")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RxLvl", _api_value(it, "rx_lvl", "rxLvl")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Snr", it.snr
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("Eui", GXByteBuffer.hex(it.eui, False))
+                writer.write_element_string("TxPower", it.tx_power)
+                writer.write_element_string("TxCoding", it.tx_coding)
+                writer.write_element_string("RxCoding", it.rx_coding)
+                writer.write_element_string("RxLvl", it.rx_lvl)
+                writer.write_element_string("Snr", it.snr)
+                writer.write_element_string(
                     "TxPowerModified",
-                    _api_value(it, "tx_power_modified", "txPowerModified"),
+                    it.tx_power_modified,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "TxCodingModified",
-                    _api_value(it, "tx_coding_modified", "txCodingModified"),
+                    it.tx_coding_modified,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "RxCodingModified",
-                    _api_value(it, "rx_coding_modified", "rxCodingModified"),
+                    it.rx_coding_modified,
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_end_element()
+        writer.write_end_element()
 
     def save(self, writer):
         self.__saveMulticastEntries(writer)

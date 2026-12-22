@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSNotify; obsolete spellings remain compatible."""
 
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -40,14 +38,12 @@ from .GXDLMSSettings import GXDLMSSettings
 from .ValueEventArgs import ValueEventArgs
 from .GXDateTime import GXDateTime
 from .internal._GXCommon import _GXCommon
-from .enums.Command import Command
 from .GXDLMS import GXDLMS
 from .GXDLMSLNParameters import GXDLMSLNParameters
 from .GXByteBuffer import GXByteBuffer
 from .GXDLMSSNParameters import GXDLMSSNParameters
 from .VariableAccessSpecification import VariableAccessSpecification
-from .enums.DataType import DataType
-from .enums.Conformance import Conformance
+from .enums import Command, Conformance, DataType, ServiceClass
 
 
 # pylint: disable=bad-option-value,useless-object-inheritance,too-many-public-methods
@@ -85,22 +81,14 @@ class GXDLMSNotify(object):
         """Initialize GXDLMSNotify with the supplied configuration."""
         self.settings = GXDLMSSettings(True, None)
         self.use_logical_name_referencing = use_logical_name_referencing
-        _api_slot(self.settings, "client_address", "clientAddress").value = (
-            client_address
-        )
-        _api_slot(self.settings, "server_address", "serverAddress").value = (
-            server_address
-        )
-        _api_slot(self.settings, "interface_type", "interfaceType").value = (
-            interface_type
-        )
+        self.settings.client_address = client_address
+        self.settings.server_address = server_address
+        self.settings.interface_type = interface_type
 
     @_canonical_api("getConformance", "get_conformance", "instance", {}, "method")
     def get_conformance(self):
         """What kind of services are used."""
-        return _api_value(
-            self.settings, "negotiated_conformance", "negotiatedConformance"
-        )
+        return self.settings.negotiated_conformance
 
     getConformance = _deprecated_method(
         get_conformance, "getConformance", "get_conformance"
@@ -109,9 +97,7 @@ class GXDLMSNotify(object):
     @_canonical_api("setConformance", "set_conformance", "instance", {}, "method")
     def set_conformance(self, value):
         """What kind of services are used."""
-        _api_slot(
-            self.settings, "negotiated_conformance", "negotiatedConformance"
-        ).value = value
+        self.settings.negotiated_conformance = value
 
     setConformance = _deprecated_method(
         set_conformance, "setConformance", "set_conformance"
@@ -166,7 +152,7 @@ class GXDLMSNotify(object):
     )
     def get_max_receive_pdu_size(self):
         """Return the current max receive pdusize value."""
-        return _api_value(self.settings, "max_pdu_size", "maxPduSize")
+        return self.settings.max_pdu_size
 
     getMaxReceivePDUSize = _deprecated_method(
         get_max_receive_pdu_size, "getMaxReceivePDUSize", "get_max_receive_pdu_size"
@@ -177,7 +163,7 @@ class GXDLMSNotify(object):
     )
     def set_max_receive_pdu_size(self, value):
         """Update the configured max receive pdusize value."""
-        _api_slot(self.settings, "max_pdu_size", "maxPduSize").value = value
+        self.settings.max_pdu_size = value
 
     setMaxReceivePDUSize = _deprecated_method(
         set_max_receive_pdu_size, "setMaxReceivePDUSize", "set_max_receive_pdu_size"
@@ -208,11 +194,7 @@ class GXDLMSNotify(object):
     )
     def get_use_logical_name_referencing(self):
         """Return the current use logical name referencing value."""
-        return _api_value(
-            self.settings,
-            "get_use_logical_name_referencing",
-            "getUseLogicalNameReferencing",
-        )()
+        return self.settings.get_use_logical_name_referencing()
 
     getUseLogicalNameReferencing = _deprecated_method(
         get_use_logical_name_referencing,
@@ -229,11 +211,7 @@ class GXDLMSNotify(object):
     )
     def set_use_logical_name_referencing(self, value):
         """Update the configured use logical name referencing value."""
-        _api_value(
-            self.settings,
-            "set_use_logical_name_referencing",
-            "setUseLogicalNameReferencing",
-        )(value)
+        self.settings.set_use_logical_name_referencing(value)
 
     setUseLogicalNameReferencing = _deprecated_method(
         set_use_logical_name_referencing,
@@ -283,7 +261,7 @@ class GXDLMSNotify(object):
     @_canonical_api("getServiceClass", "get_service_class", "instance", {}, "method")
     def get_service_class(self):
         """Return the current service class value."""
-        return _api_value(self.settings, "service_class", "serviceClass")
+        return self.settings.service_class
 
     getServiceClass = _deprecated_method(
         get_service_class, "getServiceClass", "get_service_class"
@@ -292,7 +270,7 @@ class GXDLMSNotify(object):
     @_canonical_api("setServiceClass", "set_service_class", "instance", {}, "method")
     def set_service_class(self, value):
         """Update the configured service class value."""
-        _api_slot(self.settings, "service_class", "serviceClass").value = value
+        self.settings.service_class = value
 
     setServiceClass = _deprecated_method(
         set_service_class, "setServiceClass", "set_service_class"
@@ -308,14 +286,14 @@ class GXDLMSNotify(object):
     @_canonical_api("getInvokeID", "get_invoke_id", "instance", {}, "method")
     def get_invoke_id(self):
         """Return the current invoke id value."""
-        return _api_value(self.settings, "invoke_id", "invokeId")
+        return self.settings.invoke_id
 
     getInvokeID = _deprecated_method(get_invoke_id, "getInvokeID", "get_invoke_id")
 
     @_canonical_api("setInvokeID", "set_invoke_id", "instance", {}, "method")
     def set_invoke_id(self, value):
         """Update the configured invoke id value."""
-        _api_slot(self.settings, "invoke_id", "invokeID").value = value
+        self.settings.invoke_id_legacy = value
 
     setInvokeID = _deprecated_method(set_invoke_id, "setInvokeID", "set_invoke_id")
 
@@ -362,8 +340,8 @@ class GXDLMSNotify(object):
         """Add value of COSEM object to byte buffer.  AddData method can be used with GetDataNotificationMessage -method.  DLMS specification do not specify the structure of Data-Notification body.  So each manufacture can sent different data. COSEM object. Attribute index. Byte buffer."""
         dt = None
         e = ValueEventArgs(self.settings, obj, index, 0, None)
-        value = _api_value(obj, "get_value", "getValue")(self.settings, e)
-        dt = _api_value(obj, "get_data_type", "getDataType")(index)
+        value = obj.get_value(self.settings, e)
+        dt = obj.get_data_type(index)
         if dt == DataType.NONE and value:
             dt = _GXCommon.get_dlms_data_type(value)
         _GXCommon.set_data(self.settings, buff, dt, value)
@@ -404,8 +382,7 @@ class GXDLMSNotify(object):
             )
             reply = GXDLMS.get_sn_messages(p2)
         if (
-            _api_value(self.settings, "negotiated_conformance", "negotiatedConformance")
-            & Conformance.GENERAL_BLOCK_TRANSFER
+            self.settings.negotiated_conformance & Conformance.GENERAL_BLOCK_TRANSFER
             == 0
             and len(reply) != 1
         ):
@@ -439,24 +416,21 @@ class GXDLMSNotify(object):
         if push is None:
             raise ValueError("push")
         buff = GXByteBuffer()
-        _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _GXCommon.set_object_count(
-            len(_api_value(push, "push_object_list", "pushObjectList")), buff
-        )
-        for k, v in _api_value(push, "push_object_list", "pushObjectList"):
-            if _api_value(v, "attribute_index", "attributeIndex") == 0:
-                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                count = _api_value(k, "get_attribute_count", "getAttributeCount")()
+        buff.set_uint8(DataType.STRUCTURE)
+        _GXCommon.set_object_count(len(push.push_object_list), buff)
+        for k, v in push.push_object_list:
+            if v.attribute_index == 0:
+                buff.set_uint8(DataType.STRUCTURE)
+                count = k.get_attribute_count()
                 _GXCommon.set_object_count(count, buff)
                 for index in range(1, count):
                     self.add_data(k, index, buff)
             else:
-                self.add_data(
-                    k, _api_value(v, "attribute_index", "attributeIndex"), buff
-                )
+                self.add_data(k, v.attribute_index, buff)
         if push.version >= 2 and push.push_operation_method == 2:
+            # pylint: disable-next=protected-access
             return push._confirmed_frames(self.settings, date, buff.array())
-        from .enums.ServiceClass import ServiceClass
+
         previous = self.settings.service_class
         try:
             self.settings.service_class = ServiceClass.UN_CONFIRMED
@@ -466,6 +440,7 @@ class GXDLMSNotify(object):
 
     def retry_push(self, push, timeout_seconds):
         """Poll from the original transport loop and send any returned frames."""
+        # pylint: disable-next=protected-access
         return push._confirmed_frames(self.settings, timeout=timeout_seconds)
 
     generatePushSetupMessages = _deprecated_method(
@@ -488,15 +463,9 @@ class GXDLMSNotify(object):
         reply = None
         if self.use_logical_name_referencing:
             for k, v in list_:
-                _api_value(buff, "set_uint16", "setUInt16")(
-                    _api_value(k, "object_type", "objectType")
-                )
-                buff.set(
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(k, "logical_name", "logicalName")
-                    )
-                )
-                _api_value(buff, "set_uint8", "setUInt8")(v)
+                buff.set_uint16(k.object_type)
+                buff.set(_GXCommon.logical_name_to_bytes(k.logical_name))
+                buff.set_uint8(v)
                 self.add_data(k, v, buff)
             p = GXDLMSLNParameters(
                 self.settings, 0, Command.EVENT_NOTIFICATION, 0, None, buff, 0xFF
@@ -508,12 +477,10 @@ class GXDLMSNotify(object):
                 self.settings, Command.INFORMATION_REPORT, len(list_), 0xFF, None, buff
             )
             for k, v in list_:
-                _api_value(buff, "set_uint8", "setUInt8")(
-                    VariableAccessSpecification.VARIABLE_NAME
-                )
-                sn = _api_value(k, "short_name", "shortName")
+                buff.set_uint8(VariableAccessSpecification.VARIABLE_NAME)
+                sn = k.short_name
                 sn += (v - 1) * 8
-                _api_value(buff, "set_uint16", "setUInt16")(sn)
+                buff.set_uint16(sn)
             _GXCommon.set_object_count(len(list_), buff)
             for k, v in list_:
                 self.add_data(k, v, buff)

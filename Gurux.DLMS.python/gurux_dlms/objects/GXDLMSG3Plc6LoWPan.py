@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSG3Plc6LoWPan; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -666,9 +664,9 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             ret = self.__securityLevel
         elif e.index == 5:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__prefixTable is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__prefixTable), bb)
                 for it in self.__prefixTable:
@@ -676,27 +674,25 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             ret = bb.array()
         elif e.index == 6:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__routingConfiguration is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.routing_configuration), bb)
                 for it in self.__routingConfiguration:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(14)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(14)
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT8,
-                        _api_value(it, "net_traversal_time", "netTraversalTime"),
+                        it.net_traversal_time,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(
-                            it, "routing_table_entry_ttl", "routingTableEntryTtl"
-                        ),
+                        it.routing_table_entry_ttl,
                     )
                     _GXCommon.set_data(settings, bb, DataType.UINT8, it.kr)
                     _GXCommon.set_data(settings, bb, DataType.UINT8, it.km)
@@ -708,102 +704,98 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
                         settings,
                         bb,
                         DataType.UINT8,
-                        _api_value(it, "rreq_retries", "rreqRetries"),
+                        it.rreq_retries,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT8,
-                        _api_value(it, "rreq_req_wait", "rreqReqWait"),
+                        it.rreq_req_wait,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(
-                            it, "blacklist_table_entry_ttl", "blacklistTableEntryTtl"
-                        ),
+                        it.blacklist_table_entry_ttl,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.BOOLEAN,
-                        _api_value(
-                            it, "unicast_rreq_gen_enable", "unicastRreqGenEnable"
-                        ),
+                        it.unicast_rreq_gen_enable,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.BOOLEAN,
-                        _api_value(it, "rlc_enabled", "rlcEnabled"),
+                        it.rlc_enabled,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT8,
-                        _api_value(it, "add_rev_link_cost", "addRevLinkCost"),
+                        it.add_rev_link_cost,
                     )
             ret = bb.array()
         elif e.index == 7:
             ret = self.__broadcastLogTableEntryTtl
         elif e.index == 8:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__routingTable is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__routingTable), bb)
                 for it in self.__routingTable:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(6)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(6)
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "destination_address", "destinationAddress"),
+                        it.destination_address,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "next_hop_address", "nextHopAddress"),
+                        it.next_hop_address,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "route_cost", "routeCost"),
+                        it.route_cost,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT8,
-                        _api_value(it, "hop_count", "hopCount"),
+                        it.hop_count,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT8,
-                        _api_value(it, "weak_link_count", "weakLinkCount"),
+                        it.weak_link_count,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "valid_time", "validTime"),
+                        it.valid_time,
                     )
             ret = bb.array()
         elif e.index == 9:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__contextInformationTable is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__contextInformationTable), bb)
                 for it in self.__contextInformationTable:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(5)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(5)
                     _GXCommon.set_data(settings, bb, DataType.BITSTRING, it.cid)
                     if it.context:
                         _GXCommon.set_data(
@@ -817,56 +809,56 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "valid_lifetime", "validLifetime"),
+                        it.valid_lifetime,
                     )
             ret = bb.array()
         elif e.index == 10:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__blacklistTable is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__blacklistTable), bb)
                 for k, v in self.__blacklistTable:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(2)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(2)
                     _GXCommon.set_data(settings, bb, DataType.UINT16, k)
                     _GXCommon.set_data(settings, bb, DataType.UINT16, v)
             ret = bb.array()
         elif e.index == 11:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__broadcastLogTable is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__broadcastLogTable), bb)
                 for it in self.__broadcastLogTable:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(3)
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(3)
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "source_address", "sourceAddress"),
+                        it.source_address,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT8,
-                        _api_value(it, "sequence_number", "sequenceNumber"),
+                        it.sequence_number,
                     )
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "valid_time", "validTime"),
+                        it.valid_time,
                     )
             ret = bb.array()
         elif e.index == 12:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__groupTable is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__groupTable), bb)
                 for it in self.__groupTable:
@@ -890,9 +882,9 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             ret = self.__defaultCoordRouteEnabled
         elif e.index == 21:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.__destinationAddress is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.__destinationAddress), bb)
                 for it in self.__destinationAddress:
@@ -982,28 +974,20 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             if e.value:
                 for arr in e.value:
                     it = GXDLMSRoutingConfiguration()
-                    _api_slot(it, "net_traversal_time", "netTraversalTime").value = arr[
-                        0
-                    ]
-                    _api_slot(
-                        it, "routing_table_entry_ttl", "routingTableEntryTtl"
-                    ).value = arr[1]
+                    it.net_traversal_time = arr[0]
+                    it.routing_table_entry_ttl = arr[1]
                     it.kr = arr[2]
                     it.km = arr[3]
                     it.kc = arr[4]
                     it.kq = arr[5]
                     it.kh = arr[6]
                     it.krt = arr[7]
-                    _api_slot(it, "rreq_retries", "rreqRetries").value = arr[8]
-                    _api_slot(it, "rreq_req_wait", "rreqReqWait").value = arr[9]
-                    _api_slot(
-                        it, "blacklist_table_entry_ttl", "blacklistTableEntryTtl"
-                    ).value = arr[10]
-                    _api_slot(
-                        it, "unicast_rreq_gen_enable", "unicastRreqGenEnable"
-                    ).value = arr[11]
-                    _api_slot(it, "rlc_enabled", "rlcEnabled").value = arr[12]
-                    _api_slot(it, "add_rev_link_cost", "addRevLinkCost").value = arr[13]
+                    it.rreq_retries = arr[8]
+                    it.rreq_req_wait = arr[9]
+                    it.blacklist_table_entry_ttl = arr[10]
+                    it.unicast_rreq_gen_enable = arr[11]
+                    it.rlc_enabled = arr[12]
+                    it.add_rev_link_cost = arr[13]
                     self.__routingConfiguration.append(it)
         elif e.index == 7:
             self.__broadcastLogTableEntryTtl = e.value
@@ -1012,14 +996,12 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             if e.value:
                 for arr in e.value:
                     it = GXDLMSRoutingTable()
-                    _api_slot(it, "destination_address", "destinationAddress").value = (
-                        arr[0]
-                    )
-                    _api_slot(it, "next_hop_address", "nextHopAddress").value = arr[1]
-                    _api_slot(it, "route_cost", "routeCost").value = arr[2]
-                    _api_slot(it, "hop_count", "hopCount").value = arr[3]
-                    _api_slot(it, "weak_link_count", "weakLinkCount").value = arr[4]
-                    _api_slot(it, "valid_time", "validTime").value = arr[5]
+                    it.destination_address = arr[0]
+                    it.next_hop_address = arr[1]
+                    it.route_cost = arr[2]
+                    it.hop_count = arr[3]
+                    it.weak_link_count = arr[4]
+                    it.valid_time = arr[5]
                     self.__routingTable.append(it)
         elif e.index == 9:
             self.__contextInformationTable.clear()
@@ -1029,7 +1011,7 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
                     it.cid = arr[0]
                     it.context = arr[2]
                     it.compression = arr[3]
-                    _api_slot(it, "valid_lifetime", "validLifetime").value = arr[4]
+                    it.valid_lifetime = arr[4]
                     self.__contextInformationTable.append(it)
         elif e.index == 10:
             self.__blacklistTable.clear()
@@ -1041,9 +1023,9 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             if e.value:
                 for arr in e.value:
                     it = GXDLMSBroadcastLogTable()
-                    _api_slot(it, "source_address", "sourceAddress").value = arr[0]
-                    _api_slot(it, "sequence_number", "sequenceNumber").value = arr[1]
-                    _api_slot(it, "valid_time", "validTime").value = arr[2]
+                    it.source_address = arr[0]
+                    it.sequence_number = arr[1]
+                    it.valid_time = arr[2]
                     self.__broadcastLogTable.append(it)
         elif e.index == 12:
             self.__groupTable.clear()
@@ -1110,25 +1092,29 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             self.__destinationAddress,
             self.__lowLQI,
             self.__highLQI,
-        ) + ((
-            self.delay_low_lqi,
-            self.delay_high_lqi,
-            self.rreq_jitter_low_lqi,
-            self.rreq_jitter_high_lqi,
-            self.trickle_data_enabled,
-            self.trickle_lqi_threshold_low,
-            self.trickle_step,
-            self.trickle_imin,
-            self.trickle_max_ki,
-            self.trickle_adaptive_imin,
-            self.trickle_adaptive_ki,
-            self.cluster_trickle_enabled,
-            self.cluster_min_lqi,
-            self.cluster_trickle_k,
-            self.cluster_rreq_route_cost_deviation,
-            self.cluster_trickle_i,
-            self.trickle_lqi_threshold_high,
-        ) if self.version >= 4 else ())
+        ) + (
+            (
+                self.delay_low_lqi,
+                self.delay_high_lqi,
+                self.rreq_jitter_low_lqi,
+                self.rreq_jitter_high_lqi,
+                self.trickle_data_enabled,
+                self.trickle_lqi_threshold_low,
+                self.trickle_step,
+                self.trickle_imin,
+                self.trickle_max_ki,
+                self.trickle_adaptive_imin,
+                self.trickle_adaptive_ki,
+                self.cluster_trickle_enabled,
+                self.cluster_min_lqi,
+                self.cluster_trickle_k,
+                self.cluster_rreq_route_cost_deviation,
+                self.cluster_trickle_i,
+                self.trickle_lqi_threshold_high,
+            )
+            if self.version >= 4
+            else ()
+        )
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -1159,25 +1145,29 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Destination address"),
             _GXLocalizer.gettext("Low lqi"),
             _GXLocalizer.gettext("High lqi"),
-        ) + ((
-            _GXLocalizer.gettext("Delay low lqi"),
-            _GXLocalizer.gettext("Delay high lqi"),
-            _GXLocalizer.gettext("Rreq jitter low lqi"),
-            _GXLocalizer.gettext("Rreq jitter high lqi"),
-            _GXLocalizer.gettext("Trickle data enabled"),
-            _GXLocalizer.gettext("Trickle lqi threshold low"),
-            _GXLocalizer.gettext("Trickle step"),
-            _GXLocalizer.gettext("Trickle imin"),
-            _GXLocalizer.gettext("Trickle max ki"),
-            _GXLocalizer.gettext("Trickle adaptive imin"),
-            _GXLocalizer.gettext("Trickle adaptive ki"),
-            _GXLocalizer.gettext("Cluster trickle enabled"),
-            _GXLocalizer.gettext("Cluster min lqi"),
-            _GXLocalizer.gettext("Cluster trickle k"),
-            _GXLocalizer.gettext("Cluster rreq route cost deviation"),
-            _GXLocalizer.gettext("Cluster trickle i"),
-            _GXLocalizer.gettext("Trickle lqi threshold high"),
-        ) if self.version >= 4 else ())
+        ) + (
+            (
+                _GXLocalizer.gettext("Delay low lqi"),
+                _GXLocalizer.gettext("Delay high lqi"),
+                _GXLocalizer.gettext("Rreq jitter low lqi"),
+                _GXLocalizer.gettext("Rreq jitter high lqi"),
+                _GXLocalizer.gettext("Trickle data enabled"),
+                _GXLocalizer.gettext("Trickle lqi threshold low"),
+                _GXLocalizer.gettext("Trickle step"),
+                _GXLocalizer.gettext("Trickle imin"),
+                _GXLocalizer.gettext("Trickle max ki"),
+                _GXLocalizer.gettext("Trickle adaptive imin"),
+                _GXLocalizer.gettext("Trickle adaptive ki"),
+                _GXLocalizer.gettext("Cluster trickle enabled"),
+                _GXLocalizer.gettext("Cluster min lqi"),
+                _GXLocalizer.gettext("Cluster trickle k"),
+                _GXLocalizer.gettext("Cluster rreq route cost deviation"),
+                _GXLocalizer.gettext("Cluster trickle i"),
+                _GXLocalizer.gettext("Trickle lqi threshold high"),
+            )
+            if self.version >= 4
+            else ()
+        )
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -1303,498 +1293,285 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
     def __loadPrefixTable(self, reader):
         """Restore the prefix table entries from their persisted representation."""
         self.__prefixTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "PrefixTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Value", False
-            ):
-                self.__prefixTable.append(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Value")
-                )
-            _api_value(reader, "read_end_element", "readEndElement")("PrefixTable")
+        if reader.is_start_element("PrefixTable", True):
+            while reader.is_start_element("Value", False):
+                self.__prefixTable.append(reader.read_element_content_as_int("Value"))
+            reader.read_end_element("PrefixTable")
 
     def __loadRoutingConfiguration(self, reader):
         """Restore the routing configuration entries from their persisted representation."""
         self.__routingConfiguration.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "RoutingConfiguration", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("RoutingConfiguration", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSRoutingConfiguration()
                 self.__routingConfiguration.append(it)
-                _api_slot(it, "net_traversal_time", "netTraversalTime").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("NetTraversalTime")
+                it.net_traversal_time = reader.read_element_content_as_int(
+                    "NetTraversalTime"
                 )
-                _api_slot(
-                    it, "routing_table_entry_ttl", "routingTableEntryTtl"
-                ).value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )(
+                it.routing_table_entry_ttl = reader.read_element_content_as_int(
                     "RoutingTableEntryTtl"
                 )
-                it.kr = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Kr")
-                it.km = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Km")
-                it.kc = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Kc")
-                it.kq = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Kq")
-                it.kh = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Kh")
-                it.krt = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Krt")
-                _api_slot(it, "rreq_retries", "rreqRetries").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RreqRetries")
-                _api_slot(it, "rreq_req_wait", "rreqReqWait").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RreqReqWait")
-                _api_slot(
-                    it, "blacklist_table_entry_ttl", "blacklistTableEntryTtl"
-                ).value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )(
+                it.kr = reader.read_element_content_as_int("Kr")
+                it.km = reader.read_element_content_as_int("Km")
+                it.kc = reader.read_element_content_as_int("Kc")
+                it.kq = reader.read_element_content_as_int("Kq")
+                it.kh = reader.read_element_content_as_int("Kh")
+                it.krt = reader.read_element_content_as_int("Krt")
+                it.rreq_retries = reader.read_element_content_as_int("RreqRetries")
+                it.rreq_req_wait = reader.read_element_content_as_int("RreqReqWait")
+                it.blacklist_table_entry_ttl = reader.read_element_content_as_int(
                     "BlacklistTableEntryTtl"
                 )
-                _api_slot(
-                    it, "unicast_rreq_gen_enable", "unicastRreqGenEnable"
-                ).value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("UnicastRreqGenEnable")
-                    != 0
+                it.unicast_rreq_gen_enable = (
+                    reader.read_element_content_as_int("UnicastRreqGenEnable") != 0
                 )
-                _api_slot(it, "rlc_enabled", "rlcEnabled").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("RlcEnabled")
-                    != 0
+                it.rlc_enabled = reader.read_element_content_as_int("RlcEnabled") != 0
+                it.add_rev_link_cost = reader.read_element_content_as_int(
+                    "AddRevLinkCost"
                 )
-                _api_slot(it, "add_rev_link_cost", "addRevLinkCost").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("AddRevLinkCost")
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "RoutingConfiguration"
-            )
+            reader.read_end_element("RoutingConfiguration")
 
     def __loadRoutingTable(self, reader):
         """Restore the routing table entries from their persisted representation."""
         self.__routingTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "RoutingTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("RoutingTable", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSRoutingTable()
                 self.__routingTable.append(it)
-                _api_slot(it, "destination_address", "destinationAddress").value = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("DestinationAddress")
+                it.destination_address = reader.read_element_content_as_int(
+                    "DestinationAddress"
                 )
-                _api_slot(it, "next_hop_address", "nextHopAddress").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("NextHopAddress")
-                _api_slot(it, "route_cost", "routeCost").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RouteCost")
-                _api_slot(it, "hop_count", "hopCount").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("HopCount")
-                _api_slot(it, "weak_link_count", "weakLinkCount").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("WeakLinkCount")
-                _api_slot(it, "valid_time", "validTime").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ValidTime")
-            _api_value(reader, "read_end_element", "readEndElement")("RoutingTable")
+                it.next_hop_address = reader.read_element_content_as_int(
+                    "NextHopAddress"
+                )
+                it.route_cost = reader.read_element_content_as_int("RouteCost")
+                it.hop_count = reader.read_element_content_as_int("HopCount")
+                it.weak_link_count = reader.read_element_content_as_int("WeakLinkCount")
+                it.valid_time = reader.read_element_content_as_int("ValidTime")
+            reader.read_end_element("RoutingTable")
 
     def __loadContextInformationTable(self, reader):
         """Restore the context information table entries from their persisted representation."""
         self.__contextInformationTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ContextInformationTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("ContextInformationTable", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSContextInformationTable()
                 self.__contextInformationTable.append(it)
-                it.cid = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("CID")
+                it.cid = reader.read_element_content_as_string("CID")
                 it.context = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Context")
+                    reader.read_element_content_as_string("Context")
                 )
-                it.compression = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Compression")
-                    != 0
-                )
-                _api_slot(it, "valid_lifetime", "validLifetime").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ValidLifetime")
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "ContextInformationTable"
-            )
+                it.compression = reader.read_element_content_as_int("Compression") != 0
+                it.valid_lifetime = reader.read_element_content_as_int("ValidLifetime")
+            reader.read_end_element("ContextInformationTable")
 
     def __loadBlacklistTable(self, reader):
         """Restore the blacklist table entries from their persisted representation."""
         self.__blacklistTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "BlacklistTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                k = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Key")
-                v = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Value")
+        if reader.is_start_element("BlacklistTable", True):
+            while reader.is_start_element("Item", True):
+                k = reader.read_element_content_as_int("Key")
+                v = reader.read_element_content_as_int("Value")
                 self.__blacklistTable.append((k, v))
-            _api_value(reader, "read_end_element", "readEndElement")("BlacklistTable")
+            reader.read_end_element("BlacklistTable")
 
     def __loadBroadcastLogTable(self, reader):
         """Restore the broadcast log table entries from their persisted representation."""
         self.__broadcastLogTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "BroadcastLogTable", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("BroadcastLogTable", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSBroadcastLogTable()
                 self.__broadcastLogTable.append(it)
-                _api_slot(it, "source_address", "sourceAddress").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SourceAddress")
-                _api_slot(it, "sequence_number", "sequenceNumber").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SequenceNumber")
-                _api_slot(it, "valid_time", "validTime").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ValidTime")
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "BroadcastLogTable"
-            )
+                it.source_address = reader.read_element_content_as_int("SourceAddress")
+                it.sequence_number = reader.read_element_content_as_int(
+                    "SequenceNumber"
+                )
+                it.valid_time = reader.read_element_content_as_int("ValidTime")
+            reader.read_end_element("BroadcastLogTable")
 
     def __loadGroupTable(self, reader):
         """Restore the group table entries from their persisted representation."""
         self.__groupTable.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")("GroupTable", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Value", False
-            ):
-                self.__groupTable.append(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Value")
-                )
-            _api_value(reader, "read_end_element", "readEndElement")("GroupTable")
+        if reader.is_start_element("GroupTable", True):
+            while reader.is_start_element("Value", False):
+                self.__groupTable.append(reader.read_element_content_as_int("Value"))
+            reader.read_end_element("GroupTable")
 
     def __loadDestinationAddress(self, reader):
         """Restore the destination address entries from their persisted representation."""
         self.__destinationAddress.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "DestinationAddress", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Value", False
-            ):
+        if reader.is_start_element("DestinationAddress", True):
+            while reader.is_start_element("Value", False):
                 self.__destinationAddress.append(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Value")
+                    reader.read_element_content_as_int("Value")
                 )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "DestinationAddress"
-            )
+            reader.read_end_element("DestinationAddress")
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.__maxHops = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaxHops")
-        self.__weakLqiValue = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("WeakLqiValue")
-        self.__securityLevel = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("SecurityLevel")
+        self.__maxHops = reader.read_element_content_as_int("MaxHops")
+        self.__weakLqiValue = reader.read_element_content_as_int("WeakLqiValue")
+        self.__securityLevel = reader.read_element_content_as_int("SecurityLevel")
         self.__loadPrefixTable(reader)
         self.__loadRoutingConfiguration(reader)
-        self.__broadcastLogTableEntryTtl = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BroadcastLogTableEntryTtl")
+        self.__broadcastLogTableEntryTtl = reader.read_element_content_as_int(
+            "BroadcastLogTableEntryTtl"
+        )
         self.__loadRoutingTable(reader)
         self.__loadContextInformationTable(reader)
         self.__loadBlacklistTable(reader)
         self.__loadBroadcastLogTable(reader)
         self.__loadGroupTable(reader)
-        self.__maxJoinWaitTime = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaxJoinWaitTime")
-        self.__pathDiscoveryTime = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("PathDiscoveryTime")
-        self.__activeKeyIndex = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ActiveKeyIndex")
-        self.__metricType = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MetricType")
-        self.__coordShortAddress = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CoordShortAddress")
+        self.__maxJoinWaitTime = reader.read_element_content_as_int("MaxJoinWaitTime")
+        self.__pathDiscoveryTime = reader.read_element_content_as_int(
+            "PathDiscoveryTime"
+        )
+        self.__activeKeyIndex = reader.read_element_content_as_int("ActiveKeyIndex")
+        self.__metricType = reader.read_element_content_as_int("MetricType")
+        self.__coordShortAddress = reader.read_element_content_as_int(
+            "CoordShortAddress"
+        )
         self.__disableDefaultRouting = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("DisableDefaultRouting")
-            != 0
+            reader.read_element_content_as_int("DisableDefaultRouting") != 0
         )
-        self.__deviceType = DeviceType(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("DeviceType")
-        )
+        self.__deviceType = DeviceType(reader.read_element_content_as_int("DeviceType"))
         self.__defaultCoordRouteEnabled = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("DefaultCoordRouteEnabled")
-            != 0
+            reader.read_element_content_as_int("DefaultCoordRouteEnabled") != 0
         )
         self.__loadDestinationAddress(reader)
-        self.__lowLQI = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("LowLQI")
-        self.__highLQI = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("HighLQI")
+        self.__lowLQI = reader.read_element_content_as_int("LowLQI")
+        self.__highLQI = reader.read_element_content_as_int("HighLQI")
 
     def __savePrefixTable(self, writer):
         """Write the prefix table entries to their persisted representation."""
         if self.__prefixTable:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "PrefixTable"
-            )
+            writer.write_start_element("PrefixTable")
             for it in self.__prefixTable:
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Value", it
-                )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_object("Value", it)
+            writer.write_end_element()
 
     def __saveRoutingConfiguration(self, writer):
         """Write the routing configuration entries to their persisted representation."""
         if self.__routingConfiguration:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "RoutingConfiguration"
-            )
+            writer.write_start_element("RoutingConfiguration")
             for it in self.__routingConfiguration:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string(
                     "NetTraversalTime",
-                    _api_value(it, "net_traversal_time", "netTraversalTime"),
+                    it.net_traversal_time,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "RoutingTableEntryTtl",
-                    _api_value(it, "routing_table_entry_ttl", "routingTableEntryTtl"),
+                    it.routing_table_entry_ttl,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Kr", it.kr
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Km", it.km
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Kc", it.kc
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Kq", it.kq
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Kh", it.kh
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Krt", it.krt
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RreqRetries", _api_value(it, "rreq_retries", "rreqRetries")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RreqReqWait", _api_value(it, "rreq_req_wait", "rreqReqWait")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string("Kr", it.kr)
+                writer.write_element_string("Km", it.km)
+                writer.write_element_string("Kc", it.kc)
+                writer.write_element_string("Kq", it.kq)
+                writer.write_element_string("Kh", it.kh)
+                writer.write_element_string("Krt", it.krt)
+                writer.write_element_string("RreqRetries", it.rreq_retries)
+                writer.write_element_string("RreqReqWait", it.rreq_req_wait)
+                writer.write_element_string(
                     "BlacklistTableEntryTtl",
-                    _api_value(
-                        it, "blacklist_table_entry_ttl", "blacklistTableEntryTtl"
-                    ),
+                    it.blacklist_table_entry_ttl,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "UnicastRreqGenEnable",
-                    _api_value(it, "unicast_rreq_gen_enable", "unicastRreqGenEnable"),
+                    it.unicast_rreq_gen_enable,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RlcEnabled", _api_value(it, "rlc_enabled", "rlcEnabled")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string("RlcEnabled", it.rlc_enabled)
+                writer.write_element_string(
                     "AddRevLinkCost",
-                    _api_value(it, "add_rev_link_cost", "addRevLinkCost"),
+                    it.add_rev_link_cost,
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_end_element()
+            writer.write_end_element()
 
     def __saveRoutingTable(self, writer):
         """Write the routing table entries to their persisted representation."""
         if self.__routingTable:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "RoutingTable"
-            )
+            writer.write_start_element("RoutingTable")
             for it in self.__routingTable:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string(
                     "DestinationAddress",
-                    _api_value(it, "destination_address", "destinationAddress"),
+                    it.destination_address,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string(
                     "NextHopAddress",
-                    _api_value(it, "next_hop_address", "nextHopAddress"),
+                    it.next_hop_address,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RouteCost", _api_value(it, "route_cost", "routeCost")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "HopCount", _api_value(it, "hop_count", "hopCount")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "WeakLinkCount", _api_value(it, "weak_link_count", "weakLinkCount")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ValidTime", _api_value(it, "valid_time", "validTime")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_string("RouteCost", it.route_cost)
+                writer.write_element_string("HopCount", it.hop_count)
+                writer.write_element_string("WeakLinkCount", it.weak_link_count)
+                writer.write_element_string("ValidTime", it.valid_time)
+                writer.write_end_element()
+            writer.write_end_element()
 
     def __saveContextInformationTable(self, writer):
         """Write the context information table entries to their persisted representation."""
         if self.__contextInformationTable:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "ContextInformationTable"
-            )
+            writer.write_start_element("ContextInformationTable")
             for it in self.__contextInformationTable:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "CID", it.cid
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Context", GXByteBuffer.hex(it.context)
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Compression", it.compression
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ValidLifetime", _api_value(it, "valid_lifetime", "validLifetime")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("CID", it.cid)
+                writer.write_element_string("Context", GXByteBuffer.hex(it.context))
+                writer.write_element_string("Compression", it.compression)
+                writer.write_element_string("ValidLifetime", it.valid_lifetime)
+                writer.write_end_element()
+            writer.write_end_element()
 
     def __saveBlacklistTable(self, writer):
         """Write the blacklist table entries to their persisted representation."""
         if self.__blacklistTable:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "BlacklistTable"
-            )
+            writer.write_start_element("BlacklistTable")
             for k, v in self.__blacklistTable:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Key", k
-                )
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Value", v
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_object("Key", k)
+                writer.write_element_object("Value", v)
+                writer.write_end_element()
+            writer.write_end_element()
 
     def __saveBroadcastLogTable(self, writer):
         """Write the broadcast log table entries to their persisted representation."""
         if self.__broadcastLogTable:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "BroadcastLogTable"
-            )
+            writer.write_start_element("BroadcastLogTable")
             for it in self.__broadcastLogTable:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "SourceAddress", _api_value(it, "source_address", "sourceAddress")
-                )
-                _api_value(writer, "write_element_object", "writeElementObject")(
+                writer.write_start_element("Item")
+                writer.write_element_object("SourceAddress", it.source_address)
+                writer.write_element_object(
                     "SequenceNumber",
-                    _api_value(it, "sequence_number", "sequenceNumber"),
+                    it.sequence_number,
                 )
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "ValidTime", _api_value(it, "valid_time", "validTime")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_object("ValidTime", it.valid_time)
+                writer.write_end_element()
+            writer.write_end_element()
 
     def __saveGroupTable(self, writer):
         """Write the group table entries to their persisted representation."""
         if self.__groupTable:
-            _api_value(writer, "write_start_element", "writeStartElement")("GroupTable")
+            writer.write_start_element("GroupTable")
             for it in self.__groupTable:
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Value", it
-                )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_object("Value", it)
+            writer.write_end_element()
 
     def __saveDestinationAddress(self, writer):
         """Write the destination address entries to their persisted representation."""
         if self.__destinationAddress:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "DestinationAddress"
-            )
+            writer.write_start_element("DestinationAddress")
             for it in self.__destinationAddress:
-                _api_value(writer, "write_element_object", "writeElementObject")(
-                    "Value", it
-                )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_object("Value", it)
+            writer.write_end_element()
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxHops", self.__maxHops
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "WeakLqiValue", self.__weakLqiValue
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SecurityLevel", self.__securityLevel
-        )
+        writer.write_element_string("MaxHops", self.__maxHops)
+        writer.write_element_string("WeakLqiValue", self.__weakLqiValue)
+        writer.write_element_string("SecurityLevel", self.__securityLevel)
         self.__savePrefixTable(writer)
         self.__saveRoutingConfiguration(writer)
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "BroadcastLogTableEntryTtl", self.__broadcastLogTableEntryTtl
         )
         self.__saveRoutingTable(writer)
@@ -1802,36 +1579,20 @@ class GXDLMSG3Plc6LoWPan(GXDLMSObject, IGXDLMSBase):
         self.__saveBlacklistTable(writer)
         self.__saveBroadcastLogTable(writer)
         self.__saveGroupTable(writer)
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxJoinWaitTime", self.__maxJoinWaitTime
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PathDiscoveryTime", self.__pathDiscoveryTime
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ActiveKeyIndex", self.__activeKeyIndex
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MetricType", self.__metricType
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CoordShortAddress", self.__coordShortAddress
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("MaxJoinWaitTime", self.__maxJoinWaitTime)
+        writer.write_element_string("PathDiscoveryTime", self.__pathDiscoveryTime)
+        writer.write_element_string("ActiveKeyIndex", self.__activeKeyIndex)
+        writer.write_element_string("MetricType", self.__metricType)
+        writer.write_element_string("CoordShortAddress", self.__coordShortAddress)
+        writer.write_element_string(
             "DisableDefaultRouting", self.__disableDefaultRouting
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DeviceType", self.__deviceType
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("DeviceType", self.__deviceType)
+        writer.write_element_string(
             "DefaultCoordRouteEnabled", self.__defaultCoordRouteEnabled
         )
         self.__saveDestinationAddress(writer)
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "LowLQI", self.__lowLQI
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "HighLQI", self.__highLQI
-        )
+        writer.write_element_string("LowLQI", self.__lowLQI)
+        writer.write_element_string("HighLQI", self.__highLQI)
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSPrimeNbOfdmPlcMacSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -244,51 +243,37 @@ class GXDLMSPrimeNbOfdmPlcMacSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.mac_min_switch_search_time = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacMinSwitchSearchTime")
-        self.mac_max_promotion_pdu = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacMaxPromotionPdu")
-        self.mac_promotion_pdu_tx_period = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacPromotionPduTxPeriod")
-        self.mac_beacons_per_frame = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacBeaconsPerFrame")
-        self.mac_scp_max_tx_attempts = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacScpMaxTxAttempts")
-        self.mac_ctl_re_tx_timer = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacCtlReTxTimer")
-        self.mac_max_ctl_re_tx = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MacMaxCtlReTx")
+        self.mac_min_switch_search_time = reader.read_element_content_as_int(
+            "MacMinSwitchSearchTime"
+        )
+        self.mac_max_promotion_pdu = reader.read_element_content_as_int(
+            "MacMaxPromotionPdu"
+        )
+        self.mac_promotion_pdu_tx_period = reader.read_element_content_as_int(
+            "MacPromotionPduTxPeriod"
+        )
+        self.mac_beacons_per_frame = reader.read_element_content_as_int(
+            "MacBeaconsPerFrame"
+        )
+        self.mac_scp_max_tx_attempts = reader.read_element_content_as_int(
+            "MacScpMaxTxAttempts"
+        )
+        self.mac_ctl_re_tx_timer = reader.read_element_content_as_int("MacCtlReTxTimer")
+        self.mac_max_ctl_re_tx = reader.read_element_content_as_int("MacMaxCtlReTx")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "MacMinSwitchSearchTime", self.mac_min_switch_search_time
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MacMaxPromotionPdu", self.mac_max_promotion_pdu
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("MacMaxPromotionPdu", self.mac_max_promotion_pdu)
+        writer.write_element_string(
             "MacPromotionPduTxPeriod", self.mac_promotion_pdu_tx_period
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MacBeaconsPerFrame", self.mac_beacons_per_frame
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MacScpMaxTxAttempts", self.mac_scp_max_tx_attempts
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MacCtlReTxTimer", self.mac_ctl_re_tx_timer
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MacMaxCtlReTx", self.mac_max_ctl_re_tx
-        )
+        writer.write_element_string("MacBeaconsPerFrame", self.mac_beacons_per_frame)
+        writer.write_element_string("MacScpMaxTxAttempts", self.mac_scp_max_tx_attempts)
+        writer.write_element_string("MacCtlReTxTimer", self.mac_ctl_re_tx_timer)
+        writer.write_element_string("MacMaxCtlReTx", self.mac_max_ctl_re_tx)
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
     mac_beacons_per_frame, macBeaconsPerFrame = _migrated_attribute(

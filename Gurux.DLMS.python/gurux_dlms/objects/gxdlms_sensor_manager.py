@@ -35,6 +35,7 @@ from .gxdlms_monitored_value import GXDLMSMonitoredValue
 from ..GXDateTime import GXDateTime
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSSensorManager(_CosemObject):
     """Implement SensorManager attributes and protocol serialization.
 
@@ -124,7 +125,7 @@ class GXDLMSSensorManager(_CosemObject):
         self.scaler = 0
         self.unit = 0
         self.status = None
-        self.capture_time = GXDateTime(__import__("datetime").datetime(1970,1,1))
+        self.capture_time = GXDateTime(__import__("datetime").datetime(1970, 1, 1))
         self.raw_value_thresholds = []
         self.raw_value_actions = []
         self.processed_value = GXDLMSMonitoredValue()

@@ -29,8 +29,6 @@
 from __future__ import print_function
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -124,11 +122,11 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
         if not list_:
             raise ValueError("Invalid list. It is empty.")
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
-        _api_value(bb, "set_uint8", "setUInt8")(int(len(list_)))
+        bb.set_uint8(DataType.ARRAY)
+        bb.set_uint8(int(len(list_)))
         for it in list_:
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
             _GXCommon.set_data(None, bb, DataType.ENUM, it[0])
             tmp = GXDLMSSecureClient.encrypt(kek, it[1])
             _GXCommon.set_data(None, bb, DataType.OCTET_STRING, tmp)
@@ -153,14 +151,12 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
         if not list_:
             raise ValueError("Invalid list. It is empty.")
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
-        _api_value(bb, "set_uint8", "setUInt8")(int(len(list_)))
+        bb.set_uint8(DataType.ARRAY)
+        bb.set_uint8(int(len(list_)))
         for it in list_:
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
-            _GXCommon.set_data(
-                None, bb, DataType.ENUM, _api_value(it, "get_key", "getKey")()
-            )
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
+            _GXCommon.set_data(None, bb, DataType.ENUM, it.get_key())
             _GXCommon.set_data(None, bb, DataType.OCTET_STRING, it)
         return client.method(self, 3, bb.array(), DataType.ARRAY)
 
@@ -179,19 +175,10 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
         bb = GXByteBuffer()
         data = self.get_ephemeral_public_key_data(
             type_,
-            _api_value(
-                client.ciphering, "ephemeral_key_pair", "ephemeralKeyPair"
-            ).public,
+            client.ciphering.ephemeral_key_pair.public,
         )
         bb.set(data, 1, 64)
-        print(
-            "Signin public key: "
-            + str(
-                _api_value(
-                    client.ciphering, "signing_key_pair", "signingKeyPair"
-                ).public
-            )
-        )
+        print("Signin public key: " + str(client.ciphering.signing_key_pair.public))
         # sign = GXASymmetric.getEphemeralPublicKeySignature(type_ ,
         # client.ciphering.ephemeralKeyPair.public,
         # client.ciphering.signingKeyPair.private)
@@ -245,7 +232,9 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
                 raise ValueError("Issuer is empty.")
             GXAsn1Converter.from_byte_array(issuer)
         except Exception as error:
-            raise ValueError("Invalid issuer. Issuer must be in ASN1 format.") from error
+            raise ValueError(
+                "Invalid issuer. Issuer must be in ASN1 format."
+            ) from error
 
     verifyIssuer = _deprecated_method(verify_issuer, "verifyIssuer", "verify_issuer")
 
@@ -261,16 +250,16 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
         if not system_title:
             raise ValueError("Invalid system title.")
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(0)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(3)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(entity)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(type_)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(0)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(3)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(entity)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(type_)
         _GXCommon.set_data(None, bb, DataType.OCTET_STRING, system_title)
         return client.method(self, 7, bb.array(), DataType.STRUCTURE)
 
@@ -291,12 +280,12 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
         """Execute the export certificate by serial operation using the supplied protocol state."""
         self.verify_issuer(issuer)
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(1)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(1)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
         sn = GXAsn1Converter.to_byte_array(GXAsn1Integer(serial_number))
         _GXCommon.set_data(None, bb, DataType.OCTET_STRING, sn)
         _GXCommon.set_data(None, bb, DataType.OCTET_STRING, issuer)
@@ -318,16 +307,16 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
     def remove_certificate_by_entity(self, client, entity, type_, system_title):
         """Execute the remove certificate by entity operation using the supplied protocol state."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(0)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(3)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(entity)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(type_)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(0)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(3)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(entity)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(type_)
         _GXCommon.set_data(None, bb, DataType.OCTET_STRING, system_title)
         return client.method(self, 8, bb.array(), DataType.STRUCTURE)
 
@@ -347,12 +336,12 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
     def remove_certificate_by_serial(self, client, serial_number, issuer):
         """Execute the remove certificate by serial operation using the supplied protocol state."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-        _api_value(bb, "set_uint8", "setUInt8")(1)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
+        bb.set_uint8(DataType.ENUM)
+        bb.set_uint8(1)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
         _GXCommon.set_data(None, bb, DataType.OCTET_STRING, serial_number.encode())
         _GXCommon.set_data(None, bb, DataType.OCTET_STRING, issuer.encode())
         return client.method(self, 8, bb.array(), DataType.STRUCTURE)
@@ -374,11 +363,11 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
     def system_title_to_subject(cls, system_title):
         """Execute the system title to subject operation using the supplied protocol state."""
         bb = GXByteBuffer(system_title)
-        _api_value(bb, "set_uint8", "setUInt8")(0, 0)
-        _api_value(bb, "set_uint8", "setUInt8")(0, 1)
-        _api_value(bb, "set_uint8", "setUInt8")(0, 2)
+        bb.set_uint8(0, 0)
+        bb.set_uint8(0, 1)
+        bb.set_uint8(0, 2)
         subject = "CN=" + str(system_title, 0, 3)
-        subject += str(_api_value(bb, "get_uint64", "getUInt64")())
+        subject += str(bb.get_uint64())
         return subject
 
     systemTitleToSubject = _deprecated_method(
@@ -408,6 +397,7 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
                         settings.cipher.security | Security.ENCRYPTION
                     )
         elif e.index == 2:
+            # pylint: disable=import-outside-toplevel
             from ..secure.GXDLMSSecureClient import GXDLMSSecureClient
 
             try:
@@ -430,6 +420,7 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
                         {0: "guek", 1: "gbek", 2: "gak", 3: "kek"}[identifier],
                         value,
                     )
+                # pylint: disable-next=protected-access
                 e._staged_keys = staged
             except (ValueError, TypeError, IndexError):
                 e.error = ErrorCode.READ_WRITE_DENIED
@@ -573,26 +564,22 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
     def get_certificates_byte_array(cls, settings):
         """Return the current certificates byte array value."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         if settings.cipher.certificates:
             _GXCommon.set_object_count(len(settings.cipher.certificates), bb)
             for it in settings.cipher.certificates:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                bb.set_uint8(DataType.STRUCTURE)
                 _GXCommon.set_object_count(6, bb)
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-                _api_value(bb, "set_uint8", "setUInt8")(CertificateEntity.SERVER)
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-                _api_value(bb, "set_uint8", "setUInt8")(
-                    CertificateType.DIGITAL_SIGNATURE
-                )
-                _GXCommon.add_string(
-                    _api_value(it, "serial_number", "serialNumber"), bb
-                )
+                bb.set_uint8(DataType.ENUM)
+                bb.set_uint8(CertificateEntity.SERVER)
+                bb.set_uint8(DataType.ENUM)
+                bb.set_uint8(CertificateType.DIGITAL_SIGNATURE)
+                _GXCommon.add_string(it.serial_number, bb)
                 _GXCommon.add_string(it.issuer, bb)
                 _GXCommon.add_string(it.subject, bb)
                 _GXCommon.add_string("", bb)
         else:
-            _api_value(bb, "set_uint8", "setUInt8")(0)
+            bb.set_uint8(0)
         return bb.array()
 
     getCertificatesByteArray = _deprecated_method(
@@ -635,10 +622,10 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
                 info = GXDLMSCertificateInfo()
                 info.entity = CertificateEntity(it[0])
                 info.type_ = CertificateType(it[1])
-                _api_slot(info, "serial_number", "serialNumber").value = it[2]
+                info.serial_number = it[2]
                 info.issuer = it[3]
                 info.subject = it[4]
-                _api_slot(info, "subject_alt_name", "subjectAltName").value = it[5]
+                info.subject_alt_name = it[5]
                 self.certificates.append(info)
 
     updateSertificates = _deprecated_method(
@@ -652,7 +639,7 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
         if e.index == 1:
             self.logical_name = _GXCommon.to_logical_name(e.value)
         elif e.index == 2:
-            if _api_value(settings, "is_server", "isServer"):
+            if settings.is_server:
                 e.error = ErrorCode.READ_WRITE_DENIED
             else:
                 if self.version == 0:
@@ -699,109 +686,63 @@ class GXDLMSSecuritySetup(GXDLMSObject, IGXDLMSBase):
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         self.security_policy = SecurityPolicy(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("SecurityPolicy")
+            reader.read_element_content_as_int("SecurityPolicy")
         )
         self.security_suite = SecuritySuite(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("SecuritySuite")
+            reader.read_element_content_as_int("SecuritySuite")
         )
-        str_ = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("ClientSystemTitle")
+        str_ = reader.read_element_content_as_string("ClientSystemTitle")
         if str_ is None:
             self.client_system_title = None
         else:
             self.client_system_title = GXByteBuffer.hex_to_bytes(str_)
-        str_ = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("ServerSystemTitle")
+        str_ = reader.read_element_content_as_string("ServerSystemTitle")
         if str_ is None:
             self.server_system_title = None
         else:
             self.server_system_title = GXByteBuffer.hex_to_bytes(str_)
         self.certificates = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "Certificates", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("Certificates", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSCertificateInfo()
                 self.certificates.append(it)
                 it.entity = CertificateEntity(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Entity")
+                    reader.read_element_content_as_int("Entity")
                 )
-                it.type_ = CertificateType(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Type")
+                it.type_ = CertificateType(reader.read_element_content_as_int("Type"))
+                it.serial_number = reader.read_element_content_as_string("SerialNumber")
+                it.issuer = reader.read_element_content_as_string("Issuer")
+                it.subject = reader.read_element_content_as_string("Subject")
+                it.subject_alt_name = reader.read_element_content_as_string(
+                    "SubjectAltName"
                 )
-                _api_slot(it, "serial_number", "serialNumber").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("SerialNumber")
-                it.issuer = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Issuer")
-                it.subject = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Subject")
-                _api_slot(it, "subject_alt_name", "subjectAltName").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("SubjectAltName")
-            _api_value(reader, "read_end_element", "readEndElement")("Certificates")
+            reader.read_end_element("Certificates")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SecurityPolicy", int(self.security_policy)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SecuritySuite", int(self.security_suite)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("SecurityPolicy", int(self.security_policy))
+        writer.write_element_string("SecuritySuite", int(self.security_suite))
+        writer.write_element_string(
             "ClientSystemTitle", GXByteBuffer.hex(self.client_system_title)
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "ServerSystemTitle", GXByteBuffer.hex(self.server_system_title)
         )
-        _api_value(writer, "write_start_element", "writeStartElement")("Certificates")
+        writer.write_start_element("Certificates")
         if self.certificates:
             for it in self.certificates:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Entity", it.entity
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Type", it.type_
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SerialNumber", _api_value(it, "serial_number", "serialNumber")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Issuer", it.issuer
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Subject", it.subject
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("Entity", it.entity)
+                writer.write_element_string("Type", it.type_)
+                writer.write_element_string("SerialNumber", it.serial_number)
+                writer.write_element_string("Issuer", it.issuer)
+                writer.write_element_string("Subject", it.subject)
+                writer.write_element_string(
                     "SubjectAltName",
-                    _api_value(it, "subject_alt_name", "subjectAltName"),
+                    it.subject_alt_name,
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_end_element()
+        writer.write_end_element()
 
     client_system_title, clientSystemTitle = _migrated_attribute(
         "clientSystemTitle", "client_system_title"

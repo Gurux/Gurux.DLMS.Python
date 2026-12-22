@@ -28,7 +28,6 @@
 
 import math
 
-from .._api_migration import _api_value
 
 from ..internal._GXLocalizer import _GXLocalizer
 
@@ -178,23 +177,19 @@ class GXDLMSRegisterTable(_CosemObject):
                 if target is None or target is self:
                     return ErrorCode.UNDEFINED_OBJECT
                 index = definition.attribute_index
-                if (
-                    index
-                    > _api_value(target, "get_attribute_count", "getAttributeCount")()
-                ):
+                if index > target.get_attribute_count():
                     return ErrorCode.READ_WRITE_DENIED
                 indexes = (
                     range(
                         1,
-                        _api_value(target, "get_attribute_count", "getAttributeCount")()
-                        + 1,
+                        target.get_attribute_count() + 1,
                     )
                     if index == 0
                     else (index,)
                 )
                 fields = []
                 for position in indexes:
-                    if not _api_value(target, "can_read", "canRead")(position):
+                    if not target.can_read(position):
                         return ErrorCode.READ_WRITE_DENIED
                     fields.append(_read_attribute(settings, server, target, position))
                 values.append(_structure(fields) if index == 0 else fields[0])
@@ -204,7 +199,7 @@ class GXDLMSRegisterTable(_CosemObject):
             return ErrorCode.UNMATCHED_TYPE
         except Exception as error:
             if isinstance(error, GXDLMSException):
-                return _api_value(error, "error_code", "errorCode")
+                return error.error_code
             raise
 
     def invoke(self, settings, e):

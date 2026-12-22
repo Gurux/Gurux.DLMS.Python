@@ -28,7 +28,7 @@
 
 from __future__ import print_function
 
-from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+from ._api_migration import _api_value, _canonical_api, _deprecated_method
 
 
 from .enums.TranslatorOutputType import TranslatorOutputType
@@ -69,81 +69,65 @@ class GXDLMSSNCommandHandler:
     @_canonical_api(
         "handleRead", "handle_read", "class", {"replyData": "reply_data"}, "method"
     )
+
+    # pylint: disable=too-many-positional-arguments
     def handle_read(
         cls, settings, server, type_, data, list_, reads, actions, reply_data, xml
     ):
         #  GetRequest normal
         """Execute the handle read operation using the supplied protocol state."""
-        sn = _api_value(data, "get_int16", "getInt16")()
+        sn = data.get_int16()
         if xml:
-            if (
-                _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.VARIABLE_ACCESS_SPECIFICATION
-                )
+            if xml.output_type == TranslatorOutputType.STANDARD_XML:
+                xml.append_start_tag(TranslatorTags.VARIABLE_ACCESS_SPECIFICATION)
             else:
                 sn &= 0xFFFF
             if type_ == VariableAccessSpecification.PARAMETERISED_ACCESS:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
+                xml.append_start_tag(
                     Command.READ_REQUEST,
                     VariableAccessSpecification.PARAMETERISED_ACCESS,
                 )
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     Command.READ_REQUEST << 8
                     | VariableAccessSpecification.VARIABLE_NAME,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(sn, 4),
+                    xml.integer_to_hex(sn, 4),
                 )
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     TranslatorTags.SELECTOR,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(
-                        _api_value(data, "get_uint8", "getUInt8")(), 2
-                    ),
+                    xml.integer_to_hex(data.get_uint8(), 2),
                 )
                 di = _GXDataInfo()
                 di.xml = xml
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.PARAMETER
-                )
+                xml.append_start_tag(TranslatorTags.PARAMETER)
                 _GXCommon.get_data(settings, data, di)
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.PARAMETER
-                )
-                _api_value(xml, "append_end_tag", "appendEndTag")(
+                xml.append_end_tag(TranslatorTags.PARAMETER)
+                xml.append_end_tag(
                     Command.READ_REQUEST,
                     VariableAccessSpecification.PARAMETERISED_ACCESS,
                 )
             else:
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     Command.READ_REQUEST << 8
                     | VariableAccessSpecification.VARIABLE_NAME,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(sn, 4),
+                    xml.integer_to_hex(sn, 4),
                 )
-            if (
-                _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.VARIABLE_ACCESS_SPECIFICATION
-                )
+            if xml.output_type == TranslatorOutputType.STANDARD_XML:
+                xml.append_end_tag(TranslatorTags.VARIABLE_ACCESS_SPECIFICATION)
             return
         sn = sn & 0xFFFF
         i = cls.find_sn_object(server, server.settings, sn)
         e = ValueEventArgs(server, i.item, i.index, 0, None)
         e.action = i.action
         if type_ == VariableAccessSpecification.PARAMETERISED_ACCESS:
-            e.selector = _api_value(data, "get_uint8", "getUInt8")()
+            e.selector = data.get_uint8()
             di = _GXDataInfo()
             e.parameters = _GXCommon.get_data(settings, data, di)
         #  Return error if connection is not established.
-        if not _api_value(settings, "accept_connection", "acceptConnection")() and (
-            not e.action
-            or _api_value(e.target, "short_name", "shortName") != 0xFA00
-            or e.index != 8
+        if not settings.accept_connection() and (
+            not e.action or e.target.short_name != 0xFA00 or e.index != 8
         ):
             reply_data.set(
                 _api_value(
@@ -194,23 +178,23 @@ class GXDLMSSNCommandHandler:
     )
     def handle_read_block_number_access(cls, settings, server, data, reply_data, xml):
         """Handle read Block in blocks. Received data."""
-        blockNumber = _api_value(data, "get_uint16", "getUInt16")()
+        blockNumber = data.get_uint16()
         if xml:
-            _api_value(xml, "append_start_tag", "appendStartTag")(
+            xml.append_start_tag(
                 Command.READ_REQUEST, VariableAccessSpecification.BLOCK_NUMBER_ACCESS
             )
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_line(
                 TranslatorTags.BLOCK_NUMBER,
                 "Value",
-                _api_value(xml, "integer_to_hex", "integerToHex")(blockNumber, 4),
+                xml.integer_to_hex(blockNumber, 4),
             )
-            _api_value(xml, "append_end_tag", "appendEndTag")(
+            xml.append_end_tag(
                 Command.READ_REQUEST, VariableAccessSpecification.BLOCK_NUMBER_ACCESS
             )
             return
         bb = GXByteBuffer()
-        if blockNumber != _api_value(settings, "block_index", "blockIndex"):
-            _api_value(bb, "set_uint8", "setUInt8")(ErrorCode.DATA_BLOCK_NUMBER_INVALID)
+        if blockNumber != settings.block_index:
+            bb.set_uint8(ErrorCode.DATA_BLOCK_NUMBER_INVALID)
             GXDLMS.get_sn_pdu(
                 GXDLMSSNParameters(
                     settings,
@@ -222,12 +206,11 @@ class GXDLMSSNCommandHandler:
                 ),
                 reply_data,
             )
-            _api_value(settings, "reset_block_index", "resetBlockIndex")()
+            settings.reset_block_index()
             return
         if (
             settings.index != settings.count
-            and server.transaction.data.size
-            < _api_value(settings, "max_pdu_size", "maxPduSize")
+            and server.transaction.data.size < settings.max_pdu_size
         ):
             reads = []
             actions = []
@@ -247,7 +230,7 @@ class GXDLMSSNCommandHandler:
                 _api_value(server, "on_post_read", "onPostRead")(reads)
             if actions:
                 _api_value(server, "on_post_action", "onPostAction")(actions)
-        _api_value(settings, "increase_block_index", "increaseBlockIndex")()
+        settings.increase_block_index()
         p = GXDLMSSNParameters(
             settings,
             Command.READ_RESPONSE,
@@ -256,11 +239,11 @@ class GXDLMSSNCommandHandler:
             bb,
             server.transaction.data,
         )
-        _api_slot(p, "multiple_blocks", "multipleBlocks").value = True
+        p.multiple_blocks = True
         GXDLMS.get_sn_pdu(p, reply_data)
         if server.transaction.data.size == server.transaction.data.position:
             server.transaction = None
-            _api_value(settings, "reset_block_index", "resetBlockIndex")()
+            settings.reset_block_index()
         else:
             server.transaction.data.strip()
 
@@ -284,10 +267,10 @@ class GXDLMSSNCommandHandler:
                 if e.action:
                     value = e.target.invoke(settings, e)
                 else:
-                    value = _api_value(e.target, "get_value", "getValue")(settings, e)
+                    value = e.target.get_value(settings, e)
             if e.error == ErrorCode.OK:
                 if not first and list_:
-                    _api_value(data, "set_uint8", "setUInt8")(SingleReadResponse.DATA)
+                    data.set_uint8(SingleReadResponse.DATA)
                 if e.action:
                     _GXCommon.set_data(
                         settings, data, _GXCommon.get_dlms_data_type(value), value
@@ -296,10 +279,8 @@ class GXDLMSSNCommandHandler:
                     GXDLMS.append_data(settings, e.target, e.index, data, value)
             else:
                 if not first and list_:
-                    _api_value(data, "set_uint8", "setUInt8")(
-                        SingleReadResponse.DATA_ACCESS_ERROR
-                    )
-                _api_value(data, "set_uint8", "setUInt8")(e.error)
+                    data.set_uint8(SingleReadResponse.DATA_ACCESS_ERROR)
+                data.set_uint8(e.error)
                 type_ = SingleReadResponse.DATA_ACCESS_ERROR
             first = False
         return type_
@@ -314,60 +295,50 @@ class GXDLMSSNCommandHandler:
         {"replyData": "reply_data"},
         "method",
     )
+
+    # pylint: disable=too-many-positional-arguments
     def handle_read_data_block_access(
         cls, settings, server, command, data, cnt, reply_data, xml
     ):
         """Execute the handle read data block access operation using the supplied protocol state."""
         bb = GXByteBuffer()
-        lastBlock = _api_value(data, "get_uint8", "getUInt8")()
-        blockNumber = _api_value(data, "get_uint16", "getUInt16")()
+        lastBlock = data.get_uint8()
+        blockNumber = data.get_uint16()
         if xml:
             if command == Command.WRITE_RESPONSE:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.WRITE_DATA_BLOCK_ACCESS
-                )
+                xml.append_start_tag(TranslatorTags.WRITE_DATA_BLOCK_ACCESS)
             else:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.READ_DATA_BLOCK_ACCESS
-                )
-            _api_value(xml, "append_line", "appendLine")(
-                '<LastBlock Value="'
-                + _api_value(xml, "integer_to_hex", "integerToHex")(lastBlock, 2)
-                + '" />'
+                xml.append_start_tag(TranslatorTags.READ_DATA_BLOCK_ACCESS)
+            xml.append_line(
+                '<LastBlock Value="' + xml.integer_to_hex(lastBlock, 2) + '" />'
             )
-            _api_value(xml, "append_line", "appendLine")(
-                '<BlockNumber Value="'
-                + _api_value(xml, "integer_to_hex", "integerToHex")(blockNumber, 4)
-                + '" />'
+            xml.append_line(
+                '<BlockNumber Value="' + xml.integer_to_hex(blockNumber, 4) + '" />'
             )
             if command == Command.WRITE_RESPONSE:
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.WRITE_DATA_BLOCK_ACCESS
-                )
+                xml.append_end_tag(TranslatorTags.WRITE_DATA_BLOCK_ACCESS)
             else:
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.READ_DATA_BLOCK_ACCESS
-                )
+                xml.append_end_tag(TranslatorTags.READ_DATA_BLOCK_ACCESS)
             return
-        if blockNumber != _api_value(settings, "block_index", "blockIndex"):
-            _api_value(bb, "set_uint8", "setUInt8")(ErrorCode.DATA_BLOCK_NUMBER_INVALID)
+        if blockNumber != settings.block_index:
+            bb.set_uint8(ErrorCode.DATA_BLOCK_NUMBER_INVALID)
             GXDLMS.get_sn_pdu(
                 GXDLMSSNParameters(
                     settings, command, 1, SingleReadResponse.DATA_ACCESS_ERROR, bb, None
                 ),
                 reply_data,
             )
-            _api_value(settings, "reset_block_index", "resetBlockIndex")()
+            settings.reset_block_index()
             return
         count = 1
         type1 = DataType.OCTET_STRING
         if command == Command.WRITE_RESPONSE:
-            count = _api_value(data, "get_uint8", "getUInt8")()
-            type1 = _api_value(data, "get_uint8", "getUInt8")()
+            count = data.get_uint8()
+            type1 = data.get_uint8()
         size = _GXCommon.get_object_count(data)
         realSize = len(data) - data.position
         if count != 1 or type1 != DataType.OCTET_STRING or size != realSize:
-            _api_value(bb, "set_uint8", "setUInt8")(ErrorCode.DATA_BLOCK_UNAVAILABLE)
+            bb.set_uint8(ErrorCode.DATA_BLOCK_UNAVAILABLE)
             GXDLMS.get_sn_pdu(
                 GXDLMSSNParameters(
                     settings,
@@ -379,7 +350,7 @@ class GXDLMSSNCommandHandler:
                 ),
                 reply_data,
             )
-            _api_value(settings, "reset_block_index", "resetBlockIndex")()
+            settings.reset_block_index()
             return
         if server.transaction is None:
             server.setTransaction(GXDLMSLongTransaction(None, command, data))
@@ -387,8 +358,8 @@ class GXDLMSSNCommandHandler:
             server.transaction.data.set(data)
         if lastBlock == 0:
             # pylint: disable=bad-option-value,redefined-variable-type
-            _api_value(bb, "set_uint16", "setUInt16")(blockNumber)
-            _api_value(settings, "increase_block_index", "increaseBlockIndex")()
+            bb.set_uint16(blockNumber)
+            settings.increase_block_index()
             if command == Command.READ_RESPONSE:
                 type2 = SingleReadResponse.BLOCK_NUMBER
             else:
@@ -405,7 +376,7 @@ class GXDLMSSNCommandHandler:
             cls.handle_read_request(settings, server, data, reply_data, xml)
         else:
             cls.handle_write_request(settings, server, data, reply_data, xml)
-        _api_value(settings, "reset_block_index", "resetBlockIndex")()
+        settings.reset_block_index()
 
     handleReadDataBlockAccess = _deprecated_method(
         handle_read_data_block_access,
@@ -438,14 +409,14 @@ class GXDLMSSNCommandHandler:
             reads = []
             actions = []
             if xml:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
+                xml.append_start_tag(
                     Command.READ_REQUEST,
                     "Qty",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(cnt, 2),
+                    xml.integer_to_hex(cnt, 2),
                 )
             pos = 0
             while pos != cnt:
-                type_ = _api_value(data, "get_uint8", "getUInt8")()
+                type_ = data.get_uint8()
                 if type_ in (
                     VariableAccessSpecification.VARIABLE_NAME,
                     VariableAccessSpecification.PARAMETERISED_ACCESS,
@@ -466,9 +437,7 @@ class GXDLMSSNCommandHandler:
                         settings, server, data, reply_data, xml
                     )
                     if xml:
-                        _api_value(xml, "append_end_tag", "appendEndTag")(
-                            Command.READ_REQUEST
-                        )
+                        xml.append_end_tag(Command.READ_REQUEST)
                     return
                 elif type_ == VariableAccessSpecification.READ_DATA_BLOCK_ACCESS:
                     cls.handle_read_data_block_access(
@@ -481,9 +450,7 @@ class GXDLMSSNCommandHandler:
                         xml,
                     )
                     if xml:
-                        _api_value(xml, "append_end_tag", "appendEndTag")(
-                            Command.READ_REQUEST
-                        )
+                        xml.append_end_tag(Command.READ_REQUEST)
                     return
                 else:
                     cls.return_sn_error(
@@ -499,7 +466,7 @@ class GXDLMSSNCommandHandler:
             if actions:
                 _api_value(server, "on_pre_action", "onPreAction")(actions)
         if xml:
-            _api_value(xml, "append_end_tag", "appendEndTag")(Command.READ_REQUEST)
+            xml.append_end_tag(Command.READ_REQUEST)
             return
         requestType = cls.get_read_data(settings, list_, bb)
         p = GXDLMSSNParameters(
@@ -536,14 +503,14 @@ class GXDLMSSNCommandHandler:
     def return_sn_error(cls, settings, cmd, error, reply_data):
         """Execute the return snerror operation using the supplied protocol state."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(error)
+        bb.set_uint8(error)
         GXDLMS.get_sn_pdu(
             GXDLMSSNParameters(
                 settings, cmd, 1, SingleReadResponse.DATA_ACCESS_ERROR, bb, None
             ),
             reply_data,
         )
-        _api_value(settings, "reset_block_index", "resetBlockIndex")()
+        settings.reset_block_index()
 
     returnSNError = _deprecated_method(
         return_sn_error, "returnSNError", "return_sn_error"
@@ -557,27 +524,17 @@ class GXDLMSSNCommandHandler:
         offset = [0]
         count = [0]
         for it in settings.objects:
-            if sn >= _api_value(it, "short_name", "shortName"):
-                if (
-                    sn
-                    < _api_value(it, "short_name", "shortName")
-                    + _api_value(it, "get_attribute_count", "getAttributeCount")() * 8
-                ):
+            if sn >= it.short_name:
+                if sn < it.short_name + it.get_attribute_count() * 8:
                     i.action = False
                     i.item = it
-                    i.index = ((sn - _api_value(it, "short_name", "shortName")) / 8) + 1
+                    i.index = ((sn - it.short_name) / 8) + 1
                     break
-                GXDLMS.get_action_info(
-                    _api_value(it, "object_type", "objectType"), offset, count
-                )
-                if sn < _api_value(it, "get_short_name", "getShortName")() + offset[
-                    0
-                ] + (8 * count[0]):
+                GXDLMS.get_action_info(it.object_type, offset, count)
+                if sn < it.get_short_name() + offset[0] + (8 * count[0]):
                     i.item = it
                     i.action = True
-                    i.index = (
-                        sn - _api_value(it, "short_name", "shortName") - offset[0]
-                    ) / 8 + 1
+                    i.index = (sn - it.short_name - offset[0]) / 8 + 1
                     break
         if i.item is None and server:
             i.item = _api_value(server, "on_find_object", "onFindObject")(
@@ -597,9 +554,7 @@ class GXDLMSSNCommandHandler:
     )
     def handle_write_request(cls, settings, server, data, reply_data, xml):
         """Execute the handle write request operation using the supplied protocol state."""
-        if xml is None and not _api_value(
-            settings, "accept_connection", "acceptConnection"
-        ):
+        if xml is None and not settings.accept_connection:
             reply_data.set(
                 _api_value(
                     server,
@@ -617,41 +572,34 @@ class GXDLMSSNCommandHandler:
         targets = []
         cnt = _GXCommon.get_object_count(data)
         if xml:
-            _api_value(xml, "append_start_tag", "appendStartTag")(Command.WRITE_REQUEST)
-            _api_value(xml, "append_start_tag", "appendStartTag")(
+            xml.append_start_tag(Command.WRITE_REQUEST)
+            xml.append_start_tag(
                 TranslatorTags.LIST_OF_VARIABLE_ACCESS_SPECIFICATION,
                 "Qty",
-                _api_value(xml, "integer_to_hex", "integerToHex")(cnt, 2),
+                xml.integer_to_hex(cnt, 2),
             )
-            if (
-                _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorTags.VARIABLE_ACCESS_SPECIFICATION
-                )
+            if xml.output_type == TranslatorOutputType.STANDARD_XML:
+                xml.append_start_tag(TranslatorTags.VARIABLE_ACCESS_SPECIFICATION)
         results = GXByteBuffer(cnt)
         pos = 0
         while pos != cnt:
-            type_ = _api_value(data, "get_uint8", "getUInt8")()
+            type_ = data.get_uint8()
             if type_ == VariableAccessSpecification.VARIABLE_NAME:
-                sn = _api_value(data, "get_uint16", "getUInt16")()
+                sn = data.get_uint16()
                 if xml:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         Command.WRITE_REQUEST << 8
                         | VariableAccessSpecification.VARIABLE_NAME,
                         "Value",
-                        _api_value(xml, "integer_to_hex", "integerToHex")(sn, 4),
+                        xml.integer_to_hex(sn, 4),
                     )
                 else:
                     i = cls.find_sn_object(server, server.settings, sn)
                     targets.append(i)
                     if i is None:
-                        _api_value(results, "set_uint8", "setUInt8")(
-                            ErrorCode.UNDEFINED_OBJECT
-                        )
+                        results.set_uint8(ErrorCode.UNDEFINED_OBJECT)
                     else:
-                        _api_value(results, "set_uint8", "setUInt8")(ErrorCode.OK)
+                        results.set_uint8(ErrorCode.OK)
             elif type_ == VariableAccessSpecification.WRITE_DATA_BLOCK_ACCESS:
                 cls.handle_read_data_block_access(
                     settings, server, Command.WRITE_RESPONSE, data, cnt, reply_data, xml
@@ -659,37 +607,27 @@ class GXDLMSSNCommandHandler:
                 if xml is None:
                     return
             else:
-                _api_value(results, "set_uint8", "setUInt8")(ErrorCode.HARDWARE_FAULT)
+                results.set_uint8(ErrorCode.HARDWARE_FAULT)
             pos += 1
         if xml:
-            if (
-                _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorTags.VARIABLE_ACCESS_SPECIFICATION
-                )
-            _api_value(xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.LIST_OF_VARIABLE_ACCESS_SPECIFICATION
-            )
+            if xml.output_type == TranslatorOutputType.STANDARD_XML:
+                xml.append_end_tag(TranslatorTags.VARIABLE_ACCESS_SPECIFICATION)
+            xml.append_end_tag(TranslatorTags.LIST_OF_VARIABLE_ACCESS_SPECIFICATION)
         cnt = _GXCommon.get_object_count(data)
         di = _GXDataInfo()
         if xml:
             di.xml = xml
-            _api_value(xml, "append_start_tag", "appendStartTag")(
+            xml.append_start_tag(
                 TranslatorTags.LIST_OF_DATA,
                 "Qty",
-                _api_value(xml, "integer_to_hex", "integerToHex")(cnt, 2),
+                xml.integer_to_hex(cnt, 2),
             )
         pos = 0
         while pos != cnt:
             di.clear()
             if xml:
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.STANDARD_XML
-                ):
-                    _api_value(xml, "append_start_tag", "appendStartTag")(
+                if xml.output_type == TranslatorOutputType.STANDARD_XML:
+                    xml.append_start_tag(
                         Command.WRITE_REQUEST << 8 | SingleReadResponse.DATA
                     )
                 value = _GXCommon.get_data(settings, data, di)
@@ -697,23 +635,18 @@ class GXDLMSSNCommandHandler:
                     value = GXByteBuffer.hex(
                         data.data, False, data.position, len(data) - data.position
                     )
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         _GXCommon.DATA_TYPE_OFFSET + di.type, "Value", str(value)
                     )
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.STANDARD_XML
-                ):
-                    _api_value(xml, "append_end_tag", "appendEndTag")(
+                if xml.output_type == TranslatorOutputType.STANDARD_XML:
+                    xml.append_end_tag(
                         Command.WRITE_REQUEST << 8 | SingleReadResponse.DATA
                     )
-            elif _api_value(results, "get_uint8", "getUInt8")(pos) == 0:
+            elif results.get_uint8(pos) == 0:
                 target = targets[pos]
                 value = _GXCommon.get_data(settings, data, di)
                 if isinstance(value, bytearray):
-                    dt = _api_value(target.getItem(), "get_data_type", "getDataType")(
-                        target.index
-                    )
+                    dt = target.getItem().get_data_type(target.index)
                     if dt not in (DataType.NONE, DataType.OCTET_STRING):
                         value = _GXCommon.change_type(settings, value, dt)
                 e = ValueEventArgs(server, target.getItem(), target.index, 0, None)
@@ -721,32 +654,28 @@ class GXDLMSSNCommandHandler:
                     server, "on_get_attribute_access", "onGetAttributeAccess"
                 )(e)
                 if am not in (AccessMode.WRITE, AccessMode.READ_WRITE):
-                    _api_value(results, "set_uint8", "setUInt8")(
-                        pos, ErrorCode.READ_WRITE_DENIED
-                    )
+                    results.set_uint8(pos, ErrorCode.READ_WRITE_DENIED)
                 else:
                     e.value = value
                     _api_value(server, "on_pre_write", "onPreWrite")(list(e))
                     if e.error != ErrorCode.OK:
-                        _api_value(results, "set_uint8", "setUInt8")(pos, e.error)
+                        results.set_uint8(pos, e.error)
                     elif not e.handled:
-                        _api_value(target.item, "set_value", "setValue")(settings, e)
+                        target.item.set_value(settings, e)
                     _api_value(server, "on_post_write", "onPostWrite")((e))
             pos += 1
         if xml:
-            _api_value(xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.LIST_OF_DATA
-            )
-            _api_value(xml, "append_end_tag", "appendEndTag")(Command.WRITE_REQUEST)
+            xml.append_end_tag(TranslatorTags.LIST_OF_DATA)
+            xml.append_end_tag(Command.WRITE_REQUEST)
             return
         bb = GXByteBuffer((2 * cnt))
         ret = int()
         pos = 0
         while pos != cnt:
-            ret = _api_value(results, "get_uint8", "getUInt8")(pos)
+            ret = results.get_uint8(pos)
             if ret != 0:
-                _api_value(bb, "set_uint8", "setUInt8")(1)
-            _api_value(bb, "set_uint8", "setUInt8")(ret)
+                bb.set_uint8(1)
+            bb.set_uint8(ret)
             pos += 1
         p = GXDLMSSNParameters(settings, Command.WRITE_RESPONSE, cnt, 0xFF, None, bb)
         GXDLMS.get_sn_pdu(p, reply_data)
@@ -763,7 +692,7 @@ class GXDLMSSNCommandHandler:
         """Execute the handle information report operation using the supplied protocol state."""
         data = reply.data
         reply.time = None
-        len_ = _api_value(data, "get_uint8", "getUInt8")()
+        len_ = data.get_uint8()
         tmp = None
         if len_ != 0:
             tmp = bytearray(len_)
@@ -772,49 +701,45 @@ class GXDLMSSNCommandHandler:
         type_ = 0
         ot = TranslatorOutputType.SIMPLE_XML
         if reply.xml:
-            ot = _api_value(reply.xml, "output_type", "outputType")
+            ot = reply.xml.output_type
         count = _GXCommon.get_object_count(reply.data)
         if reply.xml:
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
-                Command.INFORMATION_REPORT
-            )
+            reply.xml.append_start_tag(Command.INFORMATION_REPORT)
             if reply.time:
-                _api_value(reply.xml, "append_comment", "appendComment")(
-                    str(reply.time)
-                )
+                reply.xml.append_comment(str(reply.time))
                 if ot == TranslatorOutputType.SIMPLE_XML:
-                    _api_value(reply.xml, "append_line", "appendLine")(
+                    reply.xml.append_line(
                         TranslatorTags.CURRENT_TIME, None, GXByteBuffer.hex(tmp, False)
                     )
                 else:
-                    _api_value(reply.xml, "append_line", "appendLine")(
+                    reply.xml.append_line(
                         TranslatorTags.CURRENT_TIME,
                         None,
                         _GXCommon.generalized_time(reply.time),
                     )
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+            reply.xml.append_start_tag(
                 TranslatorTags.LIST_OF_VARIABLE_ACCESS_SPECIFICATION,
                 "Qty",
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(count, 2),
+                reply.xml.integer_to_hex(count, 2),
             )
         pos = 0
         while pos != count:
-            type_ = _api_value(data, "get_uint8", "getUInt8")()
+            type_ = data.get_uint8()
             if type_ == VariableAccessSpecification.VARIABLE_NAME:
-                sn = _api_value(data, "get_uint16", "getUInt16")()
+                sn = data.get_uint16()
                 if reply.xml:
                     if ot == TranslatorOutputType.STANDARD_XML:
-                        _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+                        reply.xml.append_start_tag(
                             TranslatorTags.VARIABLE_ACCESS_SPECIFICATION
                         )
-                    _api_value(reply.xml, "append_line", "appendLine")(
+                    reply.xml.append_line(
                         Command.WRITE_REQUEST << 8
                         | VariableAccessSpecification.VARIABLE_NAME,
                         "Value",
-                        _api_value(reply.xml, "integer_to_hex", "integerToHex")(sn, 4),
+                        reply.xml.integer_to_hex(sn, 4),
                     )
                     if ot == TranslatorOutputType.STANDARD_XML:
-                        _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+                        reply.xml.append_end_tag(
                             TranslatorTags.VARIABLE_ACCESS_SPECIFICATION
                         )
                 else:
@@ -825,13 +750,13 @@ class GXDLMSSNCommandHandler:
                         print("InformationReport message. Unknown object : " + str(sn))
             pos += 1
         if reply.xml:
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+            reply.xml.append_end_tag(
                 TranslatorTags.LIST_OF_VARIABLE_ACCESS_SPECIFICATION
             )
-            _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+            reply.xml.append_start_tag(
                 TranslatorTags.LIST_OF_DATA,
                 "Qty",
-                _api_value(reply.xml, "integer_to_hex", "integerToHex")(count, 2),
+                reply.xml.integer_to_hex(count, 2),
             )
         count = _GXCommon.get_object_count(reply.data)
         di = _GXDataInfo()
@@ -841,30 +766,22 @@ class GXDLMSSNCommandHandler:
             di.clear()
             if reply.xml:
                 if ot == TranslatorOutputType.STANDARD_XML:
-                    _api_value(reply.xml, "append_start_tag", "appendStartTag")(
+                    reply.xml.append_start_tag(
                         Command.WRITE_REQUEST << 8 | SingleReadResponse.DATA
                     )
                 _GXCommon.get_data(settings, reply.data, di)
                 if ot == TranslatorOutputType.STANDARD_XML:
-                    _api_value(reply.xml, "append_end_tag", "appendEndTag")(
+                    reply.xml.append_end_tag(
                         Command.WRITE_REQUEST << 8 | SingleReadResponse.DATA
                     )
             else:
                 v = ValueEventArgs(list_[pos].key, list_[pos].value, 0, None)
                 v.value = _GXCommon.get_data(settings, reply.data, di)
-                _api_value(
-                    _api_value(list_.get(pos), "get_key", "getKey")(),
-                    "set_value",
-                    "setValue",
-                )(settings, v)
+                list_.get(pos).get_key().set_value(settings, v)
             pos += 1
         if reply.xml:
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                TranslatorTags.LIST_OF_DATA
-            )
-            _api_value(reply.xml, "append_end_tag", "appendEndTag")(
-                Command.INFORMATION_REPORT
-            )
+            reply.xml.append_end_tag(TranslatorTags.LIST_OF_DATA)
+            reply.xml.append_end_tag(Command.INFORMATION_REPORT)
 
     handleInformationReport = _deprecated_method(
         handle_information_report,

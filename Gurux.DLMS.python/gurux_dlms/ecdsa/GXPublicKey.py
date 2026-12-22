@@ -37,7 +37,6 @@ from gurux_dlms.asn.GXAsn1ObjectIdentifier import GXAsn1ObjectIdentifier
 from gurux_dlms.GXBitString import GXBitString
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -102,7 +101,7 @@ class GXPublicKey:
         """
         pk = GXByteBuffer(self.__rawValue)
         size = int(pk.size / 2)
-        return _api_value(pk, "sub_array", "subArray")(1, size)
+        return pk.sub_array(1, size)
 
     @property
     def y(self):
@@ -111,7 +110,7 @@ class GXPublicKey:
         """
         pk = GXByteBuffer(self.__rawValue)
         size = int(pk.size / 2)
-        return _api_value(pk, "sub_array", "subArray")(1 + size, size)
+        return pk.sub_array(1 + size, size)
 
     # pylint: disable=unused-private-member
     @classmethod
@@ -296,6 +295,4 @@ class GXPublicKey:
 
     def __eq__(self, other):
         """Compare protocol values using the established equality rules."""
-        return isinstance(other, GXPublicKey) and self.__rawValue == _api_value(
-            other, "raw_value", "rawValue"
-        )
+        return isinstance(other, GXPublicKey) and self.__rawValue == other.raw_value

@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSParameterMonitor; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -80,12 +78,16 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
             self.changed_parameter,
             self.capture_time,
             self.parameters,
-        ] + ([
-            self.parameter_list_name,
-            self.hash_algorithm_id,
-            self.parameter_value_digest,
-            self.parameter_values,
-        ] if self.version >= 1 else [])
+        ] + (
+            [
+                self.parameter_list_name,
+                self.hash_algorithm_id,
+                self.parameter_value_digest,
+                self.parameter_values,
+            ]
+            if self.version >= 1
+            else []
+        )
 
     getValues = _deprecated_method(get_values, "getValues", "get_values")
 
@@ -104,54 +106,50 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
     def insert(self, client, entry):
         """Inserts a new entry in the table. DLMS Client. Removed entry. If a special day with the same index or with the same date as an already defined day is inserted, the old entry will be overwritten."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(3)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(3)
         _GXCommon.set_data(
             None,
             bb,
             DataType.UINT16,
-            _api_value(entry.target, "object_type", "objectType"),
+            entry.target.object_type,
         )
         _GXCommon.set_data(
             None,
             bb,
             DataType.OCTET_STRING,
-            _GXCommon.logical_name_to_bytes(
-                _api_value(entry.target, "logical_name", "logicalName")
-            ),
+            _GXCommon.logical_name_to_bytes(entry.target.logical_name),
         )
         _GXCommon.set_data(
             None,
             bb,
             DataType.INT8,
-            _api_value(entry, "attribute_index", "attributeIndex"),
+            entry.attribute_index,
         )
         return client.method(self, 1, bb.array(), DataType.ARRAY)
 
     def delete(self, client, entry):
         """Delete using the supplied protocol values."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(3)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(3)
         _GXCommon.set_data(
             None,
             bb,
             DataType.UINT16,
-            _api_value(entry.target, "object_type", "objectType"),
+            entry.target.object_type,
         )
         _GXCommon.set_data(
             None,
             bb,
             DataType.OCTET_STRING,
-            _GXCommon.logical_name_to_bytes(
-                _api_value(entry.target, "logical_name", "logicalName")
-            ),
+            _GXCommon.logical_name_to_bytes(entry.target.logical_name),
         )
         _GXCommon.set_data(
             None,
             bb,
             DataType.INT8,
-            _api_value(entry, "attribute_index", "attributeIndex"),
+            entry.attribute_index,
         )
         return client.method(self, 2, bb.array(), DataType.ARRAY)
 
@@ -170,21 +168,18 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
                 index = tmp[2]
                 for item in self.parameters:
                     if (
-                        _api_value(item.target, "object_type", "objectType") == type_
-                        and _api_value(item.target, "logical_name", "logicalName") == ln
-                        and _api_value(item, "attribute_index", "attributeIndex")
-                        == index
+                        item.target.object_type == type_
+                        and item.target.logical_name == ln
+                        and item.attribute_index == index
                     ):
                         self.parameters.remove(item)
                         break
                 it = GXDLMSTarget()
-                it.target = _api_value(settings.objects, "find_by_ln", "findByLN")(
-                    type_, ln
-                )
+                it.target = settings.objects.find_by_ln(type_, ln)
                 if it.target is None:
                     it.target = _GXObjectFactory.create_object(type_)
-                    _api_slot(it.target, "logical_name", "logicalName").value = ln
-                _api_slot(it, "attribute_index", "attributeIndex").value = index
+                    it.target.logical_name = ln
+                it.attribute_index = index
                 self.parameters.append(it)
             elif e.index == 2:
                 tmp = e.parameters
@@ -193,10 +188,9 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
                 index = tmp[2]
                 for item in self.parameters:
                     if (
-                        _api_value(item.target, "object_type", "objectType") == type_
-                        and _api_value(item.target, "logical_name", "logicalName") == ln
-                        and _api_value(item, "attribute_index", "attributeIndex")
-                        == index
+                        item.target.object_type == type_
+                        and item.target.logical_name == ln
+                        and item.attribute_index == index
                     ):
                         self.parameters.remove(item)
                         break
@@ -259,12 +253,16 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
             _GXLocalizer.gettext("Changed parameter"),
             _GXLocalizer.gettext("Capture time"),
             _GXLocalizer.gettext("Parameters"),
-        ) + ((
-            _GXLocalizer.gettext("Parameter list name"),
-            _GXLocalizer.gettext("Hash algorithm id"),
-            _GXLocalizer.gettext("Parameter value digest"),
-            _GXLocalizer.gettext("Parameter values"),
-        ) if self.version >= 1 else ())
+        ) + (
+            (
+                _GXLocalizer.gettext("Parameter list name"),
+                _GXLocalizer.gettext("Hash algorithm id"),
+                _GXLocalizer.gettext("Parameter value digest"),
+                _GXLocalizer.gettext("Parameter values"),
+            )
+            if self.version >= 1
+            else ()
+        )
 
     getNames = _deprecated_method(get_names, "getNames", "get_names")
 
@@ -323,8 +321,8 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(4)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(4)
             if self.changed_parameter is None or self.changed_parameter.target is None:
                 _GXCommon.set_data(settings, data, DataType.UINT16, 0)
                 _GXCommon.set_data(
@@ -337,27 +335,21 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
                     settings,
                     data,
                     DataType.UINT16,
-                    _api_value(
-                        self.changed_parameter.target, "object_type", "objectType"
-                    ),
+                    self.changed_parameter.target.object_type,
                 )
                 _GXCommon.set_data(
                     settings,
                     data,
                     DataType.OCTET_STRING,
                     _GXCommon.logical_name_to_bytes(
-                        _api_value(
-                            self.changed_parameter.target, "logical_name", "logicalName"
-                        )
+                        self.changed_parameter.target.logical_name
                     ),
                 )
                 _GXCommon.set_data(
                     settings,
                     data,
                     DataType.INT8,
-                    _api_value(
-                        self.changed_parameter, "attribute_index", "attributeIndex"
-                    ),
+                    self.changed_parameter.attribute_index,
                 )
                 _GXCommon.set_data(
                     settings,
@@ -370,33 +362,31 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
             ret = self.capture_time
         elif e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if self.parameters is None:
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint8(0)
             else:
-                _api_value(data, "set_uint8", "setUInt8")(len(self.parameters))
+                data.set_uint8(len(self.parameters))
                 for it in self.parameters:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(3)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(3)
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.UINT16,
-                        _api_value(it.target, "object_type", "objectType"),
+                        it.target.object_type,
                     )
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.OCTET_STRING,
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(it.target, "logical_name", "logicalName")
-                        ),
+                        _GXCommon.logical_name_to_bytes(it.target.logical_name),
                     )
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.INT8,
-                        _api_value(it, "attribute_index", "attributeIndex"),
+                        it.attribute_index,
                     )
             ret = data
         else:
@@ -434,17 +424,11 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
                 raise Exception("Invalid structure format.")
             type_ = ObjectType(e.value[0])
             ln = _GXCommon.to_logical_name(e.value[1])
-            self.changed_parameter.target = _api_value(
-                settings.objects, "find_by_ln", "findByLN"
-            )(type_, ln)
+            self.changed_parameter.target = settings.objects.find_by_ln(type_, ln)
             if self.changed_parameter.target is None:
                 self.changed_parameter.target = _GXObjectFactory.create_object(type_)
-                _api_slot(
-                    self.changed_parameter.target, "logical_name", "logicalName"
-                ).value = ln
-            _api_slot(
-                self.changed_parameter, "attribute_index", "attributeIndex"
-            ).value = e.value[2]
+                self.changed_parameter.target.logical_name = ln
+            self.changed_parameter.attribute_index = e.value[2]
             self.changed_parameter.value = e.value[3]
         elif e.index == 3:
             if e.value is None:
@@ -465,13 +449,11 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
                     obj = GXDLMSTarget()
                     type_ = ObjectType(i[0])
                     ln = _GXCommon.to_logical_name(i[1])
-                    obj.target = _api_value(settings.objects, "find_by_ln", "findByLN")(
-                        type_, ln
-                    )
+                    obj.target = settings.objects.find_by_ln(type_, ln)
                     if obj.target is None:
                         obj.target = _GXObjectFactory.create_object(type_)
-                        _api_slot(obj.target, "logical_name", "logicalName").value = ln
-                    _api_slot(obj, "attribute_index", "attributeIndex").value = i[2]
+                        obj.target.logical_name = ln
+                    obj.attribute_index = i[2]
                     self.parameters.append(obj)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
@@ -484,112 +466,62 @@ class GXDLMSParameterMonitor(GXDLMSObject, IGXDLMSBase):
         from .._GXObjectFactory import _GXObjectFactory
 
         self.changed_parameter = GXDLMSTarget()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ChangedParameter", True
-        ):
-            ot = ObjectType(
-                _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Type")
-            )
-            ln = _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("LN")
-            self.changed_parameter.target = _api_value(
-                reader.objects, "find_by_ln", "findByLN"
-            )(ot, ln)
+        if reader.is_start_element("ChangedParameter", True):
+            ot = ObjectType(reader.read_element_content_as_int("Type"))
+            ln = reader.read_element_content_as_string("LN")
+            self.changed_parameter.target = reader.objects.find_by_ln(ot, ln)
             if self.changed_parameter.target is None:
                 self.changed_parameter.target = _GXObjectFactory.create_object(ot)
-                _api_slot(
-                    self.changed_parameter.target, "logical_name", "logicalName"
-                ).value = ln
-            _api_slot(
-                self.changed_parameter, "attribute_index", "attributeIndex"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
+                self.changed_parameter.target.logical_name = ln
+            self.changed_parameter.attribute_index = reader.read_element_content_as_int(
                 "Index"
             )
-            self.changed_parameter.value = _api_value(
-                reader, "read_element_content_as_object", "readElementContentAsObject"
-            )("Value", None)
-            _api_value(reader, "read_end_element", "readEndElement")("ChangedParameter")
-        self.capture_time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("Time")
+            self.changed_parameter.value = reader.read_element_content_as_object(
+                "Value", None
+            )
+            reader.read_end_element("ChangedParameter")
+        self.capture_time = reader.read_element_content_as_date_time("Time")
         self.parameters = []
-        if _api_value(reader, "is_start_element", "isStartElement")("Parameters", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("Parameters", True):
+            while reader.is_start_element("Item", True):
                 obj = GXDLMSTarget()
-                ot = ObjectType(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Type")
-                )
-                ln = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("LN")
-                obj.target = _api_value(reader.objects, "find_by_ln", "findByLN")(
-                    ot, ln
-                )
+                ot = ObjectType(reader.read_element_content_as_int("Type"))
+                ln = reader.read_element_content_as_string("LN")
+                obj.target = reader.objects.find_by_ln(ot, ln)
                 if obj.target is None:
                     obj.target = _GXObjectFactory.create_object(ot)
-                    _api_slot(obj.target, "logical_name", "logicalName").value = ln
-                _api_slot(obj, "attribute_index", "attributeIndex").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Index")
+                    obj.target.logical_name = ln
+                obj.attribute_index = reader.read_element_content_as_int("Index")
                 self.parameters.append(obj)
-            _api_value(reader, "read_end_element", "readEndElement")("Parameters")
+            reader.read_end_element("Parameters")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
         if self.changed_parameter and self.changed_parameter.target:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "ChangedParameter"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("ChangedParameter")
+            writer.write_element_string(
                 "Type",
-                int(
-                    _api_value(
-                        self.changed_parameter.target, "object_type", "objectType"
-                    )
-                ),
+                int(self.changed_parameter.target.object_type),
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "LN",
-                _api_value(
-                    self.changed_parameter.target, "logical_name", "logicalName"
-                ),
+                self.changed_parameter.target.logical_name,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "Index",
-                _api_value(self.changed_parameter, "attribute_index", "attributeIndex"),
+                self.changed_parameter.attribute_index,
             )
-            _api_value(writer, "write_element_object", "writeElementObject")(
-                "Value", self.changed_parameter.value
-            )
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Time", self.capture_time
-        )
-        _api_value(writer, "write_start_element", "writeStartElement")("Parameters")
+            writer.write_element_object("Value", self.changed_parameter.value)
+            writer.write_end_element()
+        writer.write_element_string("Time", self.capture_time)
+        writer.write_start_element("Parameters")
         for it in self.parameters:
-            _api_value(writer, "write_start_element", "writeStartElement")("Item")
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Type", int(_api_value(it.target, "object_type", "objectType"))
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "LN", _api_value(it.target, "logical_name", "logicalName")
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Index", _api_value(it, "attribute_index", "attributeIndex")
-            )
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_start_element("Item")
+            writer.write_element_string("Type", int(it.target.object_type))
+            writer.write_element_string("LN", it.target.logical_name)
+            writer.write_element_string("Index", it.attribute_index)
+            writer.write_end_element()
+        writer.write_end_element()
 
     capture_time, captureTime = _migrated_attribute("captureTime", "capture_time")
     changed_parameter, changedParameter = _migrated_attribute(

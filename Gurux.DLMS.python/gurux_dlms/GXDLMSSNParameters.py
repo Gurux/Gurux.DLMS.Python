@@ -26,9 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSSNParameters; obsolete spellings remain compatible."""
 
-from ._api_migration import _api_value, _keyword_aliases, _migrated_attribute
+from ._api_migration import _keyword_aliases, _migrated_attribute
 
 
+# pylint: disable=too-many-instance-attributes,too-few-public-methods
 class GXDLMSSNParameters:
     #
     # Constructor.
@@ -56,6 +57,8 @@ class GXDLMSSNParameters:
             "forData": "for_data",
         }
     )
+
+    # pylint: disable=too-many-positional-arguments, too-many-arguments
     def __init__(
         self,
         for_settings,
@@ -69,7 +72,7 @@ class GXDLMSSNParameters:
         """Initialize GXDLMSSNParameters with the supplied configuration."""
         self.settings = for_settings
         # Block index.
-        self.block_index = _api_value(self.settings, "block_index", "blockIndex")
+        self.block_index = self.settings.block_index
         # DLMS Command.
         self.command = for_command
         # Item Count.

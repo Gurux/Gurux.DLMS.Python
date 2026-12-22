@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSCredit; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -311,9 +310,7 @@ class GXDLMSCredit(GXDLMSObject, IGXDLMSBase):
         elif e.index == 6:
             self.limit = e.value
         elif e.index == 7:
-            self.credit_configuration = CreditConfiguration(
-                _api_value(e.value, "to_integer", "toInteger")()
-            )
+            self.credit_configuration = CreditConfiguration(e.value.to_integer())
         elif e.index == 8:
             self.status = e.value
         elif e.index == 9:
@@ -337,71 +334,41 @@ class GXDLMSCredit(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.current_credit_amount = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CurrentCreditAmount")
-        self.type_ = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Type")
-        self.priority = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Priority")
-        self.warning_threshold = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("WarningThreshold")
-        self.limit = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Limit")
-        self.credit_configuration = CreditConfiguration(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("CreditConfiguration")
+        self.current_credit_amount = reader.read_element_content_as_int(
+            "CurrentCreditAmount"
         )
-        self.status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Status")
-        self.preset_credit_amount = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("PresetCreditAmount")
-        self.credit_available_threshold = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CreditAvailableThreshold")
-        self.period = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("Period")
+        self.type_ = reader.read_element_content_as_int("Type")
+        self.priority = reader.read_element_content_as_int("Priority")
+        self.warning_threshold = reader.read_element_content_as_int("WarningThreshold")
+        self.limit = reader.read_element_content_as_int("Limit")
+        self.credit_configuration = CreditConfiguration(
+            reader.read_element_content_as_int("CreditConfiguration")
+        )
+        self.status = reader.read_element_content_as_int("Status")
+        self.preset_credit_amount = reader.read_element_content_as_int(
+            "PresetCreditAmount"
+        )
+        self.credit_available_threshold = reader.read_element_content_as_int(
+            "CreditAvailableThreshold"
+        )
+        self.period = reader.read_element_content_as_date_time("Period")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CurrentCreditAmount", self.current_credit_amount
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Type", int(self.type_)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Priority", self.priority
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "WarningThreshold", self.warning_threshold
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Limit", self.limit
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("CurrentCreditAmount", self.current_credit_amount)
+        writer.write_element_string("Type", int(self.type_))
+        writer.write_element_string("Priority", self.priority)
+        writer.write_element_string("WarningThreshold", self.warning_threshold)
+        writer.write_element_string("Limit", self.limit)
+        writer.write_element_string(
             "CreditConfiguration", int(self.credit_configuration)
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Status", int(self.status)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PresetCreditAmount", self.preset_credit_amount
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("Status", int(self.status))
+        writer.write_element_string("PresetCreditAmount", self.preset_credit_amount)
+        writer.write_element_string(
             "CreditAvailableThreshold", self.credit_available_threshold
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Period", self.period
-        )
+        writer.write_element_string("Period", self.period)
 
     credit_available_threshold, creditAvailableThreshold = _migrated_attribute(
         "creditAvailableThreshold", "credit_available_threshold"

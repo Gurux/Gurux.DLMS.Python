@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSArrayManager; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -97,11 +95,11 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
     def retrieve_entries(self, client, id_, from_, to):
         """Returns entries from the selected range."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT8, id_)
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT16, from_)
         _GXCommon.set_data(None, data, DataType.UINT16, to)
         return client.method(self, 2, data.array(), DataType.STRUCTURE)
@@ -138,11 +136,11 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
     def remove_entries(self, client, id_, from_, to):
         """Remove entries from the selected range."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT8, id_)
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT16, from_)
         _GXCommon.set_data(None, data, DataType.UINT16, to)
         return client.method(self, 5, data.array(), DataType.STRUCTURE)
@@ -154,11 +152,11 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
     def __build_index_entry_structure(self, id_, index, entry):
         """Build index entry structure using the supplied protocol values."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT8, id_)
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT16, index)
         _GXCommon.set_data(None, data, _GXCommon.get_dlms_data_type(type(entry)), entry)
         return data
@@ -187,11 +185,11 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
         """Return the protocol representation of data."""
         if target.get_data_type(attribute_index) == DataType.ARRAY:
             arg = ValueEventArgs(target, attribute_index, selector, parameters)
-            value = _api_value(target, "get_value", "getValue")(settings, arg)
+            value = target.get_value(settings, arg)
 
             if isinstance(value, (bytes, bytearray)):
                 bb = GXByteBuffer(value)
-                if _api_value(bb, "get_uint8", "getUInt8")() == DataType.ARRAY:
+                if bb.get_uint8() == DataType.ARRAY:
                     return bb
 
         raise ValueError("Target attribute is not an array.")
@@ -246,11 +244,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     item.element.target, item.element.attribute_index, 2, parameters
                 )
 
-                bb = GXByteBuffer(
-                    _api_value(item.element.target, "get_value", "getValue")(
-                        settings, arg
-                    )
-                )
+                bb = GXByteBuffer(item.element.target.get_value(settings, arg))
                 info = _GXDataInfo()
                 arr = _GXCommon.get_data(settings, bb, info)
 
@@ -283,11 +277,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     item.element.target, item.element.attribute_index, 0, None
                 )
 
-                bb = GXByteBuffer(
-                    _api_value(item.element.target, "get_value", "getValue")(
-                        settings, arg
-                    )
-                )
+                bb = GXByteBuffer(item.element.target.get_value(settings, arg))
                 info = _GXDataInfo()
                 arr = _GXCommon.get_data(settings, bb, info)
 
@@ -299,7 +289,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     arr.insert(index, value)
 
                 arg.value = arr
-                _api_value(item.element.target, "set_value", "setValue")(settings, arg)
+                item.element.target.set_value(settings, arg)
                 found = True
                 break
 
@@ -323,20 +313,14 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                         item.element.target, item.element.attribute_index, 0, None
                     )
 
-                    bb = GXByteBuffer(
-                        _api_value(item.element.target, "get_value", "getValue")(
-                            settings, arg
-                        )
-                    )
+                    bb = GXByteBuffer(item.element.target.get_value(settings, arg))
                     info = _GXDataInfo()
                     arr = _GXCommon.get_data(settings, bb, info)
 
                     if index < len(arr):
                         arr[index] = value
                         arg.value = arr
-                        _api_value(item.element.target, "set_value", "setValue")(
-                            settings, arg
-                        )
+                        item.element.target.set_value(settings, arg)
                         found = True
 
                 break
@@ -358,11 +342,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                         item.element.target, item.element.attribute_index, 0, None
                     )
 
-                    bb = GXByteBuffer(
-                        _api_value(item.element.target, "get_value", "getValue")(
-                            settings, arg
-                        )
-                    )
+                    bb = GXByteBuffer(item.element.target.get_value(settings, arg))
                     info = _GXDataInfo()
                     arr = _GXCommon.get_data(settings, bb, info)
 
@@ -370,9 +350,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     del arr[from_:to]
 
                     arg.value = arr
-                    _api_value(item.element.target, "set_value", "setValue")(
-                        settings, arg
-                    )
+                    item.element.target.set_value(settings, arg)
                     found = True
                     break
 
@@ -482,17 +460,17 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
             data = GXByteBuffer()
             count = len(self.elements) if self.elements else 0
 
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(count, data)
 
             for item in self.elements:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(2)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(2)
 
                 _GXCommon.set_data(settings, data, DataType.UINT8, item.id)
 
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(3)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(3)
 
                 _GXCommon.set_data(
                     settings, data, DataType.UINT16, item.element.target.object_type
@@ -501,9 +479,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     settings,
                     data,
                     DataType.OCTET_STRING,
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(item.element.target, "logical_name", "logicalName")
-                    ),
+                    _GXCommon.logical_name_to_bytes(item.element.target.logical_name),
                 )
                 _GXCommon.set_data(
                     settings, data, DataType.INT8, item.element.attribute_index
@@ -534,9 +510,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                     target_data = item_data[1]
                     object_type = ObjectType(int(target_data[0]))
                     obj = _GXObjectFactory.create_object(object_type)
-                    _api_slot(obj, "logical_name", "logicalName").value = (
-                        _GXCommon.to_logical_name(target_data[1])
-                    )
+                    obj.logical_name = _GXCommon.to_logical_name(target_data[1])
                     attribute_index = int(target_data[2])
                     item.element = GXDLMSTargetObject(obj, attribute_index)
                     self.elements.append(item)
@@ -558,9 +532,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                 if reader.is_start_element("Target", True):
                     object_type = ObjectType(reader.read_element_content_as_int("Type"))
                     obj = _GXObjectFactory.create_object(object_type)
-                    _api_slot(obj, "logical_name", "logicalName").value = (
-                        reader.read_element_content_as_string("LN")
-                    )
+                    obj.logical_name = reader.read_element_content_as_string("LN")
                     index = reader.read_element_content_as_int("Index")
                     item.element = GXDLMSTargetObject(obj, index)
                     reader.read_end_element("Target")
@@ -581,9 +553,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
                 writer.write_element_string(
                     "Type", int(item.element.target.object_type)
                 )
-                writer.write_element_string(
-                    "LN", _api_value(item.element.target, "logical_name", "logicalName")
-                )
+                writer.write_element_string("LN", item.element.target.logical_name)
                 writer.write_element_string("Index", item.element.attribute_index)
                 writer.write_end_element()
 
@@ -598,7 +568,7 @@ class GXDLMSArrayManager(GXDLMSObject, IGXDLMSBase):
             if item.element and item.element.target:
                 obj = reader.objects.find_by_ln(
                     item.element.target.object_type,
-                    _api_value(item.element.target, "logical_name", "logicalName"),
+                    item.element.target.logical_name,
                 )
                 if obj is not None:
                     item.element.target = obj

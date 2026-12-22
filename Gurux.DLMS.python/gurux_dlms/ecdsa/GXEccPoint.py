@@ -29,6 +29,7 @@
 from .._api_migration import _keyword_aliases
 
 
+# pylint: disable=too-few-public-methods
 class GXEccPoint:
     """Protocol state and operations for GXEccPoint."""
 

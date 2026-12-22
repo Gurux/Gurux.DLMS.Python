@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSUtilityTables; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -200,23 +199,15 @@ class GXDLMSUtilityTables(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.table_id = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Id", None)
+        self.table_id = reader.read_element_content_as_int("Id", None)
         self.buffer = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("Buffer")
+            reader.read_element_content_as_string("Buffer")
         )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Id", self.table_id
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Buffer", GXByteBuffer.hex(self.buffer)
-        )
+        writer.write_element_string("Id", self.table_id)
+        writer.write_element_string("Buffer", GXByteBuffer.hex(self.buffer))
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")
     table_id, tableId = _migrated_attribute("tableId", "table_id")

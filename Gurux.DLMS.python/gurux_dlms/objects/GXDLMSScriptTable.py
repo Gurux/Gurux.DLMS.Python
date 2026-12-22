@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSScriptTable; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -164,21 +162,21 @@ class GXDLMSScriptTable(GXDLMSObject, IGXDLMSBase):
         if e.index == 2:
             cnt = len(self.scripts)
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             #  Add count
             _GXCommon.set_object_count(cnt, data)
             for it in self.scripts:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+                data.set_uint8(DataType.STRUCTURE)
                 #  Count
-                _api_value(data, "set_uint8", "setUInt8")(2)
+                data.set_uint8(2)
                 #  Script_identifier:
                 _GXCommon.set_data(settings, data, DataType.UINT16, it.id)
-                _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+                data.set_uint8(DataType.ARRAY)
                 #  Count
-                _api_value(data, "set_uint8", "setUInt8")(len(it.actions))
+                data.set_uint8(len(it.actions))
                 for a in it.actions:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(5)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(5)
                     #  service_id
                     _GXCommon.set_data(settings, data, DataType.ENUM, a.type_)
                     if not a.target:
@@ -187,16 +185,14 @@ class GXDLMSScriptTable(GXDLMSObject, IGXDLMSBase):
                             settings,
                             data,
                             DataType.UINT16,
-                            _api_value(a, "object_type", "objectType"),
+                            a.object_type,
                         )
                         #  logical_name
                         _GXCommon.set_data(
                             settings,
                             data,
                             DataType.OCTET_STRING,
-                            _GXCommon.logical_name_to_bytes(
-                                _api_value(a, "logical_name", "logicalName")
-                            ),
+                            _GXCommon.logical_name_to_bytes(a.logical_name),
                         )
                     else:
                         #  class_id
@@ -204,21 +200,19 @@ class GXDLMSScriptTable(GXDLMSObject, IGXDLMSBase):
                             settings,
                             data,
                             DataType.UINT16,
-                            _api_value(a.target, "object_type", "objectType"),
+                            a.target.object_type,
                         )
                         _GXCommon.set_data(
                             settings,
                             data,
                             DataType.OCTET_STRING,
-                            _GXCommon.logical_name_to_bytes(
-                                _api_value(a.target, "logical_name", "logicalName")
-                            ),
+                            _GXCommon.logical_name_to_bytes(a.target.logical_name),
                         )
                     _GXCommon.set_data(settings, data, DataType.INT8, a.index)
                     _GXCommon.set_data(
                         settings,
                         data,
-                        _api_value(a, "parameter_data_type", "parameterDataType"),
+                        a.parameter_data_type,
                         a.parameter,
                     )
             return data
@@ -248,18 +242,16 @@ class GXDLMSScriptTable(GXDLMSObject, IGXDLMSBase):
                             it.type_ = arr[0]
                             ot = arr[1]
                             ln = _GXCommon.to_logical_name(arr[2])
-                            t = _api_value(settings.objects, "find_by_ln", "findByLN")(
-                                ot, ln
-                            )
+                            t = settings.objects.find_by_ln(ot, ln)
                             if t is None:
                                 t = _GXObjectFactory.create_object(ot)
-                                _api_slot(t, "logical_name", "logicalName").value = ln
+                                t.logical_name = ln
                             it.target = t
                             it.index = arr[3]
                             it.parameter = arr[4]
-                            _api_slot(
-                                it, "parameter_data_type", "parameterDataType"
-                            ).value = _GXCommon.get_dlms_data_type(it.parameter)
+                            it.parameter_data_type = _GXCommon.get_dlms_data_type(
+                                it.parameter
+                            )
                             script.actions.append(it)
                 else:
                     script = GXDLMSScript()
@@ -269,10 +261,10 @@ class GXDLMSScriptTable(GXDLMSObject, IGXDLMSBase):
                     it.type_ = arr[0]
                     ot = arr[1]
                     ln = _GXCommon.to_logical_name(arr[2])
-                    t = _api_value(settings.objects, "find_by_ln", "findByLN")(ot, ln)
+                    t = settings.objects.find_by_ln(ot, ln)
                     if t is None:
                         t = _GXObjectFactory.create_object(ot)
-                        _api_slot(t, "logical_name", "logicalName").value = ln
+                        t.logical_name = ln
                     it.target = t
                     it.index = arr[3]
                     it.parameter = arr[4]
@@ -293,133 +285,71 @@ class GXDLMSScriptTable(GXDLMSObject, IGXDLMSBase):
         from .._GXObjectFactory import _GXObjectFactory
 
         self.scripts = []
-        if _api_value(reader, "is_start_element", "isStartElement")("Scripts", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Script", True
-            ):
+        if reader.is_start_element("Scripts", True):
+            while reader.is_start_element("Script", True):
                 it = GXDLMSScript()
                 self.scripts.append(it)
-                it.id = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ID")
-                if _api_value(reader, "is_start_element", "isStartElement")(
-                    "Actions", True
-                ):
-                    while _api_value(reader, "is_start_element", "isStartElement")(
-                        "Action", True
-                    ):
+                it.id = reader.read_element_content_as_int("ID")
+                if reader.is_start_element("Actions", True):
+                    while reader.is_start_element("Action", True):
                         a = GXDLMSScriptAction()
                         a.type_ = ScriptActionType(
-                            _api_value(
-                                reader,
-                                "read_element_content_as_int",
-                                "readElementContentAsInt",
-                            )("Type")
+                            reader.read_element_content_as_int("Type")
                         )
                         ot = ObjectType(
-                            _api_value(
-                                reader,
-                                "read_element_content_as_int",
-                                "readElementContentAsInt",
-                            )("ObjectType")
+                            reader.read_element_content_as_int("ObjectType")
                         )
-                        ln = _api_value(
-                            reader,
-                            "read_element_content_as_string",
-                            "readElementContentAsString",
-                        )("LN")
-                        t = _api_value(reader.objects, "find_by_ln", "findByLN")(ot, ln)
+                        ln = reader.read_element_content_as_string("LN")
+                        t = reader.objects.find_by_ln(ot, ln)
                         if t is None:
                             t = _GXObjectFactory.create_object(ot)
-                            _api_slot(t, "logical_name", "logicalName").value = ln
+                            t.logical_name = ln
                         a.target = t
-                        a.index = _api_value(
-                            reader,
-                            "read_element_content_as_int",
-                            "readElementContentAsInt",
-                        )("Index")
-                        _api_slot(
-                            a, "parameter_data_type", "parameterDataType"
-                        ).value = _api_value(
-                            reader,
-                            "read_element_content_as_int",
-                            "readElementContentAsInt",
-                        )(
+                        a.index = reader.read_element_content_as_int("Index")
+                        a.parameter_data_type = reader.read_element_content_as_int(
                             "ParameterDataType"
                         )
-                        a.parameter = _api_value(
-                            reader,
-                            "read_element_content_as_object",
-                            "readElementContentAsObject",
-                        )("Parameter", None)
+                        a.parameter = reader.read_element_content_as_object(
+                            "Parameter", None
+                        )
                         it.actions.append(a)
-                    _api_value(reader, "read_end_element", "readEndElement")("Actions")
-            _api_value(reader, "read_end_element", "readEndElement")("Scripts")
+                    reader.read_end_element("Actions")
+            reader.read_end_element("Scripts")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
         if self.scripts:
-            _api_value(writer, "write_start_element", "writeStartElement")("Scripts")
+            writer.write_start_element("Scripts")
             for it in self.scripts:
-                _api_value(writer, "write_start_element", "writeStartElement")("Script")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ID", it.id
-                )
-                _api_value(writer, "write_start_element", "writeStartElement")(
-                    "Actions"
-                )
+                writer.write_start_element("Script")
+                writer.write_element_string("ID", it.id)
+                writer.write_start_element("Actions")
                 for a in it.actions:
-                    _api_value(writer, "write_start_element", "writeStartElement")(
-                        "Action"
-                    )
-                    _api_value(writer, "write_element_string", "writeElementString")(
-                        "Type", int(a.type_)
-                    )
+                    writer.write_start_element("Action")
+                    writer.write_element_string("Type", int(a.type_))
                     if a.target is None:
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )("ObjectType", int(ObjectType.NONE))
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )("LN", "0.0.0.0.0.0")
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )("Index", "0")
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )("ParameterDataType", int(DataType.NONE))
-                        _api_value(
-                            writer, "write_element_object", "writeElementObject"
-                        )("Parameter", "")
+                        writer.write_element_string("ObjectType", int(ObjectType.NONE))
+                        writer.write_element_string("LN", "0.0.0.0.0.0")
+                        writer.write_element_string("Index", "0")
+                        writer.write_element_string(
+                            "ParameterDataType", int(DataType.NONE)
+                        )
+                        writer.write_element_object("Parameter", "")
                     else:
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )(
+                        writer.write_element_string(
                             "ObjectType",
-                            int(_api_value(a.target, "object_type", "objectType")),
+                            int(a.target.object_type),
                         )
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )("LN", _api_value(a.target, "logical_name", "logicalName"))
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )("Index", a.index)
-                        _api_value(
-                            writer, "write_element_string", "writeElementString"
-                        )(
+                        writer.write_element_string("LN", a.target.logical_name)
+                        writer.write_element_string("Index", a.index)
+                        writer.write_element_string(
                             "ParameterDataType",
-                            int(
-                                _api_value(
-                                    a, "parameter_data_type", "parameterDataType"
-                                )
-                            ),
+                            int(a.parameter_data_type),
                         )
-                        _api_value(
-                            writer, "write_element_object", "writeElementObject"
-                        )("Parameter", a.parameter)
-                    _api_value(writer, "write_end_element", "writeEndElement")()
-                _api_value(writer, "write_end_element", "writeEndElement")()
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                        writer.write_element_object("Parameter", a.parameter)
+                    writer.write_end_element()
+                writer.write_end_element()
+                writer.write_end_element()
+            writer.write_end_element()
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

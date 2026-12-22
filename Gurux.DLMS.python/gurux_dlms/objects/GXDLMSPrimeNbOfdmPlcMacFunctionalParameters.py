@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSPrimeNbOfdmPlcMacFunctionalParameters; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -330,89 +329,43 @@ class GXDLMSPrimeNbOfdmPlcMacFunctionalParameters(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.ln_id = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("LnId")
-        self.ls_id = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("LsId")
-        self.s_id = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("SId")
+        self.ln_id = reader.read_element_content_as_int("LnId")
+        self.ls_id = reader.read_element_content_as_int("LsId")
+        self.s_id = reader.read_element_content_as_int("SId")
         self.sna = GXByteBuffer.hex_to_bytes(
-            _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("SNa")
+            reader.read_element_content_as_string("SNa")
         )
-        self.state = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("State")
-        self.scp_length = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ScpLength")
-        self.node_hierarchy_level = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("NodeHierarchyLevel")
-        self.beacon_slot_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BeaconSlotCount")
-        self.beacon_rx_slot = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BeaconRxSlot")
-        self.beacon_tx_slot = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BeaconTxSlot")
-        self.beacon_rx_frequency = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BeaconRxFrequency")
-        self.beacon_tx_frequency = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BeaconTxFrequency")
-        self.capabilities = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Capabilities")
+        self.state = reader.read_element_content_as_int("State")
+        self.scp_length = reader.read_element_content_as_int("ScpLength")
+        self.node_hierarchy_level = reader.read_element_content_as_int(
+            "NodeHierarchyLevel"
+        )
+        self.beacon_slot_count = reader.read_element_content_as_int("BeaconSlotCount")
+        self.beacon_rx_slot = reader.read_element_content_as_int("BeaconRxSlot")
+        self.beacon_tx_slot = reader.read_element_content_as_int("BeaconTxSlot")
+        self.beacon_rx_frequency = reader.read_element_content_as_int(
+            "BeaconRxFrequency"
+        )
+        self.beacon_tx_frequency = reader.read_element_content_as_int(
+            "BeaconTxFrequency"
+        )
+        self.capabilities = reader.read_element_content_as_int("Capabilities")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "LnId", self.ln_id
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "LsId", self.ls_id
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SId", self.s_id
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SNa", self.sna
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "State", self.state
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ScpLength", self.scp_length
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "NodeHierarchyLevel", self.node_hierarchy_level
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BeaconSlotCount", self.beacon_slot_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BeaconRxSlot", self.beacon_rx_slot
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BeaconTxSlot", self.beacon_tx_slot
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BeaconRxFrequency", self.beacon_rx_frequency
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BeaconTxFrequency", self.beacon_tx_frequency
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Capabilities", self.capabilities
-        )
+        writer.write_element_string("LnId", self.ln_id)
+        writer.write_element_string("LsId", self.ls_id)
+        writer.write_element_string("SId", self.s_id)
+        writer.write_element_string("SNa", self.sna)
+        writer.write_element_string("State", self.state)
+        writer.write_element_string("ScpLength", self.scp_length)
+        writer.write_element_string("NodeHierarchyLevel", self.node_hierarchy_level)
+        writer.write_element_string("BeaconSlotCount", self.beacon_slot_count)
+        writer.write_element_string("BeaconRxSlot", self.beacon_rx_slot)
+        writer.write_element_string("BeaconTxSlot", self.beacon_tx_slot)
+        writer.write_element_string("BeaconRxFrequency", self.beacon_rx_frequency)
+        writer.write_element_string("BeaconTxFrequency", self.beacon_tx_frequency)
+        writer.write_element_string("Capabilities", self.capabilities)
 
     beacon_rx_frequency, beaconRxFrequency = _migrated_attribute(
         "beaconRxFrequency", "beacon_rx_frequency"

@@ -27,7 +27,7 @@
 
 """Public protocol APIs for GXDLMSChippering; obsolete spellings remain compatible."""
 
-from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+from ._api_migration import _canonical_api, _deprecated_method
 
 from .enums.Security import Security
 from .GXByteBuffer import GXByteBuffer
@@ -85,29 +85,27 @@ class GXDLMSChippering:
         """Execute the encrypt aes gcm operation using the supplied protocol state."""
         if isinstance(plain_text, GXByteBuffer):
             plain_text = plain_text.array()
-        _api_slot(p, "count_tag", "countTag").value = None
+        p.count_tag = None
         data = GXByteBuffer()
-        tag = p.security | _api_value(p, "security_suite", "securitySuite")
+        tag = p.security | p.security_suite
         if p.broadcast:
             tag |= 0x40
         if p.compression:
             tag |= 0x80
         if p.type_ == CountType.PACKET:
-            _api_value(data, "set_uint8", "setUInt8")(tag)
+            data.set_uint8(tag)
         tmp = bytearray(4)
-        invocationCounter = _api_value(p, "invocation_counter", "invocationCounter")
+        invocationCounter = p.invocation_counter
         tmp[0] = (invocationCounter >> 24) & 0xFF
         tmp[1] = (invocationCounter >> 16) & 0xFF
         tmp[2] = (invocationCounter >> 8) & 0xFF
         tmp[3] = invocationCounter & 0xFF
         aad = cls.get_authenticated_data(p, tag, plain_text)
-        iv = cls.get_nonse(
-            invocationCounter, _api_value(p, "system_title", "systemTitle")
-        )
+        iv = cls.get_nonse(invocationCounter, p.system_title)
         gcm = GXDLMSChipperingStream(
             p.security,
             True,
-            _api_value(p, "block_cipher_key", "blockCipherKey"),
+            p.block_cipher_key,
             aad,
             iv,
             None,
@@ -115,15 +113,15 @@ class GXDLMSChippering:
         #  Encrypt the secret message
         if p.security != Security.AUTHENTICATION:
             gcm.write(plain_text)
-        ciphertext = _api_value(gcm, "flush_final_block", "flushFinalBlock")()
+        ciphertext = gcm.flush_final_block()
         if p.security == Security.AUTHENTICATION:
             if p.type_ == CountType.PACKET:
                 data.set(tmp)
             if (p.type_ & CountType.DATA) != 0:
                 data.set(plain_text)
             if (p.type_ & CountType.TAG) != 0:
-                _api_slot(p, "count_tag", "countTag").value = gcm.tag
-                data.set(_api_value(p, "count_tag", "countTag"))
+                p.count_tag = gcm.tag
+                data.set(p.count_tag)
         elif p.security == Security.ENCRYPTION:
             if p.type_ == CountType.PACKET:
                 data.set(tmp)
@@ -134,25 +132,23 @@ class GXDLMSChippering:
             if (p.type_ & CountType.DATA) != 0:
                 data.set(ciphertext)
             if (p.type_ & CountType.TAG) != 0:
-                _api_slot(p, "count_tag", "countTag").value = gcm.tag
-                data.set(_api_value(p, "count_tag", "countTag"))
+                p.count_tag = gcm.tag
+                data.set(p.count_tag)
         else:
             raise ValueError("security")
         if p.type_ == CountType.PACKET:
             tmp2 = GXByteBuffer(10 + len(data))
-            _api_value(tmp2, "set_uint8", "setUInt8")(p.tag)
+            tmp2.set_uint8(p.tag)
             if p.tag in (
                 Command.GENERAL_GLO_CIPHERING,
                 Command.GENERAL_DED_CIPHERING,
                 Command.DATA_NOTIFICATION,
             ):
-                if not _api_value(p, "ignore_system_title", "ignoreSystemTitle"):
-                    _GXCommon.set_object_count(
-                        len(_api_value(p, "system_title", "systemTitle")), tmp2
-                    )
-                    tmp2.set(_api_value(p, "system_title", "systemTitle"))
+                if not p.ignore_system_title:
+                    _GXCommon.set_object_count(len(p.system_title), tmp2)
+                    tmp2.set(p.system_title)
                 else:
-                    _api_value(tmp2, "set_uint8", "setUInt8")(0)
+                    tmp2.set_uint8(0)
             _GXCommon.set_object_count(len(data), tmp2)
             tmp2.set(data, 0, len(data))
             data = tmp2
@@ -175,45 +171,33 @@ class GXDLMSChippering:
         """Return the current authenticated data value."""
         data = GXByteBuffer()
         if p.security == Security.AUTHENTICATION:
-            _api_value(data, "set_uint8", "setUInt8")(sc)
-            data.set(_api_value(p, "authentication_key", "authenticationKey"))
+            data.set_uint8(sc)
+            data.set(p.authentication_key)
             data.set(plain_text)
         elif p.security == Security.AUTHENTICATION_ENCRYPTION:
-            _api_value(data, "set_uint8", "setUInt8")(sc)
-            data.set(_api_value(p, "authentication_key", "authenticationKey"))
-            if _api_value(
-                p, "security_suite", "securitySuite"
-            ) != SecuritySuite.SUITE_0 and _api_value(
-                p, "recipient_system_title", "recipientSystemTitle"
-            ):
+            data.set_uint8(sc)
+            data.set(p.authentication_key)
+            if p.security_suite != SecuritySuite.SUITE_0 and p.recipient_system_title:
                 #  transaction-id
                 transactionId = GXByteBuffer()
-                _api_value(transactionId, "set_uint64", "setUInt64")(
-                    _api_value(p, "invocation_counter", "invocationCounter")
-                )
-                _api_value(data, "set_uint8", "setUInt8")(8)
+                transactionId.set_uint64(p.invocation_counter)
+                data.set_uint8(8)
                 data.set(transactionId)
                 #  originator-system-title
-                _GXCommon.set_object_count(
-                    len(_api_value(p, "system_title", "systemTitle")), data
-                )
-                data.set(_api_value(p, "system_title", "systemTitle"))
+                _GXCommon.set_object_count(len(p.system_title), data)
+                data.set(p.system_title)
                 #  recipient-system-title
                 _GXCommon.set_object_count(
-                    len(
-                        _api_value(p, "recipient_system_title", "recipientSystemTitle")
-                    ),
+                    len(p.recipient_system_title),
                     data,
                 )
-                data.set(
-                    _api_value(p, "recipient_system_title", "recipientSystemTitle")
-                )
+                data.set(p.recipient_system_title)
                 #  date-time not present
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint8(0)
                 #  other-information not present
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint8(0)
         elif p.security == Security.ENCRYPTION:
-            data.set(_api_value(p, "authentication_key", "authenticationKey"))
+            data.set(p.authentication_key)
         return data.array()
 
     getAuthenticatedData = _deprecated_method(
@@ -238,18 +222,18 @@ class GXDLMSChippering:
             raise ValueError("cryptedData")
         tmp = []
         len_ = 0
-        cmd = _api_value(data, "get_uint8", "getUInt8")()
+        cmd = data.get_uint8()
         if cmd in (Command.GENERAL_GLO_CIPHERING, Command.GENERAL_DED_CIPHERING):
             len_ = _GXCommon.get_object_count(data)
             if len_ != 0:
                 title = bytearray(len_)
                 data.get(title)
-                _api_slot(p, "system_title", "systemTitle").value = title
+                p.system_title = title
                 if p.xml and p.xml.comments:
-                    _api_value(p.xml, "append_comment", "appendComment")(
+                    p.xml.append_comment(
                         _GXCommon.system_title_to_string(
                             Standard.DLMS,
-                            _api_value(p, "system_title", "systemTitle"),
+                            p.system_title,
                             True,
                         )
                     )
@@ -292,7 +276,7 @@ class GXDLMSChippering:
             tmp = bytearray(len_)
             data.get(tmp)
             t = GXByteBuffer(tmp)
-            transactionId = _api_value(t, "get_int64", "getInt64")()
+            transactionId = t.get_int64()
             len_ = _GXCommon.get_object_count(data)
             tmp = bytearray(len_)
             data.get(tmp)
@@ -306,20 +290,20 @@ class GXDLMSChippering:
             if len_ != 0:
                 tmp = bytearray(len_)
                 data.get(tmp)
-                _api_slot(p, "date_time", "dateTime").value = tmp
+                p.date_time = tmp
             #  other-information
-            len_ = _api_value(data, "get_uint8", "getUInt8")()
+            len_ = data.get_uint8()
             if len_ != 0:
                 tmp = bytearray(len_)
                 data.get(tmp)
-                _api_slot(p, "other_information", "otherInformation").value = tmp
+                p.other_information = tmp
             #  KeyInfo OPTIONAL
-            len_ = _api_value(data, "get_uint8", "getUInt8")()
+            len_ = data.get_uint8()
             #  AgreedKey CHOICE tag.
-            _api_value(data, "get_uint8", "getUInt8")()
+            data.get_uint8()
             #  key-parameters
-            len_ = _api_value(data, "get_uint8", "getUInt8")()
-            value = _api_value(data, "get_uint8", "getUInt8")()
+            len_ = data.get_uint8()
+            value = data.get_uint8()
             p.setKeyParameters(value)
             if value == 1:
                 #  KeyAgreement.ONE_PASS_DIFFIE_HELLMAN
@@ -327,7 +311,7 @@ class GXDLMSChippering:
                 len_ = _GXCommon.get_object_count(data)
                 tmp = bytearray(len_)
                 data.get(tmp)
-                _api_slot(p, "key_ciphered_data", "keyCipheredData").value = tmp
+                p.key_ciphered_data = tmp
             elif value == 2:
                 #  KeyAgreement.STATIC_UNIFIED_MODEL
                 len_ = _GXCommon.get_object_count(data)
@@ -336,12 +320,10 @@ class GXDLMSChippering:
             else:
                 raise ValueError("key-parameters")
         len_ = _GXCommon.get_object_count(data)
-        _api_slot(p, "ciphered_content", "cipheredContent").value = data.remaining()
-        sc = _api_value(data, "get_uint8", "getUInt8")()
+        p.ciphered_content = data.remaining()
+        sc = data.get_uint8()
         security = (Security)(sc & 0x30)
-        _api_slot(p, "security_suite", "securitySuite").value = (SecuritySuite)(
-            sc & 0x3
-        )
+        p.security_suite = (SecuritySuite)(sc & 0x3)
         p.security = security
         p.compression = bool(sc & 0x80)
         if sc & 0x40 != 0:
@@ -353,50 +335,28 @@ class GXDLMSChippering:
                     0,
                 )
             p.broadcast = True
-            _api_slot(p, "block_cipher_key", "blockCipherKey").value = key
-        invocationCounter = _api_value(data, "get_uint32", "getUInt32")()
-        _api_slot(p, "invocation_counter", "invocationCounter").value = (
-            invocationCounter
-        )
-        if not _api_value(
-            p, "authentication_key", "authenticationKey"
-        ) or not _api_value(p, "block_cipher_key", "blockCipherKey"):
+            p.block_cipher_key = key
+        invocationCounter = data.get_uint32()
+        p.invocation_counter = invocationCounter
+        if not p.authentication_key or not p.block_cipher_key:
             args = GXCryptoKeyParameter()
-            _api_slot(args, "invocation_counter", "invocationCounter").value = (
-                invocationCounter
-            )
-            _api_slot(args, "system_title", "systemTitle").value = _api_value(
-                p, "system_title", "systemTitle"
-            )
-            _api_slot(args, "security_suite", "securitySuite").value = _api_value(
-                p, "security_suite", "securitySuite"
-            )
-            if not _api_value(p, "block_cipher_key", "blockCipherKey"):
-                _api_slot(
-                    args, "key_type", "keyType"
-                ).value |= CryptoKeyType.BLOCK_CIPHER
-            if not _api_value(p, "authentication_key", "authenticationKey"):
-                _api_slot(
-                    args, "key_type", "keyType"
-                ).value |= CryptoKeyType.AUTHENTICATION
-            _api_value(settings, "get_key2", "getKey2")(args)
-            if (
-                len(_api_value(args, "block_cipher_key", "blockCipherKey")) != 16
-                and len(_api_value(args, "block_cipher_key", "blockCipherKey")) != 32
-            ):
+            args.invocation_counter = invocationCounter
+            args.system_title = p.system_title
+            args.security_suite = p.security_suite
+            if not p.block_cipher_key:
+                args.key_type |= CryptoKeyType.BLOCK_CIPHER
+            if not p.authentication_key:
+                args.key_type |= CryptoKeyType.AUTHENTICATION
+            settings.get_key2(args)
+            if len(args.block_cipher_key) != 16 and len(args.block_cipher_key) != 32:
                 raise ValueError("Invalid Block cipher key.")
-            _api_slot(p, "block_cipher_key", "blockCipherKey").value = _api_value(
-                args, "block_cipher_key", "blockCipherKey"
-            )
+            p.block_cipher_key = args.block_cipher_key
             if (
-                len(_api_value(args, "authentication_key", "authenticationKey")) != 16
-                and len(_api_value(args, "authentication_key", "authenticationKey"))
-                != 32
+                len(args.authentication_key) != 16
+                and len(args.authentication_key) != 32
             ):
                 raise ValueError("Invalid authentication key.")
-            _api_slot(p, "authentication_key", "authenticationKey").value = _api_value(
-                args, "authentication_key", "authenticationKey"
-            )
+            p.authentication_key = args.authentication_key
 
         tag = bytearray(12)
         encryptedData = None
@@ -407,16 +367,12 @@ class GXDLMSChippering:
             data.get(tag)
             #  Check tag.
             cls.encrypt_aes_gcm(p, encryptedData)
-            if not GXDLMSChipperingStream.tags_equals(
-                tag, _api_value(p, "count_tag", "countTag")
-            ):
+            if not GXDLMSChipperingStream.tags_equals(tag, p.count_tag):
                 if transactionId != 0:
                     p.setInvocationCounter(transactionId)
                 if not p.xml:
                     raise ValueError("Decrypt failed. Invalid tag.")
-                _api_value(p.xml, "append_comment", "appendComment")(
-                    "Decrypt failed. Invalid tag."
-                )
+                p.xml.append_comment("Decrypt failed. Invalid tag.")
                 raise ValueError("Decrypt failed. Invalid tag.")
             return encryptedData
         ciphertext = None
@@ -429,19 +385,17 @@ class GXDLMSChippering:
             ciphertext = bytearray(len_)
             data.get(ciphertext)
             data.get(tag)
-        sc = p.security | _api_value(p, "security_suite", "securitySuite")
+        sc = p.security | p.security_suite
         if p.broadcast:
             sc |= 0x40
         if p.compression:
             sc |= 0x80
         aad = cls.get_authenticated_data(p, sc, ciphertext)
-        iv = cls.get_nonse(
-            invocationCounter, _api_value(p, "system_title", "systemTitle")
-        )
+        iv = cls.get_nonse(invocationCounter, p.system_title)
         gcm = GXDLMSChipperingStream(
             security,
             False,
-            _api_value(p, "block_cipher_key", "blockCipherKey"),
+            p.block_cipher_key,
             aad,
             iv,
             tag,
@@ -449,7 +403,7 @@ class GXDLMSChippering:
         gcm.write(ciphertext)
         if transactionId != 0:
             p.setInvocationCounter(transactionId)
-        return _api_value(gcm, "flush_final_block", "flushFinalBlock")()
+        return gcm.flush_final_block()
 
     decryptAesGcm = _deprecated_method(
         decrypt_aes_gcm, "decryptAesGcm", "decrypt_aes_gcm"

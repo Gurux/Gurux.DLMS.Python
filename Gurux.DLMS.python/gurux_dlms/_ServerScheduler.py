@@ -195,6 +195,7 @@ def run(server, now):
     now = instant.replace(microsecond=0)
     deadline = None
     objects = server.get_items()
+    # pylint: disable-next=protected-access
     executed = server._execution_times
     for obj in objects:
         if obj.object_type == ObjectType.PROFILE_GENERIC and obj.capture_period > 0:
@@ -238,6 +239,7 @@ def run(server, now):
                 seconds=setup.inactivity_timeout)
             if expires <= instant:
                 try:
+                    # pylint: disable-next=protected-access
                     server.on_disconnected(server._last_connection_info)
                 finally:
                     server.reset()

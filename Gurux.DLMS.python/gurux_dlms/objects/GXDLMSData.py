@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSData; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -169,13 +168,11 @@ class GXDLMSData(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """See IGXDLMSBase.load."""
-        self.value = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("Value", None, self, 2)
+        self.value = reader.read_element_content_as_object("Value", None, self, 2)
 
     def save(self, writer):
         """See IGXDLMSBase.save."""
-        _api_value(writer, "write_element_object", "writeElementObject")(
+        writer.write_element_object(
             "Value", self.value, self.get_data_type(2), self.get_ui_data_type(2)
         )
 

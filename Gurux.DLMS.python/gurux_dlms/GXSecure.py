@@ -30,7 +30,7 @@
 import os
 import hashlib
 
-from ._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+from ._api_migration import _canonical_api, _deprecated_method
 
 from .enums import Authentication, Security
 from .GXDLMSChipperingStream import GXDLMSChipperingStream
@@ -110,62 +110,44 @@ class GXSecure:
             p = AesGcmParameter(
                 0,
                 secret,
-                _api_value(cipher, "block_cipher_key", "blockCipherKey"),
-                _api_value(cipher, "authentication_key", "authenticationKey"),
+                cipher.block_cipher_key,
+                cipher.authentication_key,
             )
             p.security = Security.AUTHENTICATION
-            _api_slot(p, "security_suite", "securitySuite").value = _api_value(
-                cipher, "security_suite", "securitySuite"
-            )
-            _api_slot(p, "invocation_counter", "invocationCounter").value = ic
+            p.security_suite = cipher.security_suite
+            p.invocation_counter = ic
             p.type_ = CountType.TAG
             challenge.clear()
-            _api_value(challenge, "set_uint8", "setUInt8")(
-                Security.AUTHENTICATION
-                | _api_value(cipher, "security_suite", "securitySuite")
-            )
-            _api_value(challenge, "set_uint32", "setUInt32")(
-                _api_value(p, "invocation_counter", "invocationCounter")
-            )
+            challenge.set_uint8(Security.AUTHENTICATION | cipher.security_suite)
+            challenge.set_uint32(p.invocation_counter)
             challenge.set(GXDLMSChippering.encrypt_aes_gcm(p, d))
             d = challenge.array()
         elif settings.authentication == Authentication.HIGH_ECDSA:
-            key = _api_value(settings.cipher, "signing_key_pair", "signingKeyPair")
+            key = settings.cipher.signing_key_pair
             if key:
                 key = key[1]
 
-            pub = _api_value(settings.cipher, "signing_key_pair", "signingKeyPair")
+            pub = settings.cipher.signing_key_pair
             if pub:
                 pub = pub[0]
             if not key:
-                key = _api_value(settings, "get_key", "getKey")(
+                key = settings.get_key(
                     CertificateType.DIGITAL_SIGNATURE,
-                    _api_value(settings.cipher, "system_title", "systemTitle"),
+                    settings.cipher.system_title,
                     True,
                 )
-                _api_slot(
-                    settings.cipher, "signing_key_pair", "signingKeyPair"
-                ).value = (pub, key)
+                settings.cipher.signing_key_pair = (pub, key)
             if not pub:
-                pub = _api_value(settings, "get_key", "getKey")(
+                pub = settings.get_key(
                     CertificateType.DIGITAL_SIGNATURE,
-                    _api_value(settings, "source_system_title", "sourceSystemTitle"),
+                    settings.source_system_title,
                     False,
                 )
-                _api_slot(
-                    settings.cipher, "signing_key_pair", "signingKeyPair"
-                ).value = (pub, key)
+                settings.cipher.signing_key_pair = (pub, key)
             if not key:
                 raise ValueError("Signing key is not set.")
-            print("Private signed key: " + _api_value(key, "to_hex", "toHex")())
-            print(
-                "Public signed key: "
-                + _api_value(
-                    _api_value(key, "get_public_key", "getPublicKey")(),
-                    "to_hex",
-                    "toHex",
-                )()
-            )
+            print("Private signed key: " + key.to_hex())
+            print("Public signed key: " + key.get_public_key().to_hex())
             sig = GXEcdsa(key)
             d = sig.sign(secret)
         return d

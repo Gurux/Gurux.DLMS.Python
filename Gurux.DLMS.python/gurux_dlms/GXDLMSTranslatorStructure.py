@@ -68,6 +68,8 @@ class GXDLMSTranslatorStructure:
             "addComments": "add_comments",
         }
     )
+
+    # pylint: disable=too-many-positional-arguments
     def __init__(self, type_, numerics_ashex, numericshex, is_hex, add_comments, list_):
         """Initialize GXDLMSTranslatorStructure with the supplied configuration."""
         self.sb = ""

@@ -29,7 +29,6 @@
 import math
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -196,8 +195,8 @@ class GXDLMSRegister(GXDLMSObject, IGXDLMSBase):
             return self.value
         if e.index == 3:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             _GXCommon.set_data(
                 settings, data, DataType.INT8, math.floor(math.log(self.scaler, 10))
             )
@@ -217,7 +216,7 @@ class GXDLMSRegister(GXDLMSObject, IGXDLMSBase):
         elif e.index == 2:
             if self.scaler != 1 and e.value is not None:
                 try:
-                    if _api_value(settings, "is_server", "isServer"):
+                    if settings.is_server:
                         self.value = e.value
                     else:
                         self.value = e.value * self.scaler
@@ -241,27 +240,15 @@ class GXDLMSRegister(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """See IGXDLMSBase.load."""
-        self.unit = Unit(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Unit", 0)
-        )
-        self.scaler = _api_value(
-            reader, "read_element_content_as_double", "readElementContentAsDouble"
-        )("Scaler", 1)
-        self.value = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("Value", None, self, 2)
+        self.unit = Unit(reader.read_element_content_as_int("Unit", 0))
+        self.scaler = reader.read_element_content_as_double("Scaler", 1)
+        self.value = reader.read_element_content_as_object("Value", None, self, 2)
 
     def save(self, writer):
         """See IGXDLMSBase.save."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Unit", int(self.unit)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Scaler", self.scaler, 1
-        )
-        _api_value(writer, "write_element_object", "writeElementObject")(
+        writer.write_element_string("Unit", int(self.unit))
+        writer.write_element_string("Scaler", self.scaler, 1)
+        writer.write_element_object(
             "Value", self.value, self.get_data_type(2), self.get_ui_data_type(2)
         )
 

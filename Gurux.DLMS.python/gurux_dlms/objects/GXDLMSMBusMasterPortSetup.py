@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSMBusMasterPortSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -173,17 +172,11 @@ class GXDLMSMBusMasterPortSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.comm_speed = BaudRate(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("CommSpeed")
-        )
+        self.comm_speed = BaudRate(reader.read_element_content_as_int("CommSpeed"))
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CommSpeed", int(self.comm_speed)
-        )
+        writer.write_element_string("CommSpeed", int(self.comm_speed))
 
     comm_speed, commSpeed = _migrated_attribute("commSpeed", "comm_speed")
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

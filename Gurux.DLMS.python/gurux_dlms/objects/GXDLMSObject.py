@@ -29,8 +29,6 @@
 from abc import abstractmethod
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -338,7 +336,7 @@ class GXDLMSObject(object):
         """Returns is Method attribute read only. Method Attribute index. Is attribute read only."""
         att = self.get_method_attributes().find(index)
         if att:
-            return _api_value(att, "method_access", "methodAccess")
+            return att.method_access
         return MethodAccessMode.ACCESS
 
     getMethodAccess = _deprecated_method(
@@ -360,7 +358,7 @@ class GXDLMSObject(object):
         if att is None:
             att = GXDLMSAttributeSettings(index)
             self.method_attributes.append(att)
-        _api_slot(att, "method_access", "methodAccess").value = access
+        att.method_access = access
 
     setMethodAccess = _deprecated_method(
         set_method_access, "setMethodAccess", "set_method_access"
@@ -379,7 +377,7 @@ class GXDLMSObject(object):
         """Returns is Method attribute read only. Method Attribute index. Is attribute read only."""
         att = self.get_method_attributes().find(index)
         if att:
-            return _api_value(att, "method_access3", "methodAccess3")
+            return att.method_access3
         return MethodAccessMode3.ACCESS
 
     getMethodAccess3 = _deprecated_method(
@@ -401,7 +399,7 @@ class GXDLMSObject(object):
         if att is None:
             att = GXDLMSAttributeSettings(index)
             self.method_attributes.append(att)
-        _api_slot(att, "method_access3", "methodAccess3").value = access
+        att.method_access3 = access
 
     setMethodAccess3 = _deprecated_method(
         set_method_access3, "setMethodAccess3", "set_method_access3"
@@ -423,7 +421,7 @@ class GXDLMSObject(object):
         att = self.attributes.find(index)
         if not att:
             return DataType.NONE
-        return _api_value(att, "ui_type", "uiType")
+        return att.ui_type
 
     getUIDataType = _deprecated_method(
         get_ui_data_type, "getUIDataType", "get_ui_data_type"
@@ -507,7 +505,7 @@ class GXDLMSObject(object):
         if att is None:
             att = GXDLMSAttributeSettings(index)
             self.attributes.append(att)
-        _api_slot(att, "ui_type", "uiType").value = type_
+        att.ui_type = type_
 
     setUIDataType = _deprecated_method(
         set_ui_data_type, "setUIDataType", "set_ui_data_type"

@@ -31,6 +31,7 @@ from ..enums import DataType
 from .gx_schc_fragmentation_rule import GXSchcFragmentationRule
 
 
+# pylint: disable=too-many-instance-attributes
 class GXSchcFragmentationParameters(_CosemStructure):
     """Mutable protocol record; fields follow the .NET reference wire order."""
 

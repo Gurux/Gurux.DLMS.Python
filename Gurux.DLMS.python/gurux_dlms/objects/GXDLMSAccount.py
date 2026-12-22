@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSAccount; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -339,12 +337,12 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-            _api_value(bb, "set_uint8", "setUInt8")(self.payment_mode)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ENUM)
-            _api_value(bb, "set_uint8", "setUInt8")(self.account_status)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
+            bb.set_uint8(DataType.ENUM)
+            bb.set_uint8(self.payment_mode)
+            bb.set_uint8(DataType.ENUM)
+            bb.set_uint8(self.account_status)
             ret = bb.array()
         elif e.index == 3:
             ret = self.current_credit_in_use
@@ -360,87 +358,69 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
             ret = self.aggregated_debt
         elif e.index == 9:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if not self.credit_references:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.credit_references), bb)
                 for it in self.credit_references:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-                    _api_value(bb, "set_uint8", "setUInt8")(6)
+                    bb.set_uint8(DataType.OCTET_STRING)
+                    bb.set_uint8(6)
                     bb.set(_GXCommon.logical_name_to_bytes(it))
             ret = bb.array()
         elif e.index == 10:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if not self.charge_references:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.charge_references), bb)
                 for it in self.charge_references:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-                    _api_value(bb, "set_uint8", "setUInt8")(6)
+                    bb.set_uint8(DataType.OCTET_STRING)
+                    bb.set_uint8(6)
                     bb.set(_GXCommon.logical_name_to_bytes(it))
             ret = bb.array()
         elif e.index == 11:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if not self.credit_charge_configurations:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.credit_charge_configurations), bb)
                 for it in self.credit_charge_configurations:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(3)
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-                    _api_value(bb, "set_uint8", "setUInt8")(6)
-                    bb.set(
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(it, "credit_reference", "creditReference")
-                        )
-                    )
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-                    _api_value(bb, "set_uint8", "setUInt8")(6)
-                    bb.set(
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(it, "charge_reference", "chargeReference")
-                        )
-                    )
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(3)
+                    bb.set_uint8(DataType.OCTET_STRING)
+                    bb.set_uint8(6)
+                    bb.set(_GXCommon.logical_name_to_bytes(it.credit_reference))
+                    bb.set_uint8(DataType.OCTET_STRING)
+                    bb.set_uint8(6)
+                    bb.set(_GXCommon.logical_name_to_bytes(it.charge_reference))
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.BITSTRING,
                         GXBitString(
-                            _api_value(
-                                it,
-                                "collection_configuration",
-                                "collectionConfiguration",
-                            ),
+                            it.collection_configuration,
                             3,
                         ),
                     )
             ret = bb.array()
         elif e.index == 12:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if not self.token_gateway_configurations:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.token_gateway_configurations), bb)
                 for it in self.token_gateway_configurations:
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(bb, "set_uint8", "setUInt8")(2)
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-                    _api_value(bb, "set_uint8", "setUInt8")(6)
-                    bb.set(
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(it, "credit_reference", "creditReference")
-                        )
-                    )
-                    _api_value(bb, "set_uint8", "setUInt8")(DataType.UINT8)
-                    _api_value(bb, "set_uint8", "setUInt8")(
-                        _api_value(it, "token_proportion", "tokenProportion")
-                    )
+                    bb.set_uint8(DataType.STRUCTURE)
+                    bb.set_uint8(2)
+                    bb.set_uint8(DataType.OCTET_STRING)
+                    bb.set_uint8(6)
+                    bb.set(_GXCommon.logical_name_to_bytes(it.credit_reference))
+                    bb.set_uint8(DataType.UINT8)
+                    bb.set_uint8(it.token_proportion)
             ret = bb.array()
         elif e.index == 13:
             ret = self.account_activation_time
@@ -448,8 +428,8 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
             ret = self.account_closure_time
         elif e.index == 15:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(3)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(3)
             _GXCommon.set_data(settings, bb, DataType.STRING_UTF8, self.currency.name)
             _GXCommon.set_data(settings, bb, DataType.INT8, self.currency.scale)
             _GXCommon.set_data(settings, bb, DataType.ENUM, self.currency.unit)
@@ -483,9 +463,7 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
         elif e.index == 3:
             self.current_credit_in_use = e.value
         elif e.index == 4:
-            self.current_credit_status = AccountCreditStatus(
-                _api_value(e.value, "to_integer", "toInteger")()
-            )
+            self.current_credit_status = AccountCreditStatus(e.value.to_integer())
         elif e.index == 5:
             self.available_credit = e.value
         elif e.index == 6:
@@ -510,16 +488,10 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
             if e.value:
                 for it in e.value:
                     item = GXCreditChargeConfiguration()
-                    _api_slot(item, "credit_reference", "creditReference").value = (
-                        _GXCommon.to_logical_name(it[0])
-                    )
-                    _api_slot(item, "charge_reference", "chargeReference").value = (
-                        _GXCommon.to_logical_name(it[1])
-                    )
-                    _api_slot(
-                        item, "collection_configuration", "collectionConfiguration"
-                    ).value = CreditCollectionConfiguration(
-                        _api_value(it[2], "to_integer", "toInteger")()
+                    item.credit_reference = _GXCommon.to_logical_name(it[0])
+                    item.charge_reference = _GXCommon.to_logical_name(it[1])
+                    item.collection_configuration = CreditCollectionConfiguration(
+                        it[2].to_integer()
                     )
                     self.credit_charge_configurations.append(item)
         elif e.index == 12:
@@ -528,10 +500,8 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
             if e.value:
                 for it in e.value:
                     item = GXTokenGatewayConfiguration()
-                    _api_slot(item, "credit_reference", "creditReference").value = (
-                        _GXCommon.to_logical_name(it[0])
-                    )
-                    _api_slot(item, "token_proportion", "tokenProportion").value = it[1]
+                    item.credit_reference = _GXCommon.to_logical_name(it[0])
+                    item.token_proportion = it[1]
                     self.token_gateway_configurations.append(item)
         elif e.index == 13:
             if not e.value:
@@ -576,18 +546,10 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     def load_references(cls, reader, name, list_):
         """Execute the load references operation using the supplied protocol state."""
         list_.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(name, True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                list_.append(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Name")
-                )
-            _api_value(reader, "read_end_element", "readEndElement")(name)
+        if reader.is_start_element(name, True):
+            while reader.is_start_element("Item", True):
+                list_.append(reader.read_element_content_as_string("Name"))
+            reader.read_end_element(name)
 
     loadReferences = _deprecated_method(
         load_references, "loadReferences", "load_references"
@@ -604,34 +566,16 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     def load_credit_charge_configurations(cls, reader, list_):
         """Execute the load credit charge configurations operation using the supplied protocol state."""
         list_.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "CreditChargeConfigurations", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("CreditChargeConfigurations", True):
+            while reader.is_start_element("Item", True):
                 it = GXCreditChargeConfiguration()
-                _api_slot(it, "credit_reference", "creditReference").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Credit")
-                _api_slot(it, "charge_reference", "chargeReference").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Charge")
-                _api_slot(
-                    it, "collection_configuration", "collectionConfiguration"
-                ).value = CreditCollectionConfiguration(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Configuration")
+                it.credit_reference = reader.read_element_content_as_string("Credit")
+                it.charge_reference = reader.read_element_content_as_string("Charge")
+                it.collection_configuration = CreditCollectionConfiguration(
+                    reader.read_element_content_as_int("Configuration")
                 )
                 list_.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "CreditChargeConfigurations"
-            )
+            reader.read_end_element("CreditChargeConfigurations")
 
     loadCreditChargeConfigurations = _deprecated_method(
         load_credit_charge_configurations,
@@ -650,25 +594,13 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     def load_token_gateway_configurations(cls, reader, list_):
         """Execute the load token gateway configurations operation using the supplied protocol state."""
         list_.clear()
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "TokenGatewayConfigurations", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("TokenGatewayConfigurations", True):
+            while reader.is_start_element("Item", True):
                 it = GXTokenGatewayConfiguration()
-                _api_slot(it, "credit_reference", "creditReference").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Credit")
-                _api_slot(it, "token_proportion", "tokenProportion").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Token")
+                it.credit_reference = reader.read_element_content_as_string("Credit")
+                it.token_proportion = reader.read_element_content_as_int("Token")
                 list_.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "TokenGatewayConfigurations"
-            )
+            reader.read_end_element("TokenGatewayConfigurations")
 
     loadTokenGatewayConfigurations = _deprecated_method(
         load_token_gateway_configurations,
@@ -678,32 +610,20 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.payment_mode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("PaymentMode")
-        self.account_status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AccountStatus")
-        self.current_credit_in_use = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CurrentCreditInUse")
-        self.current_credit_status = AccountCreditStatus(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("CurrentCreditStatus")
+        self.payment_mode = reader.read_element_content_as_int("PaymentMode")
+        self.account_status = reader.read_element_content_as_int("AccountStatus")
+        self.current_credit_in_use = reader.read_element_content_as_int(
+            "CurrentCreditInUse"
         )
-        self.available_credit = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AvailableCredit")
-        self.amount_to_clear = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AmountToClear")
-        self.clearance_threshold = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ClearanceThreshold")
-        self.aggregated_debt = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AggregatedDebt")
+        self.current_credit_status = AccountCreditStatus(
+            reader.read_element_content_as_int("CurrentCreditStatus")
+        )
+        self.available_credit = reader.read_element_content_as_int("AvailableCredit")
+        self.amount_to_clear = reader.read_element_content_as_int("AmountToClear")
+        self.clearance_threshold = reader.read_element_content_as_int(
+            "ClearanceThreshold"
+        )
+        self.aggregated_debt = reader.read_element_content_as_int("AggregatedDebt")
         self.load_references(reader, "CreditReferences", self.credit_references)
         self.load_references(reader, "ChargeReferences", self.charge_references)
         self.load_credit_charge_configurations(
@@ -712,47 +632,37 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
         self.load_token_gateway_configurations(
             reader, self.token_gateway_configurations
         )
-        self.account_activation_time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("AccountActivationTime")
-        self.account_closure_time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("AccountClosureTime")
-        self.currency.name = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("CurrencyName")
-        self.currency.scale = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CurrencyScale")
-        self.currency.unit = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CurrencyUnit")
-        self.low_credit_threshold = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("LowCreditThreshold")
-        self.next_credit_available_threshold = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("NextCreditAvailableThreshold")
-        self.max_provision = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaxProvision")
-        self.max_provision_period = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaxProvisionPeriod")
+        self.account_activation_time = reader.read_element_content_as_date_time(
+            "AccountActivationTime"
+        )
+        self.account_closure_time = reader.read_element_content_as_date_time(
+            "AccountClosureTime"
+        )
+        self.currency.name = reader.read_element_content_as_string("CurrencyName")
+        self.currency.scale = reader.read_element_content_as_int("CurrencyScale")
+        self.currency.unit = reader.read_element_content_as_int("CurrencyUnit")
+        self.low_credit_threshold = reader.read_element_content_as_int(
+            "LowCreditThreshold"
+        )
+        self.next_credit_available_threshold = reader.read_element_content_as_int(
+            "NextCreditAvailableThreshold"
+        )
+        self.max_provision = reader.read_element_content_as_int("MaxProvision")
+        self.max_provision_period = reader.read_element_content_as_int(
+            "MaxProvisionPeriod"
+        )
 
     @classmethod
     @_canonical_api("saveReferences", "save_references", "class", {}, "method")
     def save_references(cls, writer, list_, name):
         """Execute the save references operation using the supplied protocol state."""
         if list_:
-            _api_value(writer, "write_start_element", "writeStartElement")(name)
+            writer.write_start_element(name)
             for it in list_:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Name", it
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("Name", it)
+                writer.write_end_element()
+            writer.write_end_element()
 
     saveReferences = _deprecated_method(
         save_references, "saveReferences", "save_references"
@@ -769,27 +679,17 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     def save_credit_charge_configurations(cls, writer, list_):
         """Execute the save credit charge configurations operation using the supplied protocol state."""
         if list_:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "CreditChargeConfigurations"
-            )
+            writer.write_start_element("CreditChargeConfigurations")
             for it in list_:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Credit", _api_value(it, "credit_reference", "creditReference")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Charge", _api_value(it, "charge_reference", "chargeReference")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("Credit", it.credit_reference)
+                writer.write_element_string("Charge", it.charge_reference)
+                writer.write_element_string(
                     "Configuration",
-                    int(
-                        _api_value(
-                            it, "collection_configuration", "collectionConfiguration"
-                        )
-                    ),
+                    int(it.collection_configuration),
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_end_element()
+            writer.write_end_element()
 
     saveCreditChargeConfigurations = _deprecated_method(
         save_credit_charge_configurations,
@@ -808,19 +708,13 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
     def save_token_gateway_configurations(cls, writer, list_):
         """Execute the save token gateway configurations operation using the supplied protocol state."""
         if list_:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "TokenGatewayConfigurations"
-            )
+            writer.write_start_element("TokenGatewayConfigurations")
             for it in list_:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Credit", _api_value(it, "credit_reference", "creditReference")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Token", _api_value(it, "token_proportion", "tokenProportion")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("Credit", it.credit_reference)
+                writer.write_element_string("Token", it.token_proportion)
+                writer.write_end_element()
+            writer.write_end_element()
 
     saveTokenGatewayConfigurations = _deprecated_method(
         save_token_gateway_configurations,
@@ -830,30 +724,16 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PaymentMode", int(self.payment_mode)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AccountStatus", int(self.account_status)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CurrentCreditInUse", self.current_credit_in_use
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("PaymentMode", int(self.payment_mode))
+        writer.write_element_string("AccountStatus", int(self.account_status))
+        writer.write_element_string("CurrentCreditInUse", self.current_credit_in_use)
+        writer.write_element_string(
             "CurrentCreditStatus", int(self.current_credit_status)
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AvailableCredit", self.available_credit
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AmountToClear", self.amount_to_clear
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ClearanceThreshold", self.clearance_threshold
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AggregatedDebt", self.aggregated_debt
-        )
+        writer.write_element_string("AvailableCredit", self.available_credit)
+        writer.write_element_string("AmountToClear", self.amount_to_clear)
+        writer.write_element_string("ClearanceThreshold", self.clearance_threshold)
+        writer.write_element_string("AggregatedDebt", self.aggregated_debt)
         self.save_references(writer, self.credit_references, "CreditReferences")
         self.save_references(writer, self.charge_references, "ChargeReferences")
         self.save_credit_charge_configurations(
@@ -862,33 +742,19 @@ class GXDLMSAccount(GXDLMSObject, IGXDLMSBase):
         self.save_token_gateway_configurations(
             writer, self.token_gateway_configurations
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "AccountActivationTime", self.account_activation_time
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AccountClosureTime", self.account_closure_time
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CurrencyName", self.currency.name
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CurrencyScale", self.currency.scale
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CurrencyUnit", int(self.currency.unit)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "LowCreditThreshold", self.low_credit_threshold
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("AccountClosureTime", self.account_closure_time)
+        writer.write_element_string("CurrencyName", self.currency.name)
+        writer.write_element_string("CurrencyScale", self.currency.scale)
+        writer.write_element_string("CurrencyUnit", int(self.currency.unit))
+        writer.write_element_string("LowCreditThreshold", self.low_credit_threshold)
+        writer.write_element_string(
             "NextCreditAvailableThreshold", self.next_credit_available_threshold
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxProvision", self.max_provision
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "MaxProvisionPeriod", self.max_provision_period
-        )
+        writer.write_element_string("MaxProvision", self.max_provision)
+        writer.write_element_string("MaxProvisionPeriod", self.max_provision_period)
 
     account_activation_time, accountActivationTime = _migrated_attribute(
         "accountActivationTime", "account_activation_time"

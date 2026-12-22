@@ -33,8 +33,6 @@ import xml.etree.ElementTree as ET
 import hashlib
 
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -507,20 +505,12 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             c.ephemeral_key_pair = self.ephemeral_key_pair
             c.key_agreement_key_pair = self.key_agreement_key_pair
             c.security = self.security
-            _api_slot(c, "system_title", "systemTitle").value = self.system_title
-            _api_slot(c, "block_cipher_key", "blockCipherKey").value = (
-                self.block_cipher_key
-            )
-            _api_slot(c, "authentication_key", "authenticationKey").value = (
-                self.authentication_key
-            )
-            _api_slot(c, "invocation_counter", "invocationCounter").value = (
-                self.invocation_counter
-            )
-            _api_slot(c, "dedicated_key", "dedicatedKey").value = self.dedicated_key
-            _api_slot(settings, "source_system_title", "sourceSystemTitle").value = (
-                self.server_system_title
-            )
+            c.system_title = self.system_title
+            c.block_cipher_key = self.block_cipher_key
+            c.authentication_key = self.authentication_key
+            c.invocation_counter = self.invocation_counter
+            c.dedicated_key = self.dedicated_key
+            settings.source_system_title = self.server_system_title
             settings.cipher = c
             if self.use_general_protection:
                 settings.proposed_conformance |= Conformance.GENERAL_PROTECTION
@@ -547,23 +537,23 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     def check_frame(cls, frame_, xml):
         """Execute the check frame operation using the supplied protocol state."""
         if frame_ == 0x93:
-            _api_value(xml, "append_comment", "appendComment")("SNRM frame.")
+            xml.append_comment("SNRM frame.")
         elif frame_ == 0x73:
-            _api_value(xml, "append_comment", "appendComment")("UA frame.")
+            xml.append_comment("UA frame.")
         elif (frame_ & 3) == HdlcFrameType.U_FRAME:
             #  Handle U-frame.
-            _api_value(xml, "append_comment", "appendComment")("U frame.")
+            xml.append_comment("U frame.")
         elif not frame_ & 1:
             #  I-frame.
             if frame_ == 0x10:
-                _api_value(xml, "append_comment", "appendComment")("AARQ frame.")
+                xml.append_comment("AARQ frame.")
             elif frame_ == 0x30:
-                _api_value(xml, "append_comment", "appendComment")("AARE frame.")
+                xml.append_comment("AARE frame.")
             else:
-                _api_value(xml, "append_comment", "appendComment")("I frame.")
+                xml.append_comment("I frame.")
         comment = hdlc_sequence_comment(frame_)
         if comment:
-            _api_value(xml, "append_comment", "appendComment")(comment)
+            xml.append_comment(comment)
 
     checkFrame = _deprecated_method(check_frame, "checkFrame", "check_frame")
 
@@ -615,19 +605,11 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         ):
             reply = False
         if reply:
-            _api_slot(msg, "target_address", "targetAddress").value = _api_value(
-                settings, "client_address", "clientAddress"
-            )
-            _api_slot(msg, "source_address", "sourceAddress").value = _api_value(
-                settings, "server_address", "serverAddress"
-            )
+            msg.target_address = settings.client_address
+            msg.source_address = settings.server_address
         else:
-            _api_slot(msg, "source_address", "sourceAddress").value = _api_value(
-                settings, "client_address", "clientAddress"
-            )
-            _api_slot(msg, "target_address", "targetAddress").value = _api_value(
-                settings, "server_address", "serverAddress"
-            )
+            msg.source_address = settings.client_address
+            msg.target_address = settings.server_address
 
     #
     #
@@ -668,32 +650,20 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             offset = msg.message.position
             #  If HDLC framing.
             if (
-                _api_value(msg, "interface_type", "interfaceType")
+                msg.interface_type
                 in (None, InterfaceType.HDLC, InterfaceType.HDLC_WITH_MODE_E)
-                and _api_value(msg.message, "get_uint8", "getUInt8")(
-                    msg.message.position
-                )
-                == 0x7E
+                and msg.message.get_uint8(msg.message.position) == 0x7E
             ):
-                _api_slot(msg, "interface_type", "interfaceType").value = _api_slot(
-                    settings, "interface_type", "interfaceType"
-                ).value = InterfaceType.HDLC
+                msg.interface_type = settings.interface_type = InterfaceType.HDLC
                 if GXDLMS.get_data(settings, msg.message, data, None):
-                    _api_slot(msg, "more_data", "moreData").value = _api_value(
-                        data, "more_data", "moreData"
-                    )
-                    _api_slot(msg, "source_address", "sourceAddress").value = (
-                        _api_value(data, "source_address", "sourceAddress")
-                    )
-                    _api_slot(msg, "target_address", "targetAddress").value = (
-                        _api_value(data, "target_address", "targetAddress")
-                    )
+                    msg.more_data = data.more_data
+                    msg.source_address = data.source_address
+                    msg.target_address = data.target_address
                     if not self.pdu_only:
-                        _api_value(xml, "append_line", "appendLine")(
+                        xml.append_line(
                             '<HDLC len="'
-                            + _api_value(xml, "integer_to_hex", "integerToHex")(
-                                _api_value(data, "packet_length", "packetLength")
-                                - offset,
+                            + xml.integer_to_hex(
+                                data.packet_length - offset,
                                 0,
                             )
                             + '" >'
@@ -702,261 +672,186 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                             logical,
                             physical,
                         ) = GXDLMSTranslator.__getLogicalAndPhysicalAddress(
-                            _api_value(settings, "server_address", "serverAddress")
+                            settings.server_address
                         )
                         if logical != 0:
-                            _api_value(xml, "append_comment", "appendComment")(
+                            xml.append_comment(
                                 "Logical address:"
                                 + str(logical)
                                 + ", Physical address:"
                                 + str(physical)
                             )
-                        _api_value(xml, "append_line", "appendLine")(
+                        xml.append_line(
                             '<TargetAddress Value="'
-                            + _api_value(xml, "integer_to_hex", "integerToHex")(
-                                _api_value(settings, "server_address", "serverAddress"),
+                            + xml.integer_to_hex(
+                                settings.server_address,
                                 0,
                             )
                             + '" />'
                         )
-                        _api_value(xml, "append_line", "appendLine")(
+                        xml.append_line(
                             '<SourceAddress Value="'
-                            + _api_value(xml, "integer_to_hex", "integerToHex")(
-                                _api_value(settings, "client_address", "clientAddress"),
+                            + xml.integer_to_hex(
+                                settings.client_address,
                                 0,
                             )
                             + '" />'
                         )
                         #  Check frame.
                         if self.comments:
-                            self.check_frame(
-                                _api_value(data, "frame_id", "frameId"), xml
-                            )
-                        _api_value(xml, "append_line", "appendLine")(
+                            self.check_frame(data.frame_id, xml)
+                        xml.append_line(
                             '<FrameType Value="'
-                            + _api_value(xml, "integer_to_hex", "integerToHex")(
-                                _api_value(data, "frame_id", "frameId"), 2, True
-                            )
+                            + xml.integer_to_hex(data.frame_id, 2, True)
                             + '" />'
                         )
                     if not data.data:
-                        if (
-                            _api_value(data, "frame_id", "frameId") & 1
-                        ) != 0 and data.command == Command.NONE:
+                        if (data.frame_id & 1) != 0 and data.command == Command.NONE:
                             if not self.complete_pdu:
-                                _api_value(xml, "append_line", "appendLine")(
-                                    '<Command Value="NextFrame" />'
-                                )
+                                xml.append_line('<Command Value="NextFrame" />')
                             self.multiple_frames = True
                         else:
-                            _api_value(xml, "append_start_tag", "appendStartTag")(
-                                data.command
-                            )
-                            _api_value(xml, "append_end_tag", "appendEndTag")(
-                                data.command
-                            )
+                            xml.append_start_tag(data.command)
+                            xml.append_end_tag(data.command)
                     else:
-                        if (
-                            self.multiple_frames
-                            or _api_value(data, "is_more_data", "isMoreData")()
-                        ):
+                        if self.multiple_frames or data.is_more_data():
                             if self.complete_pdu:
                                 self.pdu_frames.set(data.data)
-                                if (
-                                    _api_value(data, "more_data", "moreData")
-                                    == RequestTypes.NONE
-                                ):
-                                    _api_value(xml, "append_line", "appendLine")(
+                                if data.more_data == RequestTypes.NONE:
+                                    xml.append_line(
                                         self.__pduToXml(self.pdu_frames, True, True)
                                     )
                                     self.pdu_frames.clear()
                             else:
-                                _api_value(xml, "append_line", "appendLine")(
+                                xml.append_line(
                                     '<NextFrame Value="'
-                                    + _api_value(data.data, "to_hex", "toHex")(
+                                    + data.data.to_hex(
                                         False,
                                         data.data.position,
                                         data.data.size - data.data.position,
                                     )
                                     + '" />'
                                 )
-                            if (
-                                _api_value(data, "more_data", "moreData")
-                                != RequestTypes.DATABLOCK
-                            ):
+                            if data.more_data != RequestTypes.DATABLOCK:
                                 self.multiple_frames = False
                         else:
                             if not self.pdu_only:
-                                _api_value(xml, "append_line", "appendLine")("<PDU>")
+                                xml.append_line("<PDU>")
                             if self.pdu_frames:
                                 self.pdu_frames.set(data.data.data)
-                                _api_value(xml, "append_line", "appendLine")(
+                                xml.append_line(
                                     self.__pduToXml(self.pdu_frames, True, True)
                                 )
                                 self.pdu_frames.clear()
                             else:
                                 if data.command in (Command.SNRM, Command.UA):
-                                    _api_value(
-                                        xml, "append_start_tag", "appendStartTag"
-                                    )(data.command)
+                                    xml.append_start_tag(data.command)
                                     self._pduToXml2(xml, data.data, True, True, True)
-                                    _api_value(xml, "append_end_tag", "appendEndTag")(
-                                        data.command
-                                    )
-                                    _api_value(xml, "set_xml_length", "setXmlLength")(
-                                        _api_value(
-                                            xml, "get_xml_length", "getXmlLength"
-                                        )()
-                                        + 2
-                                    )
+                                    xml.append_end_tag(data.command)
+                                    xml.set_xml_length(xml.get_xml_length() + 2)
                                 else:
-                                    _api_value(xml, "append_line", "appendLine")(
+                                    xml.append_line(
                                         self.__pduToXml(data.data, True, True)
                                     )
                             #  Remove \r\n.
                             xml.trim()
                             if not self.pdu_only:
-                                _api_value(xml, "append_line", "appendLine")("</PDU>")
+                                xml.append_line("</PDU>")
                     if not self.pdu_only:
-                        _api_value(xml, "append_line", "appendLine")("</HDLC>")
+                        xml.append_line("</HDLC>")
                 self.__updateAddress(settings, msg)
                 msg.xml = str(xml)
                 return msg.xml
             #  If wrapper.
             if (
-                _api_value(msg, "interface_type", "interfaceType")
-                in (None, InterfaceType.WRAPPER)
+                msg.interface_type in (None, InterfaceType.WRAPPER)
                 and (msg.message.available() > 1)
-                and _api_value(msg.message, "get_uint16", "getUInt16")(
-                    msg.message.position
-                )
-                == 1
+                and msg.message.get_uint16(msg.message.position) == 1
             ):
-                _api_slot(msg, "interface_type", "interfaceType").value = _api_slot(
-                    settings, "interface_type", "interfaceType"
-                ).value = InterfaceType.WRAPPER
+                msg.interface_type = settings.interface_type = InterfaceType.WRAPPER
                 GXDLMS.get_data(settings, msg.message, data, None)
-                _api_slot(msg, "more_data", "moreData").value = _api_value(
-                    data, "more_data", "moreData"
-                )
-                _api_slot(msg, "source_address", "sourceAddress").value = _api_value(
-                    data, "source_address", "sourceAddress"
-                )
-                _api_slot(msg, "target_address", "targetAddress").value = _api_value(
-                    data, "target_address", "targetAddress"
-                )
+                msg.more_data = data.more_data
+                msg.source_address = data.source_address
+                msg.target_address = data.target_address
                 pdu = self.__pduToXml(data.data, True, self.omit_xml_name_space)
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<WRAPPER len="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(data, "packet_length", "packetLength")
-                            - offset
-                            - 8,
+                        + xml.integer_to_hex(
+                            data.packet_length - offset - 8,
                             0,
                         )
                         + '" >'
                     )
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<SourceAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "client_address", "clientAddress"), 0
-                        )
+                        + xml.integer_to_hex(settings.client_address, 0)
                         + '" />'
                     )
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<TargetAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "server_address", "serverAddress"), 0
-                        )
+                        + xml.integer_to_hex(settings.server_address, 0)
                         + '" />'
                     )
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")("<PDU>")
-                _api_value(xml, "append_line", "appendLine")(pdu)
+                    xml.append_line("<PDU>")
+                xml.append_line(pdu)
                 #  Remove \r\n.
                 xml.trim()
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")("</PDU>")
+                    xml.append_line("</PDU>")
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")("</WRAPPER>")
+                    xml.append_line("</WRAPPER>")
                 self.__updateAddress(settings, msg)
                 msg.xml = str(xml)
                 return msg.xml
             # If PLC.
             if (
-                _api_value(msg, "interface_type", "interfaceType")
-                in (None, InterfaceType.PLC)
-                and _api_value(msg.message, "get_uint8", "getUInt8")(
-                    msg.message.position
-                )
-                == 2
+                msg.interface_type in (None, InterfaceType.PLC)
+                and msg.message.get_uint8(msg.message.position) == 2
             ):
-                _api_slot(msg, "interface_type", "interfaceType").value = _api_slot(
-                    settings, "interface_type", "interfaceType"
-                ).value = InterfaceType.PLC
+                msg.interface_type = settings.interface_type = InterfaceType.PLC
                 GXDLMS.get_data(settings, msg.message, data, None)
-                _api_slot(msg, "more_data", "moreData").value = _api_value(
-                    data, "more_data", "moreData"
-                )
-                _api_slot(msg, "source_address", "sourceAddress").value = _api_value(
-                    data, "source_address", "sourceAddress"
-                )
-                _api_slot(msg, "target_address", "targetAddress").value = _api_value(
-                    data, "target_address", "targetAddress"
-                )
+                msg.more_data = data.more_data
+                msg.source_address = data.source_address
+                msg.target_address = data.target_address
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<Plc len="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(data, "packet_length", "packetLength") - offset,
+                        + xml.integer_to_hex(
+                            data.packet_length - offset,
                             0,
                         )
                         + '" >'
                     )
                     if self.comments:
-                        if (
-                            _api_value(data, "target_address", "targetAddress")
-                            == PlcSourceAddress.INITIATOR
-                        ):
-                            _api_value(xml, "append_comment", "appendComment")(
-                                "Initiator"
-                            )
-                        elif (
-                            _api_value(data, "target_address", "targetAddress")
-                            == PlcSourceAddress.NEW
-                        ):
-                            _api_value(xml, "append_comment", "appendComment")("New")
-                    _api_value(xml, "append_line", "appendLine")(
+                        if data.target_address == PlcSourceAddress.INITIATOR:
+                            xml.append_comment("Initiator")
+                        elif data.target_address == PlcSourceAddress.NEW:
+                            xml.append_comment("New")
+                    xml.append_line(
                         '<SourceAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(data, "target_address", "targetAddress"), 0
-                        )
+                        + xml.integer_to_hex(data.target_address, 0)
                         + '" />'
                     )
                     if (
                         self.comments
-                        and _api_value(data, "source_address", "sourceAddress")
-                        == PlcDestinationAddress.ALL_PHYSICAL
+                        and data.source_address == PlcDestinationAddress.ALL_PHYSICAL
                     ):
-                        _api_value(xml, "append_comment", "appendComment")(
-                            "AllPhysical"
-                        )
-                    _api_value(xml, "append_line", "appendLine")(
+                        xml.append_comment("AllPhysical")
+                    xml.append_line(
                         '<DestinationAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(data, "source_address", "sourceAddress"), 0
-                        )
+                        + xml.integer_to_hex(data.source_address, 0)
                         + '" />'
                     )
                 if data.data.size == 0:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<Command Value="' + Command.to_string(data.command) + '" />'
                     )
                 else:
                     if not self.pdu_only:
-                        _api_value(xml, "append_line", "appendLine")("<PDU>")
-                    _api_value(xml, "append_line", "appendLine")(
+                        xml.append_line("<PDU>")
+                    xml.append_line(
                         self.__pduToXml(
                             data.data,
                             self.omit_xml_declaration,
@@ -967,107 +862,81 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     # Remove \r\n.
                     xml.trim()
                     if not self.pdu_only:
-                        _api_value(xml, "append_line", "appendLine")("</PDU>")
+                        xml.append_line("</PDU>")
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")("</Plc>")
+                    xml.append_line("</Plc>")
                 self.__updateAddress(settings, msg)
                 msg.xml = str(xml)
                 return msg.xml
             # If Wired M-Bus.
-            if _api_value(msg, "interface_type", "interfaceType") in (
+            if msg.interface_type in (
                 None,
                 InterfaceType.WIRED_MBUS,
             ) and GXDLMS.is_wired_m_bus_data(msg.message):
-                _api_slot(msg, "interface_type", "interfaceType").value = _api_slot(
-                    settings, "interface_type", "interfaceType"
-                ).value = InterfaceType.WIRED_MBUS
-                len_ = _api_value(xml, "get_xml_length", "getXmlLength")()
+                msg.interface_type = settings.interface_type = InterfaceType.WIRED_MBUS
+                len_ = xml.get_xml_length()
                 GXDLMS.get_data(settings, msg.message, data, None)
-                _api_slot(msg, "more_data", "moreData").value = _api_value(
-                    data, "more_data", "moreData"
-                )
-                _api_slot(msg, "source_address", "sourceAddress").value = _api_value(
-                    data, "source_address", "sourceAddress"
-                )
-                _api_slot(msg, "target_address", "targetAddress").value = _api_value(
-                    data, "target_address", "targetAddress"
-                )
+                msg.more_data = data.more_data
+                msg.source_address = data.source_address
+                msg.target_address = data.target_address
                 tmp = str(xml)[0:len_]
-                _api_value(xml, "set_xml_length", "setXmlLength")(len_)
+                xml.set_xml_length(len_)
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<WiredMBus len="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(data, "packet_length", "packetLength") - offset,
+                        + xml.integer_to_hex(
+                            data.packet_length - offset,
                             0,
                         )
                         + '" >'
                     )
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<TargetAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "server_address", "serverAddress"), 0
-                        )
+                        + xml.integer_to_hex(settings.server_address, 0)
                         + '" />'
                     )
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<SourceAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "client_address", "clientAddress"), 0
-                        )
+                        + xml.integer_to_hex(settings.client_address, 0)
                         + '" />'
                     )
                     xml.append(tmp)
                 if data.data.size == 0:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<Command Value="' + Command.to_string(data.command) + '" />'
                     )
                 else:
                     if (
                         self.multiple_frames
-                        or (
-                            _api_value(data, "more_data", "moreData")
-                            & RequestTypes.FRAME
-                        )
-                        != 0
+                        or (data.more_data & RequestTypes.FRAME) != 0
                     ):
                         if self.complete_pdu:
                             self.pdu_frames.set(data.data)
-                            if (
-                                _api_value(data, "more_data", "moreData")
-                                == RequestTypes.NONE
-                            ):
-                                _api_value(xml, "append_line", "appendLine")(
+                            if data.more_data == RequestTypes.NONE:
+                                xml.append_line(
                                     self.__pduToXml(self.pdu_frames, True, True)
                                 )
                                 self.pdu_frames.clear()
                         else:
-                            _api_value(xml, "append_line", "appendLine")(
+                            xml.append_line(
                                 '<NextFrame Value="'
-                                + _api_value(data.data, "to_hex", "toHex")(
+                                + data.data.to_hex(
                                     False, data.data.position, data.data.available()
                                 )
                                 + '" />'
                             )
-                        if (
-                            _api_value(data, "more_data", "moreData")
-                            & RequestTypes.FRAME
-                            != 0
-                        ):
+                        if data.more_data & RequestTypes.FRAME != 0:
                             self.multiple_frames = True
-                        if (
-                            _api_value(data, "more_data", "moreData")
-                            == RequestTypes.DATABLOCK
-                        ):
+                        if data.more_data == RequestTypes.DATABLOCK:
                             self.multiple_frames = False
                     else:
                         if not self.pdu_only:
-                            _api_value(xml, "append_line", "appendLine")("<PDU>")
+                            xml.append_line("<PDU>")
                         if self.pdu_frames.size != 0:
                             self.pdu_frames.set(data.data)
                             data.data.clear()
                             data.data.set(self.pdu_frames)
-                        _api_value(xml, "append_line", "appendLine")(
+                        xml.append_line(
                             self.__pduToXml(
                                 data.data,
                                 self.omit_xml_declaration,
@@ -1077,65 +946,55 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                         # Remove \r\n.
                         xml.trim()
                         if not self.pdu_only:
-                            _api_value(xml, "append_line", "appendLine")("</PDU>")
+                            xml.append_line("</PDU>")
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")("</WiredMBus>")
+                    xml.append_line("</WiredMBus>")
                 self.__updateAddress(settings, msg)
                 msg.xml = str(xml)
                 return msg.xml
             # If Wireless M-Bus.
-            if _api_value(msg, "interface_type", "interfaceType") in (
+            if msg.interface_type in (
                 None,
                 InterfaceType.WIRELESS_MBUS,
             ) and GXDLMS.is_wireless_m_bus_data(msg.message):
-                _api_slot(msg, "interface_type", "interfaceType").value = _api_slot(
-                    settings, "interface_type", "interfaceType"
-                ).value = InterfaceType.WIRELESS_MBUS
-                len_ = _api_value(xml, "get_xml_length", "getXmlLength")()
+                msg.interface_type = settings.interface_type = (
+                    InterfaceType.WIRELESS_MBUS
+                )
+                len_ = xml.get_xml_length()
                 GXDLMS.get_data(settings, msg.message, data, None)
-                _api_slot(msg, "more_data", "moreData").value = _api_value(
-                    data, "more_data", "moreData"
-                )
-                _api_slot(msg, "source_address", "sourceAddress").value = _api_value(
-                    data, "source_address", "sourceAddress"
-                )
-                _api_slot(msg, "target_address", "targetAddress").value = _api_value(
-                    data, "target_address", "targetAddress"
-                )
+                msg.more_data = data.more_data
+                msg.source_address = data.source_address
+                msg.target_address = data.target_address
                 tmp = str(xml)[0:len_]
-                _api_value(xml, "set_xml_length", "setXmlLength")(len_)
+                xml.set_xml_length(len_)
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<WirelessMBus len="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(data, "packet_length", "packetLength") - offset,
+                        + xml.integer_to_hex(
+                            data.packet_length - offset,
                             0,
                         )
                         + '" >'
                     )
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<TargetAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "server_address", "serverAddress"), 0
-                        )
+                        + xml.integer_to_hex(settings.server_address, 0)
                         + '" />'
                     )
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<SourceAddress Value="'
-                        + _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "client_address", "clientAddress"), 0
-                        )
+                        + xml.integer_to_hex(settings.client_address, 0)
                         + '" />'
                     )
                     xml.append(tmp)
                 if data.data.size == 0:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         '<Command Value="' + Command.to_string(data.command) + '" />'
                     )
                 else:
                     if not self.pdu_only:
-                        _api_value(xml, "append_line", "appendLine")("<PDU>")
-                    _api_value(xml, "append_line", "appendLine")(
+                        xml.append_line("<PDU>")
+                    xml.append_line(
                         self.__pduToXml(
                             data.data,
                             self.omit_xml_declaration,
@@ -1146,9 +1005,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     # Remove \r\n.
                     xml.trim()
                     if not self.pdu_only:
-                        _api_value(xml, "append_line", "appendLine")("</PDU>")
+                        xml.append_line("</PDU>")
                 if not self.pdu_only:
-                    _api_value(xml, "append_line", "appendLine")("</WirelessMBus>")
+                    xml.append_line("</WirelessMBus>")
                 self.__updateAddress(settings, msg)
                 msg.xml = str(xml)
                 return msg.xml
@@ -1181,40 +1040,32 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     @_canonical_api("getUa", "get_ua", "class", {}, "method")
     def get_ua(cls, data, xml):
         """Return the current ua value."""
-        _api_value(data, "get_uint8", "getUInt8")()
+        data.get_uint8()
         #  Skip FromatID
-        _api_value(data, "get_uint8", "getUInt8")()
+        data.get_uint8()
         #  Skip Group ID.
-        _api_value(data, "get_uint8", "getUInt8")()
+        data.get_uint8()
         #  Skip Group length.
         val = None
         while data.position < len(data):
-            id_ = _api_value(data, "get_uint8", "getUInt8")()
-            len_ = _api_value(data, "get_uint8", "getUInt8")()
+            id_ = data.get_uint8()
+            len_ = data.get_uint8()
             if len_ == 1:
-                val = _api_value(data, "get_uint8", "getUInt8")()
+                val = data.get_uint8()
             elif len_ == 2:
-                val = _api_value(data, "get_uint16", "getUInt16")()
+                val = data.get_uint16()
             elif len_ == 4:
-                val = _api_value(data, "get_uint32", "getUInt32")()
+                val = data.get_uint32()
             else:
                 raise GXDLMSException("Invalid Exception.")
             if id_ == _HDLCInfo.MAX_INFO_TX:
-                _api_value(xml, "append_line", "appendLine")(
-                    '<MaxInfoTX Value="' + str(val) + '" />'
-                )
+                xml.append_line('<MaxInfoTX Value="' + str(val) + '" />')
             elif id_ == _HDLCInfo.MAX_INFO_RX:
-                _api_value(xml, "append_line", "appendLine")(
-                    '<MaxInfoRX Value="' + str(val) + '" />'
-                )
+                xml.append_line('<MaxInfoRX Value="' + str(val) + '" />')
             elif id_ == _HDLCInfo.WINDOW_SIZE_TX:
-                _api_value(xml, "append_line", "appendLine")(
-                    '<WindowSizeTX Value="' + str(val) + '" />'
-                )
+                xml.append_line('<WindowSizeTX Value="' + str(val) + '" />')
             elif id_ == _HDLCInfo.WINDOW_SIZE_RX:
-                _api_value(xml, "append_line", "appendLine")(
-                    '<WindowSizeRX Value="' + str(val) + '" />'
-                )
+                xml.append_line('<WindowSizeRX Value="' + str(val) + '" />')
             else:
                 raise GXDLMSException("Invalid UA response.")
 
@@ -1225,8 +1076,12 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         data = GXByteBuffer(payload)
         data.get_uint8()  # Command.
         xml = GXDLMSTranslatorStructure(
-            self.output_type, self.omit_xml_name_space, self.hex,
-            self.show_string_as_hex, self.comments, self.tags,
+            self.output_type,
+            self.omit_xml_name_space,
+            self.hex,
+            self.show_string_as_hex,
+            self.comments,
+            self.tags,
         )
         settings = GXDLMSSettings(True, self)
         settings.standard = self.standard
@@ -1311,7 +1166,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             )
         settings = GXDLMSSettings(True, self)
         settings.standard = self.standard
-        cmd = _api_value(value, "get_uint8", "getUInt8")()
+        cmd = value.get_uint8()
         self.get_ciphering(settings, self.is_ciphered(cmd))
         data = GXReplyData()
         str_ = None
@@ -1406,57 +1261,47 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 value, xml, settings, omitDeclaration, omitNameSpace
             )
         elif cmd == Command.RELEASE_REQUEST:
-            _api_value(xml, "append_start_tag", "appendStartTag")(cmd)
-            _api_value(value, "get_uint8", "getUInt8")()
+            xml.append_start_tag(cmd)
+            value.get_uint8()
             #  Len.
             if value.available() != 0:
                 #  BerType
-                _api_value(value, "get_uint8", "getUInt8")()
+                value.get_uint8()
                 #  Len.
-                _api_value(value, "get_uint8", "getUInt8")()
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
+                value.get_uint8()
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
                     str_ = TranslatorSimpleTags.release_request_reason_to_string(
-                        _api_value(value, "get_uint8", "getUInt8")()
+                        value.get_uint8()
                     )
                 else:
                     str_ = TranslatorStandardTags.release_request_reason_to_string(
-                        _api_value(value, "get_uint8", "getUInt8")()
+                        value.get_uint8()
                     )
-                _api_value(xml, "append_line", "appendLine")(
-                    TranslatorTags.REASON, "Value", str_
-                )
+                xml.append_line(TranslatorTags.REASON, "Value", str_)
                 if value.available() != 0:
                     _GXAPDU.parse_pdu2(settings, settings.cipher, value, xml)
-            _api_value(xml, "append_end_tag", "appendEndTag")(cmd)
+            xml.append_end_tag(cmd)
         elif cmd == Command.RELEASE_RESPONSE:
-            _api_value(xml, "append_start_tag", "appendStartTag")(cmd)
-            _api_value(value, "get_uint8", "getUInt8")()
+            xml.append_start_tag(cmd)
+            value.get_uint8()
             #  Len.
             if value.available() != 0:
                 #  BerType
-                _api_value(value, "get_uint8", "getUInt8")()
+                value.get_uint8()
                 #  Len.
-                _api_value(value, "get_uint8", "getUInt8")()
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
+                value.get_uint8()
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
                     str_ = TranslatorSimpleTags.release_response_reason_to_string(
-                        _api_value(value, "get_uint8", "getUInt8")()
+                        value.get_uint8()
                     )
                 else:
                     str_ = TranslatorStandardTags.release_response_reason_to_string(
-                        _api_value(value, "get_uint8", "getUInt8")()
+                        value.get_uint8()
                     )
-                _api_value(xml, "append_line", "appendLine")(
-                    TranslatorTags.REASON, "Value", str_
-                )
+                xml.append_line(TranslatorTags.REASON, "Value", str_)
                 if value.available() != 0:
                     _GXAPDU.parse_pdu2(settings, settings.cipher, value, xml)
-            _api_value(xml, "append_end_tag", "appendEndTag")(cmd)
+            xml.append_end_tag(cmd)
         elif cmd in (
             Command.GLO_READ_REQUEST,
             Command.GLO_WRITE_REQUEST,
@@ -1480,7 +1325,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         ):
             if settings.cipher and self.comments:
                 originalPosition = value.position
-                len_ = _api_value(xml, "get_xml_length", "getXmlLength")()
+                len_ = xml.get_xml_length()
                 try:
                     value.position = value.position - 1
                     if cmd in (
@@ -1493,13 +1338,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                         Command.DED_SET_REQUEST,
                         Command.DED_METHOD_REQUEST,
                     ):
-                        st = _api_value(
-                            settings.cipher, "get_system_title", "getSystemTitle"
-                        )()
+                        st = settings.cipher.get_system_title()
                     else:
-                        st = _api_value(
-                            settings, "source_system_title", "sourceSystemTitle"
-                        )
+                        st = settings.source_system_title
                     if st or cmd in (
                         Command.GENERAL_GLO_CIPHERING,
                         Command.GENERAL_DED_CIPHERING,
@@ -1513,107 +1354,80 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                             p = AesGcmParameter(
                                 0,
                                 st,
-                                _api_value(
-                                    settings.cipher, "dedicated_key", "dedicatedKey"
-                                ),
-                                _api_value(
-                                    settings.cipher,
-                                    "authentication_key",
-                                    "authenticationKey",
-                                ),
+                                settings.cipher.dedicated_key,
+                                settings.cipher.authentication_key,
                             )
                         else:
                             p = AesGcmParameter(
                                 0,
                                 st,
-                                _api_value(
-                                    settings.cipher,
-                                    "block_cipher_key",
-                                    "blockCipherKey",
-                                ),
-                                _api_value(
-                                    settings.cipher,
-                                    "authentication_key",
-                                    "authenticationKey",
-                                ),
+                                settings.cipher.block_cipher_key,
+                                settings.cipher.authentication_key,
                             )
-                        if (
-                            _api_value(p, "block_cipher_key", "blockCipherKey")
-                            or self.crypto_handler is not None
-                        ):
+                        if p.block_cipher_key or self.crypto_handler is not None:
                             data2 = GXByteBuffer(self.decrypt_pdu(value.remaining()))
-                            _api_value(xml, "start_comment", "startComment")(
-                                "Decrypt data: " + str(data2)
-                            )
+                            xml.start_comment("Decrypt data: " + str(data2))
                             self._pduToXml2(
                                 xml, data2, omitDeclaration, omitNameSpace, False
                             )
-                            _api_value(xml, "end_comment", "endComment")()
+                            xml.end_comment()
                 except Exception:
                     #  It's OK if this fails. Ciphering settings are not correct.
-                    _api_value(xml, "set_xml_length", "setXmlLength")(len_)
+                    xml.set_xml_length(len_)
                 value.position = originalPosition
             cnt = _GXCommon.get_object_count(value)
             if cnt != len(value) - value.position:
-                _api_value(xml, "append_comment", "appendComment")(
+                xml.append_comment(
                     "Invalid length: "
                     + str(cnt)
                     + ". It should be: "
                     + str(len(value) - value.position)
                 )
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_line(
                 cmd,
                 "Value",
-                _api_value(value, "to_hex", "toHex")(
-                    False, value.position, len(value) - value.position
-                ),
+                value.to_hex(False, value.position, len(value) - value.position),
             )
         elif cmd in (Command.GENERAL_GLO_CIPHERING, Command.GENERAL_DED_CIPHERING):
             if settings.cipher and self.comments:
-                len_ = _api_value(xml, "get_xml_length", "getXmlLength")()
+                len_ = xml.get_xml_length()
                 originalPosition = value.position
                 try:
                     tmp = GXByteBuffer()
                     tmp.set(value, value.position - 1, len(value) - value.position + 1)
                     p = AesGcmParameter(
                         0,
-                        _api_value(settings.cipher, "system_title", "systemTitle"),
-                        _api_value(
-                            settings.cipher, "block_cipher_key", "blockCipherKey"
-                        ),
-                        _api_value(
-                            settings.cipher, "authentication_key", "authenticationKey"
-                        ),
+                        settings.cipher.system_title,
+                        settings.cipher.block_cipher_key,
+                        settings.cipher.authentication_key,
                     )
                     p.xml = xml
                     tmp = GXByteBuffer(self.decrypt_pdu(tmp))
-                    len_ = _api_value(xml, "get_xml_length", "getXmlLength")()
-                    _api_value(xml, "start_comment", "startComment")(
-                        "Decrypt data: " + str(tmp)
-                    )
+                    len_ = xml.get_xml_length()
+                    xml.start_comment("Decrypt data: " + str(tmp))
                     self._pduToXml2(xml, tmp, omitDeclaration, omitNameSpace, False)
-                    _api_value(xml, "end_comment", "endComment")()
+                    xml.end_comment()
                 except Exception:
                     #  It's OK if this fails.  Ciphering settings are not
                     #  correct.
-                    _api_value(xml, "set_xml_length", "setXmlLength")(len_)
+                    xml.set_xml_length(len_)
                 value.position = originalPosition
             len_ = _GXCommon.get_object_count(value)
             tmp = bytearray(len_)
             value.get(tmp)
-            _api_value(xml, "append_start_tag", "appendStartTag")(cmd)
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_start_tag(cmd)
+            xml.append_line(
                 TranslatorTags.SYSTEM_TITLE, None, GXByteBuffer.hex(tmp, False, 0, len_)
             )
             len_ = _GXCommon.get_object_count(value)
             tmp = bytearray(len_)
             value.get(tmp)
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_line(
                 TranslatorTags.CIPHERED_SERVICE,
                 None,
                 GXByteBuffer.hex(tmp, False, 0, len_),
             )
-            _api_value(xml, "append_end_tag", "appendEndTag")(cmd)
+            xml.append_end_tag(cmd)
         elif cmd == Command.CONFIRMED_SERVICE_ERROR:
             data.xml = xml
             data.data = value
@@ -1622,18 +1436,16 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             data.xml = xml
             data.data = value
             #  Get Network ID.
-            id_ = _api_value(value, "get_uint8", "getUInt8")()
+            id_ = value.get_uint8()
             #  Get Physical device address.
             len_ = _GXCommon.get_object_count(value)
             if len_ > value.available():
                 raise ValueError("Invalid gateway address length")
             tmp = bytearray(len_)
             value.get(tmp)
-            _api_value(xml, "append_start_tag", "appendStartTag")(cmd)
-            _api_value(xml, "append_line", "appendLine")(
-                TranslatorTags.NETWORK_ID, None, xml.integer_to_hex(id_, 2)
-            )
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_start_tag(cmd)
+            xml.append_line(TranslatorTags.NETWORK_ID, None, xml.integer_to_hex(id_, 2))
+            xml.append_line(
                 TranslatorTags.PHYSICAL_DEVICE_ADDRESS,
                 None,
                 GXByteBuffer.hex(tmp, False, 0, len_),
@@ -1646,7 +1458,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 allowUnknownCommand,
             )
             value.position = value.size
-            _api_value(xml, "append_end_tag", "appendEndTag")(cmd)
+            xml.append_end_tag(cmd)
         elif cmd == Command.EXCEPTION_RESPONSE:
             data.xml = xml
             data.data = value
@@ -1655,11 +1467,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             if not allowUnknownCommand:
                 raise Exception("Invalid command.")
             value.position -= 1
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_line(
                 '<Data="'
-                + _api_value(value, "to_hex", "toHex")(
-                    False, value.position, len(value) - value.position
-                )
+                + value.to_hex(False, value.position, len(value) - value.position)
                 + '" />'
             )
         return self._format_pdu_document(xml, cmd, omitDeclaration, omitNameSpace)
@@ -1859,6 +1669,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             raise ValueError("Unprotected general-ciphering content")
         return plain
 
+    # pylint: disable=too-many-positional-arguments,too-many-arguments
     def _translate_general_signing(
         self, value, xml, settings, omit_declaration, omit_namespace, strict=False
     ):
@@ -1896,7 +1707,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     self._verify_signature(
                         fields[1],
                         signature,
-                        bytes(value.sub_array(start, header_end - start)) + bytes(content),
+                        bytes(value.sub_array(start, header_end - start))
+                        + bytes(content),
                     )
                     plain = self._decode_verified_content(settings, fields[1], content)
                     decoded = plain.array()
@@ -2214,9 +2026,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         ):
             s.settings.server = False
             tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-            _api_value(s.settings.cipher, "set_security", "setSecurity")(
-                Security(tmp[0] & 0x30)
-            )
+            s.settings.cipher.set_security(Security(tmp[0] & 0x30))
             s.data.set(tmp)
         elif tag in (
             Command.UA,
@@ -2249,9 +2059,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             Command.DED_EVENT_NOTIFICATION,
         ):
             tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-            _api_value(s.settings.cipher, "set_security", "setSecurity")(
-                Security(tmp[0] & 0x30)
-            )
+            s.settings.cipher.set_security(Security(tmp[0] & 0x30))
             s.data.set(tmp)
         elif tag in (
             Command.GENERAL_GLO_CIPHERING,
@@ -2264,10 +2072,10 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         elif tag == TranslatorTags.FRAME_TYPE:
             s.command = 0
         elif tag == Command.GATEWAY_REQUEST:
-            _api_slot(s, "gw_command", "gwCommand").value = Command.GATEWAY_REQUEST
+            s.gw_command = Command.GATEWAY_REQUEST
             s.settings.server = False
         elif tag == Command.GATEWAY_RESPONSE:
-            _api_slot(s, "gw_command", "gwCommand").value = Command.GATEWAY_RESPONSE
+            s.gw_command = Command.GATEWAY_RESPONSE
         else:
             raise ValueError("Invalid Command: " + node.tag)
 
@@ -2279,21 +2087,13 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         """Return the current frame value."""
         found = True
         if tag == TranslatorTags.WRAPPER:
-            _api_slot(s.settings, "interface_type", "interfaceType").value = (
-                InterfaceType.WRAPPER
-            )
+            s.settings.interface_type = InterfaceType.WRAPPER
         elif tag == TranslatorTags.HDLC:
-            _api_slot(s.settings, "interface_type", "interfaceType").value = (
-                InterfaceType.HDLC
-            )
+            s.settings.interface_type = InterfaceType.HDLC
         elif tag == TranslatorTags.TARGET_ADDRESS:
-            _api_slot(s.settings, "server_address", "serverAddress").value = _api_value(
-                s, "parse_int", "parseInt"
-            )(cls.get_value(node, s))
+            s.settings.server_address = s.parse_int(cls.get_value(node, s))
         elif tag == TranslatorTags.SOURCE_ADDRESS:
-            _api_slot(s.settings, "client_address", "clientAddress").value = _api_value(
-                s, "parse_int", "parseInt"
-            )(cls.get_value(node, s))
+            s.settings.client_address = s.parse_int(cls.get_value(node, s))
         else:
             found = False
         return found
@@ -2320,35 +2120,16 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         list_ = None
         value = int()
         if tag == TranslatorGeneralTags.APPLICATION_CONTEXT_NAME:
-            if (
-                _api_value(s, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
+            if s.output_type == TranslatorOutputType.STANDARD_XML:
                 value = int((node.text or ""))
                 if value == 1:
-                    _api_value(
-                        s.settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(True)
+                    s.settings.set_use_logical_name_referencing(True)
                 elif value == 2:
-                    _api_value(
-                        s.settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(False)
+                    s.settings.set_use_logical_name_referencing(False)
                 elif value == 3:
-                    _api_value(
-                        s.settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(True)
+                    s.settings.set_use_logical_name_referencing(True)
                 elif value == 4:
-                    _api_value(
-                        s.settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(False)
+                    s.settings.set_use_logical_name_referencing(False)
                 else:
                     raise ValueError("Invalid application context name.")
             else:
@@ -2356,58 +2137,39 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     node.attrib["Value"] == "SN"
                     or node.attrib["Value"] == "SN_WITH_CIPHERING"
                 ):
-                    _api_value(
-                        s.settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(False)
+                    s.settings.set_use_logical_name_referencing(False)
                 elif (
                     node.attrib["Value"] == "LN"
                     or node.attrib["Value"] == "LN_WITH_CIPHERING"
                 ):
-                    _api_value(
-                        s.settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(True)
+                    s.settings.set_use_logical_name_referencing(True)
                 else:
                     raise ValueError("Invalid Reference type name.")
         elif tag == Command.GLO_INITIATE_REQUEST:
             s.settings.server = False
             s.command = tag
             tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-            _api_value(s.settings.cipher, "set_security", "setSecurity")(
-                Security(tmp[0] & 0x30)
-            )
+            s.settings.cipher.set_security(Security(tmp[0] & 0x30))
             s.data.set(tmp)
         elif tag == Command.GLO_INITIATE_RESPONSE:
             s.command = tag
             tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-            _api_value(s.settings.cipher, "set_security", "setSecurity")(
-                Security(tmp[0] & 0x30)
-            )
+            s.settings.cipher.set_security(Security(tmp[0] & 0x30))
             s.data.set(tmp)
         elif tag == Command.INITIATE_REQUEST:
             pass
         elif tag == Command.INITIATE_RESPONSE:
             pass
         elif tag == TranslatorGeneralTags.USER_INFORMATION:
-            if (
-                _api_value(s, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
+            if s.output_type == TranslatorOutputType.STANDARD_XML:
                 bb = GXByteBuffer()
                 tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                 bb.set(tmp)
-                if _api_value(s.settings, "is_server", "isServer"):
+                if s.settings.is_server:
                     s.settings.proposed_conformance = Conformance(0xFFFFFF)
                 _GXAPDU.parse_initiate(False, s.settings, s.settings.cipher, bb, None)
-                if not _api_value(s.settings, "is_server", "isServer"):
-                    _api_slot(
-                        s.settings, "proposed_conformance", "proposedConformance"
-                    ).value = _api_value(
-                        s.settings, "negotiated_conformance", "negotiatedConformance"
-                    )
+                if not s.settings.is_server:
+                    s.settings.proposed_conformance = s.settings.negotiated_conformance
         elif tag == 0xBE00:
             pass
         elif tag == 0xBE06:
@@ -2419,24 +2181,13 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         elif tag == 0xBE04:
             str_ = cls.get_value(node, s)
             if int(str_, 16) == 7:
-                _api_value(
-                    s.settings,
-                    "set_use_logical_name_referencing",
-                    "setUseLogicalNameReferencing",
-                )(True)
+                s.settings.set_use_logical_name_referencing(True)
             else:
-                _api_value(
-                    s.settings,
-                    "set_use_logical_name_referencing",
-                    "setUseLogicalNameReferencing",
-                )(False)
+                s.settings.set_use_logical_name_referencing(False)
         elif tag == 0x8B:
             pass
         elif tag == 0x89:
-            if (
-                _api_value(s, "output_type", "outputType")
-                == TranslatorOutputType.SIMPLE_XML
-            ):
+            if s.output_type == TranslatorOutputType.SIMPLE_XML:
                 s.settings.authentication = Authentication.valueof_string(
                     cls.get_value(node, s)
                 )
@@ -2446,30 +2197,24 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             if s.settings.authentication == Authentication.LOW:
                 s.settings.password = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             else:
-                _api_value(s.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
+                s.settings.set_client_to_server_challenge(
                     GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                 )
         elif tag == TranslatorGeneralTags.DEDICATED_KEY:
             tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-            _api_value(s.settings.cipher, "set_dedicated_key", "setDedicatedKey")(tmp)
+            s.settings.cipher.set_dedicated_key(tmp)
         elif tag == TranslatorGeneralTags.CALLING_AP_TITLE:
-            _api_value(s.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
+            s.settings.set_client_to_server_challenge(
                 GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             )
         elif tag == int(TranslatorGeneralTags.CALLING_AE_INVOCATION_ID):
-            _api_value(s.settings, "set_user_id", "setUserId")(
-                _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))
-            )
+            s.settings.set_user_id(s.parse_int(cls.get_value(node, s)))
         elif tag == int(TranslatorGeneralTags.CALLED_AE_INVOCATION_ID):
-            _api_value(s.settings, "set_user_id", "setUserId")(
-                _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))
-            )
+            s.settings.set_user_id(s.parse_int(cls.get_value(node, s)))
         elif tag == TranslatorGeneralTags.RESPONDING_AE_INVOCATION_ID:
-            _api_value(s.settings, "set_user_id", "setUserId")(
-                _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))
-            )
+            s.settings.set_user_id(s.parse_int(cls.get_value(node, s)))
         elif tag == 0xA4:
-            _api_value(s.settings, "set_server_to_client_challenge", "setStoCChallenge")(
+            s.settings.set_server_to_client_challenge(
                 GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             )
         elif tag in (0xBE03, 0xBE05):
@@ -2482,33 +2227,23 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             else:
                 s.settings.proposed_conformance = flags
         elif tag == 0xBE08:
-            if _api_value(s.settings, "is_server", "isServer"):
-                list_ = _api_value(
-                    s.settings, "negotiated_conformance", "negotiatedConformance"
-                )
+            if s.settings.is_server:
+                list_ = s.settings.negotiated_conformance
             else:
-                list_ = _api_value(
-                    s.settings, "proposed_conformance", "proposedConformance"
-                )
+                list_ = s.settings.proposed_conformance
             list_ |= TranslatorSimpleTags.value_of_conformance(node.attrib["Name"])
             if s.settings.is_server:
                 s.settings.negotiated_conformance = list_
             else:
                 s.settings.proposed_conformance = list_
         elif tag == 0xA2:
-            s.result = AssociationResult(
-                _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))
-            )
+            s.result = AssociationResult(s.parse_int(cls.get_value(node, s)))
         elif tag in (0xBE02, 0xBE07):
-            _api_slot(s.settings, "max_pdu_size", "maxPduSize").value = _api_value(
-                s, "parse_int", "parseInt"
-            )(cls.get_value(node, s))
+            s.settings.max_pdu_size = s.parse_int(cls.get_value(node, s))
         elif tag == 0xA3:
             s.diagnostic = SourceDiagnostic.NONE
         elif tag == 0xA301:
-            s.diagnostic = SourceDiagnostic(
-                _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))
-            )
+            s.diagnostic = SourceDiagnostic(s.parse_int(cls.get_value(node, s)))
         elif tag == 0xBE09:
             pass
         elif tag == TranslatorGeneralTags.CHAR_STRING:
@@ -2516,17 +2251,17 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings.password = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             else:
                 if s.command == Command.AARQ:
-                    _api_value(s.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
+                    s.settings.set_client_to_server_challenge(
                         GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                     )
                 else:
-                    _api_value(s.settings, "set_server_to_client_challenge", "setStoCChallenge")(
+                    s.settings.set_server_to_client_challenge(
                         GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                     )
         elif tag == TranslatorGeneralTags.RESPONDER_ACSE_REQUIREMENT:
             pass
         elif tag == TranslatorGeneralTags.RESPONDING_AUTHENTICATION:
-            _api_value(s.settings, "set_server_to_client_challenge", "setStoCChallenge")(
+            s.settings.set_server_to_client_challenge(
                 GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
             )
         elif tag == TranslatorTags.RESULT:
@@ -2555,29 +2290,13 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                         cls.get_value(node, s)
                     )
         elif tag == TranslatorTags.SERVICE:
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(0xE)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(_api_value(s, "parse_int", "parseInt")(cls.get_value(node, s)))
+            s.attribute_descriptor.set_uint8(0xE)
+            s.attribute_descriptor.set_uint8(s.parse_int(cls.get_value(node, s)))
         elif tag == TranslatorTags.SERVICE_ERROR:
             if s.command == Command.AARE:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(6)
+                s.attribute_descriptor.set_uint8(6)
                 for childNode in node:
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(
+                    s.attribute_descriptor.set_uint8(
                         TranslatorSimpleTags.get_initiate_by_value(
                             cls.get_value(childNode, s)
                         )
@@ -2586,112 +2305,38 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         elif tag == TranslatorTags.PROTOCOL_VERSION:
             str_ = cls.get_value(node, s)
             pv = GXByteBuffer()
-            _api_value(pv, "set_uint8", "setUInt8")(int((8 - len(str_))))
+            pv.set_uint8(int((8 - len(str_))))
             _GXCommon.set_bit_string(pv, str_, False)
-            _api_value(s.settings, "set_protocol_version", "setProtocolVersion")(str_)
+            s.settings.set_protocol_version(str_)
         elif tag == TranslatorTags.CALLED_AP_TITLE:
             pass
         elif tag == TranslatorTags.CALLED_AE_QUALIFIER:
             tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(int((0xA2 if tag == int(TranslatorTags.CALLED_AP_TITLE) else 0xA3)))
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(3)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(BerType.OCTET_STRING)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(len(tmp))
-            _api_value(s, "attribute_descriptor", "attributeDescriptor").set(tmp)
+            s.attribute_descriptor.set_uint8(
+                int((0xA2 if tag == int(TranslatorTags.CALLED_AP_TITLE) else 0xA3))
+            )
+            s.attribute_descriptor.set_uint8(3)
+            s.attribute_descriptor.set_uint8(BerType.OCTET_STRING)
+            s.attribute_descriptor.set_uint8(len(tmp))
+            s.attribute_descriptor.set(tmp)
         elif tag == int(TranslatorTags.CALLED_AP_INVOCATION_ID):
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(0xA6)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(3)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(BerType.INTEGER)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(1)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(int(_api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))))
+            s.attribute_descriptor.set_uint8(0xA6)
+            s.attribute_descriptor.set_uint8(3)
+            s.attribute_descriptor.set_uint8(BerType.INTEGER)
+            s.attribute_descriptor.set_uint8(1)
+            s.attribute_descriptor.set_uint8(int(s.parse_int(cls.get_value(node, s))))
         elif tag == int(TranslatorTags.CALLED_AE_INVOCATION_ID):
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(0xA5)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(3)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(BerType.INTEGER)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(1)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(int(_api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))))
+            s.attribute_descriptor.set_uint8(0xA5)
+            s.attribute_descriptor.set_uint8(3)
+            s.attribute_descriptor.set_uint8(BerType.INTEGER)
+            s.attribute_descriptor.set_uint8(1)
+            s.attribute_descriptor.set_uint8(int(s.parse_int(cls.get_value(node, s))))
         elif tag == int(TranslatorTags.CALLING_AP_INVOCATION_ID):
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(0xA4)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(3)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(BerType.INTEGER)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(1)
-            _api_value(
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                "set_uint8",
-                "setUInt8",
-            )(int(_api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))))
+            s.attribute_descriptor.set_uint8(0xA4)
+            s.attribute_descriptor.set_uint8(3)
+            s.attribute_descriptor.set_uint8(BerType.INTEGER)
+            s.attribute_descriptor.set_uint8(1)
+            s.attribute_descriptor.set_uint8(int(s.parse_int(cls.get_value(node, s))))
         else:
             raise ValueError("Invalid AARQ node: " + node.tag)
         return True
@@ -2705,10 +2350,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     def get_value(cls, node, s):
         """Read the requested COSEM attribute and report invalid access in the event."""
         str_ = ""
-        if (
-            _api_value(s, "output_type", "outputType")
-            == TranslatorOutputType.STANDARD_XML
-        ):
+        if s.output_type == TranslatorOutputType.STANDARD_XML:
             if node.text:
                 str_ = node.text.strip()
         else:
@@ -2753,10 +2395,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         tmp = []
         preData = None
         str_ = None
-        if (
-            _api_value(s, "output_type", "outputType")
-            == TranslatorOutputType.SIMPLE_XML
-        ):
+        if s.output_type == TranslatorOutputType.SIMPLE_XML:
             str_ = node.tag.lower()
         else:
             pos = node.tag.find("}")
@@ -2769,10 +2408,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             tag = s.tags.get(str_)
         if s.command == Command.NONE:
             if not (
-                (
-                    _api_value(s.settings, "client_address", "clientAddress") == 0
-                    or _api_value(s.settings, "server_address", "serverAddress") == 0
-                )
+                (s.settings.client_address == 0 or s.settings.server_address == 0)
                 and cls.get_frame(node, s, tag)
                 or tag in (TranslatorTags.PDU_DLMS, TranslatorTags.PDU_CSE)
             ):
@@ -2789,72 +2425,35 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 return
         elif tag >= _GXCommon.DATA_TYPE_OFFSET:
             if tag == DataType.DATETIME + _GXCommon.DATA_TYPE_OFFSET or (
-                s.command == Command.EVENT_NOTIFICATION
-                and not _api_value(s, "attribute_descriptor", "attributeDescriptor")
+                s.command == Command.EVENT_NOTIFICATION and not s.attribute_descriptor
             ):
                 preData = cls.update_date_time(node, s, preData)
                 if preData is None and s.command == Command.GENERAL_CIPHERING:
-                    _api_value(s.data, "set_uint8", "setUInt8")(0)
+                    s.data.set_uint8(0)
             else:
                 preData = cls.update_data_type(node, s, tag)
         elif s.command == Command.CONFIRMED_SERVICE_ERROR:
-            if (
-                _api_value(s, "output_type", "outputType")
-                == TranslatorOutputType.STANDARD_XML
-            ):
+            if s.output_type == TranslatorOutputType.STANDARD_XML:
                 if tag == TranslatorTags.INITIATE_ERROR:
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(1)
+                    s.attribute_descriptor.set_uint8(1)
                 else:
                     se = TranslatorStandardTags.get_service_error(str_[2:])
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(se)
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(TranslatorStandardTags.get_error(se, cls.get_value(node, s)))
+                    s.attribute_descriptor.set_uint8(se)
+                    s.attribute_descriptor.set_uint8(
+                        TranslatorStandardTags.get_error(se, cls.get_value(node, s))
+                    )
             else:
                 if tag != TranslatorTags.SERVICE_ERROR:
-                    if (
-                        _api_value(
-                            s, "attribute_descriptor", "attributeDescriptor"
-                        ).size
-                        == 0
-                    ):
-                        _api_value(
-                            _api_value(
-                                s, "attribute_descriptor", "attributeDescriptor"
-                            ),
-                            "set_uint8",
-                            "setUInt8",
-                        )(
-                            _api_value(s, "parse_short", "parseShort")(
-                                cls.get_value(node, s)
-                            )
+                    if s.attribute_descriptor.size == 0:
+                        s.attribute_descriptor.set_uint8(
+                            s.parse_short(cls.get_value(node, s))
                         )
                     else:
                         se = TranslatorSimpleTags.get_service_error(str_)
-                        _api_value(
-                            _api_value(
-                                s, "attribute_descriptor", "attributeDescriptor"
-                            ),
-                            "set_uint8",
-                            "setUInt8",
-                        )(se)
-                        _api_value(
-                            _api_value(
-                                s, "attribute_descriptor", "attributeDescriptor"
-                            ),
-                            "set_uint8",
-                            "setUInt8",
-                        )(TranslatorSimpleTags.get_error(se, cls.get_value(node, s)))
+                        s.attribute_descriptor.set_uint8(se)
+                        s.attribute_descriptor.set_uint8(
+                            TranslatorSimpleTags.get_error(se, cls.get_value(node, s))
+                        )
         else:
             if tag in (
                 Command.GET_REQUEST << 8 | GetCommandType.NORMAL,
@@ -2865,7 +2464,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 Command.SET_REQUEST << 8 | SetRequestType.WITH_DATA_BLOCK,
                 Command.SET_REQUEST << 8 | SetRequestType.WITH_LIST,
             ):
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif tag in (
                 Command.GET_RESPONSE << 8 | GetCommandType.NORMAL,
                 Command.GET_RESPONSE << 8 | GetCommandType.NEXT_DATA_BLOCK,
@@ -2876,37 +2475,33 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 Command.SET_RESPONSE << 8 | SetResponseType.WITH_LIST,
                 Command.SET_RESPONSE << 8 | SetResponseType.LAST_DATA_BLOCK_WITH_LIST,
             ):
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif (
                 tag == Command.READ_RESPONSE << 8 | SingleReadResponse.DATA_BLOCK_RESULT
             ):
                 s.count = s.count + 1
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif (
                 tag
                 == Command.READ_REQUEST << 8
                 | VariableAccessSpecification.PARAMETERISED_ACCESS
             ):
-                _api_slot(s, "request_type", "requestType").value = (
-                    VariableAccessSpecification.PARAMETERISED_ACCESS
-                )
+                s.request_type = VariableAccessSpecification.PARAMETERISED_ACCESS
             elif (
                 tag
                 == Command.READ_REQUEST << 8
                 | VariableAccessSpecification.BLOCK_NUMBER_ACCESS
             ):
-                _api_slot(s, "request_type", "requestType").value = (
-                    VariableAccessSpecification.BLOCK_NUMBER_ACCESS
-                )
+                s.request_type = VariableAccessSpecification.BLOCK_NUMBER_ACCESS
                 s.count = s.count + 1
             elif tag == Command.METHOD_REQUEST << 8 | ActionRequestType.NORMAL:
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif tag == Command.METHOD_REQUEST << 8 | ActionRequestType.NEXT_BLOCK:
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif tag == Command.METHOD_REQUEST << 8 | ActionRequestType.WITH_LIST:
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif tag == Command.METHOD_RESPONSE << 8 | ActionResponseType.NORMAL:
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif tag in (
                 Command.READ_RESPONSE << 8 | SingleReadResponse.DATA,
                 TranslatorTags.DATA,
@@ -2917,30 +2512,18 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     Command.GET_REQUEST,
                 ):
                     s.count = s.count + 1
-                    _api_slot(s, "request_type", "requestType").value = 0
+                    s.request_type = 0
                 elif s.command in (Command.GET_RESPONSE, Command.METHOD_RESPONSE):
-                    _api_value(s.data, "set_uint8", "setUInt8")(0)
+                    s.data.set_uint8(0)
             elif tag == TranslatorTags.SUCCESS:
                 s.count = s.count + 1
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(ErrorCode.OK)
+                s.attribute_descriptor.set_uint8(ErrorCode.OK)
             elif tag == TranslatorTags.DATA_ACCESS_ERROR:
                 s.count = s.count + 1
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(1)
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(
+                s.attribute_descriptor.set_uint8(1)
+                s.attribute_descriptor.set_uint8(
                     cls.value_of_error_code(
-                        _api_value(s, "output_type", "outputType"),
+                        s.output_type,
                         cls.get_value(node, s),
                     )
                 )
@@ -2951,10 +2534,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 pass
             elif tag == TranslatorTags.LIST_OF_DATA:
                 if s.command == Command.ACCESS_RESPONSE and not s.data:
-                    _api_value(s.data, "set_uint8", "setUInt8")(0)
+                    s.data.set_uint8(0)
                 if (
-                    _api_value(s, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
+                    s.output_type == TranslatorOutputType.SIMPLE_XML
                     or s.command != Command.WRITE_REQUEST
                 ):
                     _GXCommon.set_object_count(cls.get_node_count(node), s.data)
@@ -2963,100 +2545,68 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 Command.ACCESS_RESPONSE << 8 | AccessServiceCommandType.SET,
                 Command.ACCESS_RESPONSE << 8 | AccessServiceCommandType.ACTION,
             ):
-                _api_slot(s, "request_type", "requestType").value = tag & 0xF
+                s.request_type = tag & 0xF
             elif tag == TranslatorTags.DATE_TIME:
                 preData = cls.update_date_time(node, s, preData)
                 if preData is None and s.command == Command.GENERAL_CIPHERING:
-                    _api_value(s.data, "set_uint8", "setUInt8")(0)
+                    s.data.set_uint8(0)
             elif tag == TranslatorTags.CURRENT_TIME:
-                if (
-                    _api_value(s, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
+                if s.output_type == TranslatorOutputType.SIMPLE_XML:
                     cls.update_date_time(node, s, preData)
                 else:
                     str_ = cls.get_value(node, s)
-                    _api_value(s, "set_time", "setTime")(
-                        GXDateTime(_GXCommon.get_generalized_time(str_))
-                    )
+                    s.set_time(GXDateTime(_GXCommon.get_generalized_time(str_)))
             elif tag == TranslatorTags.TIME:
                 preData = cls.update_date_time(node, s, preData)
             elif tag == TranslatorTags.INVOKE_ID:
-                value = _api_value(s, "parse_short", "parseShort")(
-                    cls.get_value(node, s)
-                )
-                _api_value(s.settings, "update_invoke_id", "updateInvokeId")(value)
+                value = s.parse_short(cls.get_value(node, s))
+                s.settings.update_invoke_id(value)
             elif tag == TranslatorTags.LONG_INVOKE_ID:
-                value = _api_value(s, "parse_long", "parseLong")(cls.get_value(node, s))
+                value = s.parse_long(cls.get_value(node, s))
                 if (value & 0x80000000) != 0:
                     s.settings.priority = Priority.HIGH
                 else:
                     s.settings.priority = Priority.NORMAL
                 if (value & 0x40000000) != 0:
-                    _api_slot(s.settings, "service_class", "serviceClass").value = (
-                        ServiceClass.CONFIRMED
-                    )
+                    s.settings.service_class = ServiceClass.CONFIRMED
                 else:
-                    _api_slot(s.settings, "service_class", "serviceClass").value = (
-                        ServiceClass.UN_CONFIRMED
-                    )
-                _api_slot(s.settings, "long_invoke_id", "longInvokeID").value = (
-                    value & 0xFFFFFFF
-                )
+                    s.settings.service_class = ServiceClass.UN_CONFIRMED
+                s.settings.long_invoke_id = value & 0xFFFFFFF
             elif tag == 0x88:
                 # ResponderACSERequirement
                 pass
             elif tag == 0x80:
-                _api_slot(s.settings, "server_to_client_challenge", "stoCChallenge").value = (
-                    GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
+                s.settings.server_to_client_challenge = GXByteBuffer.hex_to_bytes(
+                    cls.get_value(node, s)
                 )
             elif tag == TranslatorTags.ATTRIBUTE_DESCRIPTOR:
                 pass
             elif tag == TranslatorTags.CLASS_ID:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint16",
-                    "setUInt16",
-                )(_api_value(s, "parse_int", "parseInt")(cls.get_value(node, s)))
+                s.attribute_descriptor.set_uint16(s.parse_int(cls.get_value(node, s)))
             elif tag == TranslatorTags.INSTANCE_ID:
-                _api_value(s, "attribute_descriptor", "attributeDescriptor").set(
+                s.attribute_descriptor.set(
                     GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                 )
             elif tag == TranslatorTags.ATTRIBUTE_ID:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(_api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)))
+                s.attribute_descriptor.set_uint8(s.parse_short(cls.get_value(node, s)))
                 if s.command not in (
                     Command.ACCESS_REQUEST,
                     Command.EVENT_NOTIFICATION,
                 ):
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(0)
+                    s.attribute_descriptor.set_uint8(0)
             elif tag == TranslatorTags.METHOD_INVOCATION_PARAMETERS:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(
+                s.attribute_descriptor.set_uint8(
                     1,
-                    len(_api_value(s, "attribute_descriptor", "attributeDescriptor"))
-                    - 1,
+                    len(s.attribute_descriptor) - 1,
                 )
             elif tag == TranslatorTags.SELECTOR:
-                _api_value(s, "attribute_descriptor", "attributeDescriptor").set(
+                s.attribute_descriptor.set(
                     GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                 )
             elif tag == TranslatorTags.PARAMETER:
                 pass
             elif tag == TranslatorTags.LAST_BLOCK:
-                _api_value(s.data, "set_uint8", "setUInt8")(
-                    _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s))
-                )
+                s.data.set_uint8(s.parse_short(cls.get_value(node, s)))
             elif tag == TranslatorTags.BLOCK_NUMBER:
                 if s.command in (
                     Command.GET_REQUEST,
@@ -3066,72 +2616,42 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     Command.METHOD_REQUEST,
                     Command.METHOD_RESPONSE,
                 ):
-                    _api_value(s.data, "set_uint32", "setUInt32")(
-                        _api_value(s, "parse_long", "parseLong")(cls.get_value(node, s))
-                    )
+                    s.data.set_uint32(s.parse_long(cls.get_value(node, s)))
                 else:
-                    _api_value(s.data, "set_uint16", "setUInt16")(
-                        _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s))
-                    )
+                    s.data.set_uint16(s.parse_int(cls.get_value(node, s)))
             elif tag == TranslatorTags.RAW_DATA:
                 if s.command == Command.GET_RESPONSE:
-                    _api_value(s.data, "set_uint8", "setUInt8")(0)
+                    s.data.set_uint8(0)
                 tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                 _GXCommon.set_object_count(len(tmp), s.data)
                 s.data.set(tmp)
             elif tag == TranslatorTags.METHOD_DESCRIPTOR:
                 pass
             elif tag == TranslatorTags.METHOD_ID:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(_api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)))
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(0)
+                s.attribute_descriptor.set_uint8(s.parse_short(cls.get_value(node, s)))
+                s.attribute_descriptor.set_uint8(0)
             elif tag in (
                 TranslatorTags.RESULT,
                 TranslatorGeneralTags.ASSOCIATION_RESULT,
             ):
-                if (
-                    s.command == Command.GET_REQUEST
-                    or _api_value(s, "request_type", "requestType") == 3
-                ):
+                if s.command == Command.GET_REQUEST or s.request_type == 3:
                     _GXCommon.set_object_count(
                         len(node),
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                        s.attribute_descriptor,
                     )
                 elif s.command in (Command.METHOD_RESPONSE, Command.SET_RESPONSE):
                     str_ = cls.get_value(node, s)
                     if str_:
-                        _api_value(
-                            _api_value(
-                                s, "attribute_descriptor", "attributeDescriptor"
-                            ),
-                            "set_uint8",
-                            "setUInt8",
-                        )(
-                            cls.value_of_error_code(
-                                _api_value(s, "output_type", "outputType"), str_
-                            )
+                        s.attribute_descriptor.set_uint8(
+                            cls.value_of_error_code(s.output_type, str_)
                         )
                 elif s.command == Command.ACCESS_RESPONSE:
                     str_ = cls.get_value(node, s)
                     if str_:
-                        _api_value(s.data, "set_uint8", "setUInt8")(
-                            cls.value_of_error_code(
-                                _api_value(s, "output_type", "outputType"), str_
-                            )
-                        )
+                        s.data.set_uint8(cls.value_of_error_code(s.output_type, str_))
             elif tag == TranslatorTags.REASON:
                 if s.command == Command.RELEASE_REQUEST:
-                    if (
-                        _api_value(s, "output_type", "outputType")
-                        == TranslatorOutputType.SIMPLE_XML
-                    ):
+                    if s.output_type == TranslatorOutputType.SIMPLE_XML:
                         s.reason = int(
                             TranslatorSimpleTags.value_of_release_request_reason(
                                 cls.get_value(node, s)
@@ -3144,10 +2664,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                             )
                         )
                 else:
-                    if (
-                        _api_value(s, "output_type", "outputType")
-                        == TranslatorOutputType.SIMPLE_XML
-                    ):
+                    if s.output_type == TranslatorOutputType.SIMPLE_XML:
                         s.reason = int(
                             TranslatorSimpleTags.value_of_release_response_reason(
                                 cls.get_value(node, s)
@@ -3160,58 +2677,32 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                             )
                         )
             elif tag == TranslatorTags.RETURN_PARAMETERS:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(1)
+                s.attribute_descriptor.set_uint8(1)
             elif tag == TranslatorTags.ACCESS_SELECTION:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(
+                s.attribute_descriptor.set_uint8(
                     1,
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor").size
-                    - 1,
+                    s.attribute_descriptor.size - 1,
                 )
             elif tag == TranslatorTags.VALUE:
                 pass
             elif tag == TranslatorTags.SERVICE:
-                if (
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor").size
-                    == 0
-                ):
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(
-                        _api_value(s, "parse_short", "parseShort")(
-                            cls.get_value(node, s)
-                        )
+                if s.attribute_descriptor.size == 0:
+                    s.attribute_descriptor.set_uint8(
+                        s.parse_short(cls.get_value(node, s))
                     )
                 else:
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(ServiceError.SERVICE)
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(Service.valueof_string(cls.get_value(node, s)).value)
+                    s.attribute_descriptor.set_uint8(ServiceError.SERVICE)
+                    s.attribute_descriptor.set_uint8(
+                        Service.valueof_string(cls.get_value(node, s)).value
+                    )
             elif tag == TranslatorTags.ACCESS_SELECTOR:
-                _api_value(s.data, "set_uint8", "setUInt8")(
-                    _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s))
-                )
+                s.data.set_uint8(s.parse_short(cls.get_value(node, s)))
             elif tag == TranslatorTags.ACCESS_PARAMETERS:
                 pass
             elif tag == TranslatorTags.ATTRIBUTE_DESCRIPTOR_LIST:
                 _GXCommon.set_object_count(
                     cls.get_node_count(node),
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                    s.attribute_descriptor,
                 )
             elif tag in (
                 TranslatorTags.ATTRIBUTE_DESCRIPTOR_WITH_SELECTION,
@@ -3220,11 +2711,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 Command.ACCESS_REQUEST << 8 | AccessServiceCommandType.ACTION,
             ):
                 if s.command != Command.SET_REQUEST:
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(tag & 0xFF)
+                    s.attribute_descriptor.set_uint8(tag & 0xFF)
             elif tag in (
                 Command.READ_REQUEST << 8 | VariableAccessSpecification.VARIABLE_NAME,
                 Command.WRITE_REQUEST << 8 | VariableAccessSpecification.VARIABLE_NAME,
@@ -3232,69 +2719,37 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             ):
                 if s.command not in (Command.ACCESS_REQUEST, Command.ACCESS_RESPONSE):
                     if not (
-                        _api_value(s, "output_type", "outputType")
-                        == TranslatorOutputType.STANDARD_XML
+                        s.output_type == TranslatorOutputType.STANDARD_XML
                         and tag
                         == (Command.WRITE_REQUEST << 8 | SingleReadResponse.DATA)
                     ):
-                        if _api_value(s, "request_type", "requestType") == 0xFF:
-                            _api_value(
-                                _api_value(
-                                    s, "attribute_descriptor", "attributeDescriptor"
-                                ),
-                                "set_uint8",
-                                "setUInt8",
-                            )(VariableAccessSpecification.VARIABLE_NAME)
+                        if s.request_type == 0xFF:
+                            s.attribute_descriptor.set_uint8(
+                                VariableAccessSpecification.VARIABLE_NAME
+                            )
                         else:
-                            _api_value(
-                                _api_value(
-                                    s, "attribute_descriptor", "attributeDescriptor"
-                                ),
-                                "set_uint8",
-                                "setUInt8",
-                            )(_api_value(s, "request_type", "requestType"))
-                            _api_slot(s, "request_type", "requestType").value = 0xFF
+                            s.attribute_descriptor.set_uint8(s.request_type)
+                            s.request_type = 0xFF
                         s.count = s.count + 1
                     elif s.command != Command.INFORMATION_REPORT:
-                        _api_value(
-                            _api_value(
-                                s, "attribute_descriptor", "attributeDescriptor"
-                            ),
-                            "set_uint8",
-                            "setUInt8",
-                        )(s.count)
-                    if (
-                        _api_value(s, "output_type", "outputType")
-                        == TranslatorOutputType.SIMPLE_XML
-                    ):
-                        _api_value(
-                            _api_value(
-                                s, "attribute_descriptor", "attributeDescriptor"
-                            ),
-                            "set_uint16",
-                            "setUInt16",
-                        )(int(cls.get_value(node, s), 16))
+                        s.attribute_descriptor.set_uint8(s.count)
+                    if s.output_type == TranslatorOutputType.SIMPLE_XML:
+                        s.attribute_descriptor.set_uint16(
+                            int(cls.get_value(node, s), 16)
+                        )
                     else:
                         str_ = cls.get_value(node, s)
                         if str_:
-                            _api_value(
-                                _api_value(
-                                    s, "attribute_descriptor", "attributeDescriptor"
-                                ),
-                                "set_uint16",
-                                "setUInt16",
-                            )(int(str_))
+                            s.attribute_descriptor.set_uint16(int(str_))
             elif tag == TranslatorTags.CHOICE:
                 pass
             elif (
                 tag == Command.READ_RESPONSE << 8 | SingleReadResponse.DATA_ACCESS_ERROR
             ):
-                err = cls.value_of_error_code(
-                    _api_value(s, "output_type", "outputType"), cls.get_value(node, s)
-                )
+                err = cls.value_of_error_code(s.output_type, cls.get_value(node, s))
                 s.count = s.count + 1
-                _api_value(s.data, "set_uint8", "setUInt8")(1)
-                _api_value(s.data, "set_uint8", "setUInt8")(err)
+                s.data.set_uint8(1)
+                s.data.set_uint8(err)
             elif tag == TranslatorTags.NOTIFICATION_BODY:
                 pass
             elif tag == TranslatorTags.DATA_VALUE:
@@ -3302,35 +2757,25 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             elif tag == TranslatorTags.ACCESS_REQUEST_BODY:
                 pass
             elif tag == TranslatorTags.LIST_OF_ACCESS_REQUEST_SPECIFICATION:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(cls.get_node_count(node))
+                s.attribute_descriptor.set_uint8(cls.get_node_count(node))
             elif tag == TranslatorTags.ACCESS_REQUEST_SPECIFICATION:
                 pass
             elif tag == TranslatorTags.ACCESS_REQUEST_LIST_OF_DATA:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(cls.get_node_count(node))
+                s.attribute_descriptor.set_uint8(cls.get_node_count(node))
             elif tag == TranslatorTags.ACCESS_RESPONSE_BODY:
                 pass
             elif tag == TranslatorTags.LIST_OF_ACCESS_RESPONSE_SPECIFICATION:
-                _api_value(s.data, "set_uint8", "setUInt8")(cls.get_node_count(node))
+                s.data.set_uint8(cls.get_node_count(node))
             elif tag == TranslatorTags.ACCESS_RESPONSE_SPECIFICATION:
                 pass
             elif tag == TranslatorTags.ACCESS_RESPONSE_LIST_OF_DATA:
-                _api_value(s.data, "set_uint8", "setUInt8")(0)
-                _api_value(s.data, "set_uint8", "setUInt8")(cls.get_node_count(node))
+                s.data.set_uint8(0)
+                s.data.set_uint8(cls.get_node_count(node))
             elif tag == TranslatorTags.SINGLE_RESPONSE:
                 pass
             elif tag == TranslatorTags.SYSTEM_TITLE:
                 tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-                _api_slot(
-                    s.settings, "source_system_title", "sourceSystemTitle"
-                ).value = tmp
+                s.settings.source_system_title = tmp
             elif tag == TranslatorTags.CIPHERED_SERVICE:
                 if len(node) == 0:
                     s.data.set_hex_string(cls.get_value(node, s))
@@ -3339,21 +2784,21 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 if s.command == Command.GENERAL_CIPHERING:
                     _GXCommon.set_object_count(len(tmp), s.data)
                 elif s.command == Command.RELEASE_REQUEST:
-                    _api_value(s.data, "set_uint8", "setUInt8")(0xBE)
+                    s.data.set_uint8(0xBE)
                     _GXCommon.set_object_count(4 + len(tmp), s.data)
-                    _api_value(s.data, "set_uint8", "setUInt8")(4)
+                    s.data.set_uint8(4)
                     _GXCommon.set_object_count(2 + len(tmp), s.data)
-                    _api_value(s.data, "set_uint8", "setUInt8")(0x21)
+                    s.data.set_uint8(0x21)
                     _GXCommon.set_object_count(len(tmp), s.data)
                 s.data.set(tmp)
             elif tag == TranslatorTags.DATA_BLOCK:
                 pass
             elif tag == TranslatorGeneralTags.USER_INFORMATION:
                 tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
-                _api_value(s.data, "set_uint8", "setUInt8")(0xBE)
-                _api_value(s.data, "set_uint8", "setUInt8")(len(tmp))
-                _api_value(s.data, "set_uint8", "setUInt8")(0x4)
-                _api_value(s.data, "set_uint8", "setUInt8")()
+                s.data.set_uint8(0xBE)
+                s.data.set_uint8(len(tmp))
+                s.data.set_uint8(0x4)
+                s.data.set_uint8()
                 s.data.set(tmp)
             elif tag == TranslatorTags.TRANSACTION_ID:
                 tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
@@ -3374,76 +2819,58 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 _GXCommon.set_object_count(len(tmp), s.data)
                 s.data.set(tmp)
             elif tag == TranslatorTags.KEY_INFO:
-                _api_value(s.data, "set_uint8", "setUInt8")(1)
+                s.data.set_uint8(1)
             elif tag == TranslatorTags.AGREED_KEY:
-                _api_value(s.data, "set_uint8", "setUInt8")(2)
+                s.data.set_uint8(2)
             elif tag == TranslatorTags.KEY_PARAMETERS:
-                _api_value(s.data, "set_uint8", "setUInt8")(1)
-                _api_value(s.data, "set_uint8", "setUInt8")(int(cls.get_value(node, s)))
+                s.data.set_uint8(1)
+                s.data.set_uint8(int(cls.get_value(node, s)))
             elif tag == TranslatorTags.ATTRIBUTE_VALUE:
                 pass
             elif tag == TranslatorTags.MAX_INFO_TX:
                 value = int(cls.get_value(node, s))
-                if (
-                    s.command == Command.SNRM
-                    and not _api_value(s.settings, "is_server", "isServer")
-                ) or (
-                    s.command == Command.UA
-                    and _api_value(s.settings, "is_server", "isServer")
+                if (s.command == Command.SNRM and not s.settings.is_server) or (
+                    s.command == Command.UA and s.settings.is_server
                 ):
                     s.settings.hdlc.setMaxInfoRX(int(value))
-                _api_value(s.data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_RX)
-                _api_value(s.data, "set_uint8", "setUInt8")(1)
-                _api_value(s.data, "set_uint8", "setUInt8")(int(value))
+                s.data.set_uint8(_HDLCInfo.MAX_INFO_RX)
+                s.data.set_uint8(1)
+                s.data.set_uint8(int(value))
             elif tag == TranslatorTags.MAX_INFO_RX:
                 value = int(cls.get_value(node, s))
-                if (
-                    s.command == Command.SNRM
-                    and not _api_value(s.settings, "is_server", "isServer")
-                ) or (
-                    s.command == Command.UA
-                    and _api_value(s.settings, "is_server", "isServer")
+                if (s.command == Command.SNRM and not s.settings.is_server) or (
+                    s.command == Command.UA and s.settings.is_server
                 ):
                     s.settings.hdlc.setMaxInfoTX(int(value))
-                _api_value(s.data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_TX)
-                _api_value(s.data, "set_uint8", "setUInt8")(1)
-                _api_value(s.data, "set_uint8", "setUInt8")(int(value))
+                s.data.set_uint8(_HDLCInfo.MAX_INFO_TX)
+                s.data.set_uint8(1)
+                s.data.set_uint8(int(value))
             elif tag == TranslatorTags.WINDOW_SIZE_TX:
                 value = int(cls.get_value(node, s))
-                if (
-                    s.command == Command.SNRM
-                    and not _api_value(s.settings, "is_server", "isServer")
-                ) or (
-                    s.command == Command.UA
-                    and _api_value(s.settings, "is_server", "isServer")
+                if (s.command == Command.SNRM and not s.settings.is_server) or (
+                    s.command == Command.UA and s.settings.is_server
                 ):
                     s.settings.hdlc.setWindowSizeRX(int(value))
-                _api_value(s.data, "set_uint8", "setUInt8")(
-                    int(_HDLCInfo.WINDOW_SIZE_RX)
-                )
-                _api_value(s.data, "set_uint8", "setUInt8")(4)
-                _api_value(s.data, "set_uint32", "setUInt32")(value)
+                s.data.set_uint8(int(_HDLCInfo.WINDOW_SIZE_RX))
+                s.data.set_uint8(4)
+                s.data.set_uint32(value)
             elif tag == TranslatorTags.WINDOW_SIZE_RX:
                 value = int(cls.get_value(node, s))
-                if (
-                    s.command == Command.SNRM
-                    and not _api_value(s.settings, "is_server", "isServer")
-                ) or (
-                    s.command == Command.UA
-                    and _api_value(s.settings, "is_server", "isServer")
+                if (s.command == Command.SNRM and not s.settings.is_server) or (
+                    s.command == Command.UA and s.settings.is_server
                 ):
                     s.settings.hdlc.setWindowSizeTX(int(value))
-                _api_value(s.data, "set_uint8", "setUInt8")(_HDLCInfo.WINDOW_SIZE_TX)
-                _api_value(s.data, "set_uint8", "setUInt8")(4)
-                _api_value(s.data, "set_uint32", "setUInt32")(value)
+                s.data.set_uint8(_HDLCInfo.WINDOW_SIZE_TX)
+                s.data.set_uint8(4)
+                s.data.set_uint32(value)
             elif tag == Command.INITIATE_REQUEST:
                 pass
             elif tag == TranslatorTags.VALUE_LIST:
                 _GXCommon.set_object_count(cls.get_node_count(node), s.data)
             elif tag == TranslatorTags.DATA_ACCESS_RESULT:
-                _api_value(s.data, "set_uint8", "setUInt8")(
+                s.data.set_uint8(
                     cls.value_of_error_code(
-                        _api_value(s, "output_type", "outputType"),
+                        s.output_type,
                         cls.get_value(node, s),
                     )
                 )
@@ -3452,81 +2879,48 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             elif tag == TranslatorTags.FRAME_TYPE:
                 pass
             elif tag == TranslatorTags.BLOCK_CONTROL:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint8",
-                    "setUInt8",
-                )(_api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)))
+                s.attribute_descriptor.set_uint8(s.parse_short(cls.get_value(node, s)))
             elif tag == TranslatorTags.BLOCK_NUMBER_ACK:
-                _api_value(
-                    _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                    "set_uint16",
-                    "setUInt16",
-                )(_api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)))
+                s.attribute_descriptor.set_uint16(s.parse_short(cls.get_value(node, s)))
             elif tag == TranslatorTags.BLOCK_DATA:
                 s.data.set(GXByteBuffer.hex_to_bytes(cls.get_value(node, s)))
             elif tag == TranslatorTags.CONTENTS_DESCRIPTION:
                 cls.get_node_types(s, node)
                 return
             elif tag == TranslatorTags.ARRAY_CONTENTS:
-                if (
-                    _api_value(s, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
+                if s.output_type == TranslatorOutputType.SIMPLE_XML:
                     cls.get_node_values(s, node)
                 else:
                     tmp = GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
                     _GXCommon.set_object_count(len(tmp), s.data)
                     s.data.set(tmp)
             elif tag == TranslatorTags.NETWORK_ID:
-                _api_value(s, "set_network_id", "setNetworkId")(
-                    _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s))
-                )
+                s.set_network_id(s.parse_short(cls.get_value(node, s)))
             elif tag == TranslatorTags.PHYSICAL_DEVICE_ADDRESS:
-                _api_value(
-                    s, "set_physical_device_address", "setPhysicalDeviceAddress"
-                )(GXByteBuffer.hex_to_bytes(cls.get_value(node, s)))
+                s.set_physical_device_address(
+                    GXByteBuffer.hex_to_bytes(cls.get_value(node, s))
+                )
                 s.command = Command.NONE
             elif tag == TranslatorTags.STATE_ERROR:
-                if (
-                    _api_value(s, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(TranslatorSimpleTags.valueof_state_error(cls.get_value(node, s)))
+                if s.output_type == TranslatorOutputType.SIMPLE_XML:
+                    s.attribute_descriptor.set_uint8(
+                        TranslatorSimpleTags.valueof_state_error(cls.get_value(node, s))
+                    )
                 else:
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(
+                    s.attribute_descriptor.set_uint8(
                         TranslatorStandardTags.valueof_state_error(
                             cls.get_value(node, s)
                         )
                     )
             elif tag == TranslatorTags.SERVICE_ERROR:
-                if (
-                    _api_value(s, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(
+                if s.output_type == TranslatorOutputType.SIMPLE_XML:
+                    s.attribute_descriptor.set_uint8(
                         TranslatorSimpleTags.value_of_exception_service_error(
                             cls.get_value(node, s)
                         )
                     )
                 else:
-                    _api_value(
-                        _api_value(s, "attribute_descriptor", "attributeDescriptor"),
-                        "set_uint8",
-                        "setUInt8",
-                    )(
+                    s.attribute_descriptor.set_uint8(
                         TranslatorStandardTags.value_of_exception_service_error(
                             cls.get_value(node, s)
                         )
@@ -3551,18 +2945,13 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         """Return the current node values value."""
         cnt = 1
         offset = 2
-        if (
-            DataType(_api_value(s.data, "get_uint8", "getUInt8")(2))
-            == DataType.STRUCTURE
-        ):
-            cnt = _api_value(s.data, "get_uint8", "getUInt8")(3)
+        if DataType(s.data.get_uint8(2)) == DataType.STRUCTURE:
+            cnt = s.data.get_uint8(3)
             offset = 4
         types = bytearray(cnt)
         pos = 0
         while pos != cnt:
-            types[pos] = DataType(
-                _api_value(s.data, "get_uint8", "getUInt8")(offset + pos)
-            )
+            types[pos] = DataType(s.data.get_uint8(offset + pos))
             pos += 1
         tmp = GXByteBuffer()
         tmp2 = GXByteBuffer()
@@ -3581,13 +2970,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                             GXDLMSConverter.change_type(it, types[len(types)]),
                         )
                         if len(tmp) == 1:
-                            _api_value(s.data, "set_uint8", "setUInt8")(0)
+                            s.data.set_uint8(0)
                         else:
-                            tmp2.set(
-                                _api_value(tmp, "sub_array", "subArray")(
-                                    1, len(tmp) - 1
-                                )
-                            )
+                            tmp2.set(tmp.sub_array(1, len(tmp) - 1))
                         col += 1
             row += 1
         _GXCommon.set_object_count(len(tmp2), s.data)
@@ -3603,20 +2988,15 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         """Return the current node types value."""
         len1 = cls.get_node_count(node)
         if len1 > 1:
-            _api_value(s.data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            s.data.set_uint8(DataType.STRUCTURE)
             _GXCommon.set_object_count(len, s.data)
         for node2 in node:
-            if (
-                _api_value(s, "output_type", "outputType")
-                == TranslatorOutputType.SIMPLE_XML
-            ):
+            if s.output_type == TranslatorOutputType.SIMPLE_XML:
                 str_ = node2.tag.lower()
             else:
                 str_ = node2.tag
             tag = s.tags.get(str_)
-            _api_value(s.data, "set_uint8", "setUInt8")(
-                tag - _GXCommon.DATA_TYPE_OFFSET
-            )
+            s.data.set_uint8(tag - _GXCommon.DATA_TYPE_OFFSET)
 
     getNodeTypes = _deprecated_method(get_node_types, "getNodeTypes", "get_node_types")
 
@@ -3627,7 +3007,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     def update_date_time(cls, node, s, pre_data):
         """Execute the update date time operation using the supplied protocol state."""
         bb = pre_data
-        if _api_value(s, "request_type", "requestType") != 0xFF:
+        if s.request_type != 0xFF:
             bb = cls.update_data_type(
                 node, s, DataType.DATETIME + _GXCommon.DATA_TYPE_OFFSET
             )
@@ -3639,9 +3019,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     dt = DataType.DATE
                 elif len(tmp) == 4:
                     dt = DataType.TIME
-                _api_value(s, "set_time", "setTime")(
-                    _GXCommon.change_type(None, tmp, dt)
-                )
+                s.set_time(_GXCommon.change_type(None, tmp, dt))
         return bb
 
     updateDateTime = _deprecated_method(
@@ -3697,7 +3075,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             s.data.set_uint8(dt)
             s.data.set(raw)
         elif dt == DataType.ARRAY:
-            _api_value(s.data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            s.data.set_uint8(DataType.ARRAY)
             preData = GXByteBuffer(s.data)
             s.data.size = 0
         elif dt == DataType.BCD:
@@ -3705,7 +3083,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 None,
                 s.data,
                 DataType.BCD,
-                _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)),
+                s.parse_short(cls.get_value(node, s)),
             )
         elif dt == DataType.BITSTRING:
             _GXCommon.set_data(None, s.data, DataType.BITSTRING, cls.get_value(node, s))
@@ -3742,7 +3120,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 None,
                 s.data,
                 DataType.ENUM,
-                _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)),
+                s.parse_short(cls.get_value(node, s)),
             )
         elif dt == DataType.FLOAT32:
             cls.get_float32(node, s)
@@ -3753,35 +3131,35 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 None,
                 s.data,
                 DataType.INT16,
-                _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)),
+                s.parse_short(cls.get_value(node, s)),
             )
         elif dt == DataType.INT32:
             _GXCommon.set_data(
                 None,
                 s.data,
                 DataType.INT32,
-                _api_value(s, "parse_int", "parseInt")(cls.get_value(node, s)),
+                s.parse_int(cls.get_value(node, s)),
             )
         elif dt == DataType.INT64:
             _GXCommon.set_data(
                 None,
                 s.data,
                 DataType.INT64,
-                _api_value(s, "parse_long", "parseLong")(cls.get_value(node, s)),
+                s.parse_long(cls.get_value(node, s)),
             )
         elif dt == DataType.INT8:
             _GXCommon.set_data(
                 None,
                 s.data,
                 DataType.INT8,
-                _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)),
+                s.parse_short(cls.get_value(node, s)),
             )
         elif dt == DataType.NONE:
             _GXCommon.set_data(None, s.data, DataType.NONE, None)
         elif dt == DataType.OCTET_STRING:
             cls.get_octet_string(node, s)
         elif dt == DataType.STRING:
-            if _api_value(s, "show_string_as_hex", "showStringAsHex"):
+            if s.show_string_as_hex:
                 _GXCommon.set_data(
                     None,
                     s.data,
@@ -3793,7 +3171,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     None, s.data, DataType.STRING, cls.get_value(node, s)
                 )
         elif dt == DataType.STRING_UTF8:
-            if _api_value(s, "show_string_as_hex", "showStringAsHex"):
+            if s.show_string_as_hex:
                 _GXCommon.set_data(
                     None,
                     s.data,
@@ -3805,7 +3183,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                     None, s.data, DataType.STRING_UTF8, cls.get_value(node, s)
                 )
         elif dt == DataType.STRUCTURE:
-            _api_value(s.data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            s.data.set_uint8(DataType.STRUCTURE)
             preData = GXByteBuffer(s.data)
             s.data.size = 0
         elif dt == DataType.TIME:
@@ -3819,31 +3197,31 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 None,
                 s.data,
                 DataType.UINT16,
-                _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)),
+                s.parse_short(cls.get_value(node, s)),
             )
         elif dt == DataType.UINT32:
             _GXCommon.set_data(
                 None,
                 s.data,
                 DataType.UINT32,
-                _api_value(s, "parse_long", "parseLong")(cls.get_value(node, s)),
+                s.parse_long(cls.get_value(node, s)),
             )
         elif dt == DataType.UINT64:
             _GXCommon.set_data(
                 None,
                 s.data,
                 DataType.UINT64,
-                _api_value(s, "parse_long", "parseLong")(cls.get_value(node, s)),
+                s.parse_long(cls.get_value(node, s)),
             )
         elif dt == DataType.UINT8:
             _GXCommon.set_data(
                 None,
                 s.data,
                 DataType.UINT8,
-                _api_value(s, "parse_short", "parseShort")(cls.get_value(node, s)),
+                s.parse_short(cls.get_value(node, s)),
             )
         elif dt == DataType.COMPACT_ARRAY:
-            _api_value(s.data, "set_uint8", "setUInt8")(dt.value)
+            s.data.set_uint8(dt.value)
         else:
             raise ValueError("Invalid node: " + node.tag)
         return preData
@@ -3857,7 +3235,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     def get_octet_string(cls, node, s):
         """Return the current octet string value."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_hex_string", "setHexString")(cls.get_value(node, s))
+        bb.set_hex_string(cls.get_value(node, s))
         _GXCommon.set_data(None, s.data, DataType.OCTET_STRING, bb.array())
 
     getOctetString = _deprecated_method(
@@ -3869,10 +3247,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     def get_float32(cls, node, s):
         """Return the current float32 value."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_hex_string", "setHexString")(cls.get_value(node, s))
-        _GXCommon.set_data(
-            None, s.data, DataType.FLOAT32, _api_value(bb, "get_float", "getFloat")()
-        )
+        bb.set_hex_string(cls.get_value(node, s))
+        _GXCommon.set_data(None, s.data, DataType.FLOAT32, bb.get_float())
 
     getFloat32 = _deprecated_method(get_float32, "getFloat32", "get_float32")
 
@@ -3881,10 +3257,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
     def get_float64(cls, node, s):
         """Return the current float64 value."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_hex_string", "setHexString")(cls.get_value(node, s))
-        _GXCommon.set_data(
-            None, s.data, DataType.FLOAT64, _api_value(bb, "get_double", "getDouble")()
-        )
+        bb.set_hex_string(cls.get_value(node, s))
+        _GXCommon.set_data(None, s.data, DataType.FLOAT64, bb.get_double())
 
     getFloat64 = _deprecated_method(get_float64, "getFloat64", "get_float64")
 
@@ -3970,8 +3344,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 s.command,
                 s.count,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
             )
             GXDLMS.get_sn_pdu(sn, bb)
@@ -3993,8 +3367,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 0,
                 s.command,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
                 0xFF,
             )
@@ -4017,7 +3391,7 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             Command.DED_METHOD_REQUEST,
             Command.DED_METHOD_RESPONSE,
         ):
-            _api_value(bb, "set_uint8", "setUInt8")(s.command)
+            bb.set_uint8(s.command)
             _GXCommon.set_object_count(len(s.data), bb)
             bb.set(s.data)
         elif s.command == Command.UNACCEPTABLE_FRAME:
@@ -4025,9 +3399,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
         elif s.command == Command.SNRM:
             s.settings.server = False
             if s.data:
-                _api_value(bb, "set_uint8", "setUInt8")(0x81)
-                _api_value(bb, "set_uint8", "setUInt8")(0x80)
-                _api_value(bb, "set_uint8", "setUInt8")(len(s.data))
+                bb.set_uint8(0x81)
+                bb.set_uint8(0x80)
+                bb.set_uint8(len(s.data))
                 bb.set(s.data)
                 s.data.clear()
                 s.data.set(bb)
@@ -4035,9 +3409,9 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             bb.set(GXDLMS.get_hdlc_frame(s.settings, int(Command.SNRM), s.data))
         elif s.command == Command.UA:
             if s.data:
-                _api_value(bb, "set_uint8", "setUInt8")(0x81)
-                _api_value(bb, "set_uint8", "setUInt8")(0x80)
-                _api_value(bb, "set_uint8", "setUInt8")(len(s.data))
+                bb.set_uint8(0x81)
+                bb.set_uint8(0x80)
+                bb.set_uint8(len(s.data))
                 bb.set(s.data)
                 s.data.clear()
                 s.data.set(bb)
@@ -4052,30 +3426,30 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.result,
                 s.diagnostic,
                 s.settings.cipher,
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.attribute_descriptor,
                 s.data,
             )
         elif s.command == Command.DISCONNECT_REQUEST:
             pass
         elif s.command == Command.RELEASE_REQUEST:
-            _api_value(bb, "set_uint8", "setUInt8")(s.command)
-            _api_value(bb, "set_uint8", "setUInt8")(3 + len(s.data))
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.CONTEXT)
-            _api_value(bb, "set_uint8", "setUInt8")(1)
-            _api_value(bb, "set_uint8", "setUInt8")(s.reason)
+            bb.set_uint8(s.command)
+            bb.set_uint8(3 + len(s.data))
+            bb.set_uint8(BerType.CONTEXT)
+            bb.set_uint8(1)
+            bb.set_uint8(s.reason)
             if s.data.size == 0:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
                 bb.set(s.data)
         elif s.command == Command.RELEASE_RESPONSE:
-            _api_value(bb, "set_uint8", "setUInt8")(s.command)
-            _api_value(bb, "set_uint8", "setUInt8")(3)
-            _api_value(bb, "set_uint8", "setUInt8")(BerType.CONTEXT)
-            _api_value(bb, "set_uint8", "setUInt8")(1)
-            _api_value(bb, "set_uint8", "setUInt8")(s.reason)
+            bb.set_uint8(s.command)
+            bb.set_uint8(3)
+            bb.set_uint8(BerType.CONTEXT)
+            bb.set_uint8(1)
+            bb.set_uint8(s.reason)
         elif s.command in (Command.CONFIRMED_SERVICE_ERROR, Command.EXCEPTION_RESPONSE):
-            _api_value(bb, "set_uint8", "setUInt8")(s.command)
-            bb.set(_api_value(s, "attribute_descriptor", "attributeDescriptor"))
+            bb.set_uint8(s.command)
+            bb.set(s.attribute_descriptor)
         elif s.command == Command.EXCEPTION_RESPONSE:
             pass
         elif s.command == Command.GENERAL_BLOCK_TRANSFER:
@@ -4083,8 +3457,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 0,
                 s.command,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
                 0xFF,
                 Command.NONE,
@@ -4095,8 +3469,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 0,
                 s.command,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
                 0xFF,
             )
@@ -4106,8 +3480,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 0,
                 s.command,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
                 0xFF,
             )
@@ -4117,8 +3491,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 0,
                 s.command,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
                 0xFF,
             )
@@ -4129,8 +3503,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 s.command,
                 s.count,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
             )
             sn.time = s.time
@@ -4140,8 +3514,8 @@ class GXDLMSTranslator(IGXCryptoNotifier):
                 s.settings,
                 0,
                 s.command,
-                _api_value(s, "request_type", "requestType"),
-                _api_value(s, "attribute_descriptor", "attributeDescriptor"),
+                s.request_type,
+                s.attribute_descriptor,
                 s.data,
                 0xFF,
             )
@@ -4151,34 +3525,30 @@ class GXDLMSTranslator(IGXCryptoNotifier):
             Command.GENERAL_GLO_CIPHERING,
             Command.GENERAL_DED_CIPHERING,
         ):
-            _api_value(bb, "set_uint8", "setUInt8")(s.command)
+            bb.set_uint8(s.command)
             _GXCommon.set_object_count(
-                len(_api_value(s.settings, "source_system_title", "sourceSystemTitle")),
+                len(s.settings.source_system_title),
                 bb,
             )
-            bb.set(_api_value(s.settings, "source_system_title", "sourceSystemTitle"))
+            bb.set(s.settings.source_system_title)
             _GXCommon.set_object_count(len(s.data), bb)
             bb.set(s.data)
         elif s.command == Command.GENERAL_CIPHERING:
-            _api_value(bb, "set_uint8", "setUInt8")(s.command)
+            bb.set_uint8(s.command)
             bb.set(s.data)
         elif s.command == Command.GLO_EVENT_NOTIFICATION:
             pass
         else:
             raise ValueError("Invalid command.")
-        if _api_value(s, "physical_device_address", "physicalDeviceAddress"):
+        if s.physical_device_address:
             bb2 = GXByteBuffer()
-            _api_value(bb2, "set_uint8", "setUInt8")(
-                _api_value(s, "gw_command", "gwCommand")
-            )
-            _api_value(bb2, "set_uint8", "setUInt8")(
-                _api_value(s, "network_id", "networkId")
-            )
+            bb2.set_uint8(s.gw_command)
+            bb2.set_uint8(s.network_id)
             _GXCommon.set_object_count(
-                len(_api_value(s, "physical_device_address", "physicalDeviceAddress")),
+                len(s.physical_device_address),
                 bb2,
             )
-            bb2.set(_api_value(s, "physical_device_address", "physicalDeviceAddress"))
+            bb2.set(s.physical_device_address)
             bb2.set(bb)
             return bb2
         return bb

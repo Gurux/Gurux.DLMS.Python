@@ -30,7 +30,6 @@ import xml.etree.ElementTree as ET
 from collections import deque
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -246,9 +245,9 @@ class GXXmlReader:
             else:
                 uiType = tp
             if obj:
-                _api_value(obj, "set_data_type", "setDataType")(index, tp)
+                obj.set_data_type(index, tp)
                 if uiType:
-                    _api_value(obj, "set_ui_data_type", "setUIDataType")(index, uiType)
+                    obj.set_ui_data_type(index, uiType)
             if tp in (DataType.ARRAY, DataType.STRUCTURE):
                 self.get_next()
                 ret = self.read_array()

@@ -31,8 +31,6 @@ from __future__ import print_function
 from datetime import timedelta, timezone
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -99,6 +97,7 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
     # DLMS client.
     # Action bytes.
     def capture(self, client):
+        # pylint: disable=import-outside-toplevel
         from .. import GXDLMSClient
         from ..secure import GXDLMSSecureClient
 
@@ -237,39 +236,37 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
         """Returns captured columns."""
         cnt = len(self.capture_objects)
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+        data.set_uint8(DataType.ARRAY)
         #  Add count
         _GXCommon.set_object_count(cnt, data)
         for k, v in self.capture_objects:
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            data.set_uint8(DataType.STRUCTURE)
             #  Count
-            _api_value(data, "set_uint8", "setUInt8")(4)
+            data.set_uint8(4)
             #  ClassID
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(k, "object_type", "objectType"),
+                k.object_type,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.OCTET_STRING,
-                _GXCommon.logical_name_to_bytes(
-                    _api_value(k, "logical_name", "logicalName")
-                ),
+                _GXCommon.logical_name_to_bytes(k.logical_name),
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.INT8,
-                _api_value(v, "attribute_index", "attributeIndex"),
+                v.attribute_index,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(v, "data_index", "dataIndex"),
+                v.data_index,
             )
         return data
 
@@ -280,11 +277,10 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
             columns = self.capture_objects
         data = GXByteBuffer()
         if settings.index == 0:
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-            if _api_value(e, "row_end_index", "rowEndIndex") != 0:
+            data.set_uint8(DataType.ARRAY)
+            if e.row_end_index != 0:
                 _GXCommon.set_object_count(
-                    _api_value(e, "row_end_index", "rowEndIndex")
-                    - _api_value(e, "row_begin_index", "rowBeginIndex"),
+                    e.row_end_index - e.row_begin_index,
                     data,
                 )
             else:
@@ -292,14 +288,12 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
         types = [None] * len(self.capture_objects)
         pos = 0
         for k, v in self.capture_objects:
-            types[pos] = _api_value(k, "get_data_type", "getDataType")(
-                _api_value(v, "attribute_index", "attributeIndex")
-            )
+            types[pos] = k.get_data_type(v.attribute_index)
             pos += 1
         tp = None
         for row in table:
             items = row
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            data.set_uint8(DataType.STRUCTURE)
             if not columns:
                 _GXCommon.set_object_count(0, data)
             else:
@@ -314,8 +308,8 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                     _GXCommon.set_data(settings, data, tp, value)
                 pos += 1
             settings.index = settings.index + 1
-        if _api_value(e, "row_end_index", "rowEndIndex") != 0:
-            _api_slot(e, "row_begin_index", "rowBeginIndex").value = len(table)
+        if e.row_end_index != 0:
+            e.row_begin_index = len(table)
         else:
             settings.index = 0
         return data.array()
@@ -335,11 +329,10 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                 dataIndex = it[3]
                 for k, v in self.capture_objects:
                     if (
-                        _api_value(k, "object_type", "objectType") == ot
-                        and _api_value(v, "attribute_index", "attributeIndex")
-                        == attributeIndex
-                        and _api_value(v, "data_index", "dataIndex") == dataIndex
-                        and _api_value(k, "logical_name", "logicalName") == ln
+                        k.object_type == ot
+                        and v.attribute_index == attributeIndex
+                        and v.data_index == dataIndex
+                        and k.logical_name == ln
                     ):
                         columns.append((k, v))
                         break
@@ -484,8 +477,8 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
             ret = self.sort_method
         elif e.index == 6:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(int(4))
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(int(4))
             if self.sort_object is None:
                 _GXCommon.set_data(settings, data, DataType.UINT16, 0)
                 _GXCommon.set_data(settings, data, DataType.OCTET_STRING, bytearray(6))
@@ -496,15 +489,13 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                     settings,
                     data,
                     DataType.UINT16,
-                    _api_value(self.sort_object, "object_type", "objectType"),
+                    self.sort_object.object_type,
                 )
                 _GXCommon.set_data(
                     settings,
                     data,
                     DataType.OCTET_STRING,
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(self.sort_object, "logical_name", "logicalName")
-                    ),
+                    _GXCommon.logical_name_to_bytes(self.sort_object.logical_name),
                 )
                 _GXCommon.set_data(
                     settings, data, DataType.INT8, self.sort_object_attribute_index
@@ -547,16 +538,14 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                     ln = _GXCommon.to_logical_name(tmp[1])
                     obj = None
                     if settings and settings.objects:
-                        obj = _api_value(settings.objects, "find_by_ln", "findByLN")(
-                            type_, ln
-                        )
+                        obj = settings.objects.find_by_ln(type_, ln)
                     if obj is None:
                         obj = _GXObjectFactory.create_object(type_)
-                        _api_slot(obj, "logical_name", "logicalName").value = ln
+                        obj.logical_name = ln
                     index = tmp[2]
                     self.add_capture_object(obj, index, tmp[3])
         elif e.index == 4:
-            if settings and _api_value(settings, "is_server", "isServer"):
+            if settings and settings.is_server:
                 self.__reset()
             if e.value is None:
                 self.capture_period = 0
@@ -564,14 +553,14 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                 self.capture_period = e.value
         elif e.index == 5:
             # pylint: disable=bad-option-value,redefined-variable-type
-            if settings and _api_value(settings, "is_server", "isServer"):
+            if settings and settings.is_server:
                 self.__reset()
             if e.value is None:
                 self.sort_method = SortMethod.FIFO
             else:
                 self.sort_method = SortMethod(e.value)
         elif e.index == 6:
-            if settings and _api_value(settings, "is_server", "isServer"):
+            if settings and settings.is_server:
                 self.__reset()
             if e.value is None:
                 self.sort_object = None
@@ -583,14 +572,10 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                 ln = _GXCommon.to_logical_name(tmp[1])
                 attributeIndex = tmp[2]
                 dataIndex = tmp[3]
-                self.sort_object = _api_value(
-                    settings.objects, "find_by_ln", "findByLN"
-                )(type_, ln)
+                self.sort_object = settings.objects.find_by_ln(type_, ln)
                 if self.sort_object is None:
                     self.sort_object = _GXObjectFactory.create_object(type_)
-                    _api_slot(self.sort_object, "logical_name", "logicalName").value = (
-                        ln
-                    )
+                    self.sort_object.logical_name = ln
                 self.sort_object_attribute_index = attributeIndex
                 self.sort_object_data_index = dataIndex
         elif e.index == 7:
@@ -623,11 +608,7 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
             types = []
             colIndex = 0
             for k, v in cols:
-                types.append(
-                    _api_value(k, "get_ui_data_type", "getUIDataType")(
-                        _api_value(v, "attribute_index", "attributeIndex")
-                    )
-                )
+                types.append(k.get_ui_data_type(v.attribute_index))
             for it in e.value:
                 row = it
                 if len(row) != len(cols):
@@ -659,31 +640,26 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
                     item = cols[colIndex]
                     if (
                         isinstance(item[0], GXDLMSRegister)
-                        and _api_value(item[1], "attribute_index", "attributeIndex")
-                        == 2
+                        and item[1].attribute_index == 2
                     ):
                         scaler_ = item[0].scaler
                         if scaler_ != 1 and data:
                             try:
                                 row[colIndex] = data * scaler_
                             except Exception:
-                                print(
-                                    f"Scalar failed for: {_api_value(item[0], 'logical_name', 'logicalName')}"
-                                )
-                    elif isinstance(item[0], GXDLMSDemandRegister) and _api_value(
-                        item[1], "attribute_index", "attributeIndex"
-                    ) in (2, 3):
+                                print(f"Scalar failed for: {item[0].logical_name}")
+                    elif isinstance(item[0], GXDLMSDemandRegister) and item[
+                        1
+                    ].attribute_index in (2, 3):
                         scaler_ = item[0].scaler
                         if scaler_ != 1 and data:
                             try:
                                 row[colIndex] = data * scaler_
                             except Exception:
-                                print(
-                                    f"Scalar failed for: {_api_value(item[0], 'logical_name', 'logicalName')}"
-                                )
+                                print(f"Scalar failed for: {item[0].logical_name}")
                     colIndex += 1
                 self.buffer.append(row)
-            if _api_value(e.settings, "is_server", "isServer"):
+            if e.settings.is_server:
                 self.entries_in_use = len(self.buffer)
 
     def __reset(self):
@@ -700,11 +676,9 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
         # srv.onPreGet(args)
         if not args[0].handled:
             for k, v in self.capture_objects:
-                values[pos] = _api_value(k, "get_values", "getValues")()[
-                    _api_value(v, "attribute_index", "attributeIndex") - 1
-                ]
+                values[pos] = k.get_values()[v.attribute_index - 1]
                 pos += 1
-            if self.profile_entries and len(self.buffer)>=self.profile_entries:
+            if self.profile_entries and len(self.buffer) >= self.profile_entries:
                 self.buffer.pop(0)
             self.buffer.append(values)
             self.entries_in_use = len(self.buffer)
@@ -718,130 +692,70 @@ class GXDLMSProfileGeneric(GXDLMSObject, IGXDLMSBase):
         from .._GXObjectFactory import _GXObjectFactory
 
         self.buffer = []
-        if _api_value(reader, "is_start_element", "isStartElement")("Buffer", True):
-            while _api_value(reader, "is_start_element", "isStartElement")("Row", True):
+        if reader.is_start_element("Buffer", True):
+            while reader.is_start_element("Row", True):
                 row = []
-                while _api_value(reader, "is_start_element", "isStartElement")(
-                    "Cell", False
-                ):
-                    row.append(
-                        _api_value(
-                            reader,
-                            "read_element_content_as_object",
-                            "readElementContentAsObject",
-                        )("Cell", None)
-                    )
+                while reader.is_start_element("Cell", False):
+                    row.append(reader.read_element_content_as_object("Cell", None))
                 self.buffer.append(row)
-            _api_value(reader, "read_end_element", "readEndElement")("Buffer")
+            reader.read_end_element("Buffer")
         self.capture_objects = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "CaptureObjects", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                ot = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ObjectType")
-                ln = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("LN")
-                ai = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Attribute")
-                di = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Data")
+        if reader.is_start_element("CaptureObjects", True):
+            while reader.is_start_element("Item", True):
+                ot = reader.read_element_content_as_int("ObjectType")
+                ln = reader.read_element_content_as_string("LN")
+                ai = reader.read_element_content_as_int("Attribute")
+                di = reader.read_element_content_as_int("Data")
                 co = GXDLMSCaptureObject(ai, di)
-                obj = _api_value(reader.objects, "find_by_ln", "findByLN")(ot, ln)
+                obj = reader.objects.find_by_ln(ot, ln)
                 if obj is None:
                     obj = _GXObjectFactory.create_object(ot)
-                    _api_slot(obj, "logical_name", "logicalName").value = ln
+                    obj.logical_name = ln
                 self.capture_objects.append((obj, co))
-            _api_value(reader, "read_end_element", "readEndElement")("CaptureObjects")
-        self.capture_period = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CapturePeriod")
-        self.sort_method = SortMethod(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("SortMethod")
-        )
-        if _api_value(reader, "is_start_element", "isStartElement")("SortObject", True):
-            self.capture_period = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("CapturePeriod")
-            ot = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ObjectType")
-            ln = _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("LN")
-            self.sort_object = _api_value(reader.objects, "find_by_ln", "findByLN")(
-                ot, ln
-            )
-            _api_value(reader, "read_end_element", "readEndElement")("SortObject")
-        self.entries_in_use = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("EntriesInUse")
-        self.profile_entries = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ProfileEntries")
+            reader.read_end_element("CaptureObjects")
+        self.capture_period = reader.read_element_content_as_int("CapturePeriod")
+        self.sort_method = SortMethod(reader.read_element_content_as_int("SortMethod"))
+        if reader.is_start_element("SortObject", True):
+            self.capture_period = reader.read_element_content_as_int("CapturePeriod")
+            ot = reader.read_element_content_as_int("ObjectType")
+            ln = reader.read_element_content_as_string("LN")
+            self.sort_object = reader.objects.find_by_ln(ot, ln)
+            reader.read_end_element("SortObject")
+        self.entries_in_use = reader.read_element_content_as_int("EntriesInUse")
+        self.profile_entries = reader.read_element_content_as_int("ProfileEntries")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_start_element", "writeStartElement")("Buffer")
+        writer.write_start_element("Buffer")
         if self.buffer:
             for row in self.buffer:
-                _api_value(writer, "write_start_element", "writeStartElement")("Row")
+                writer.write_start_element("Row")
                 for it in row:
-                    _api_value(writer, "write_element_object", "writeElementObject")(
-                        "Cell", it
-                    )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_start_element", "writeStartElement")("CaptureObjects")
+                    writer.write_element_object("Cell", it)
+                writer.write_end_element()
+        writer.write_end_element()
+        writer.write_start_element("CaptureObjects")
         if self.capture_objects:
             for k, v in self.capture_objects:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ObjectType", int(_api_value(k, "object_type", "objectType"))
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "LN", _api_value(k, "logical_name", "logicalName")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Attribute", _api_value(v, "attribute_index", "attributeIndex")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Data", _api_value(v, "data_index", "dataIndex")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CapturePeriod", self.capture_period
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SortMethod", int(self.sort_method)
-        )
+                writer.write_start_element("Item")
+                writer.write_element_string("ObjectType", int(k.object_type))
+                writer.write_element_string("LN", k.logical_name)
+                writer.write_element_string("Attribute", v.attribute_index)
+                writer.write_element_string("Data", v.data_index)
+                writer.write_end_element()
+        writer.write_end_element()
+        writer.write_element_string("CapturePeriod", self.capture_period)
+        writer.write_element_string("SortMethod", int(self.sort_method))
         if self.sort_object:
-            _api_value(writer, "write_start_element", "writeStartElement")("SortObject")
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("SortObject")
+            writer.write_element_string(
                 "ObjectType",
-                int(_api_value(self.sort_object, "object_type", "objectType")),
+                int(self.sort_object.object_type),
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "LN", _api_value(self.sort_object, "logical_name", "logicalName")
-            )
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "EntriesInUse", self.entries_in_use
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ProfileEntries", self.profile_entries
-        )
+            writer.write_element_string("LN", self.sort_object.logical_name)
+            writer.write_end_element()
+        writer.write_element_string("EntriesInUse", self.entries_in_use)
+        writer.write_element_string("ProfileEntries", self.profile_entries)
 
     capture_objects, captureObjects = _migrated_attribute(
         "captureObjects", "capture_objects"

@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSLimiter; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -234,8 +232,8 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(3)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(3)
             if self.monitored_value is None:
                 _GXCommon.set_data(settings, data, DataType.UINT16, int(0))
                 _GXCommon.set_data(
@@ -250,15 +248,13 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
                     settings,
                     data,
                     DataType.UINT16,
-                    int(_api_value(self.monitored_value, "object_type", "objectType")),
+                    int(self.monitored_value.object_type),
                 )
                 _GXCommon.set_data(
                     settings,
                     data,
                     DataType.OCTET_STRING,
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(self.monitored_value, "logical_name", "logicalName")
-                    ),
+                    _GXCommon.logical_name_to_bytes(self.monitored_value.logical_name),
                 )
                 _GXCommon.set_data(
                     settings, data, DataType.INT8, self.monitored_attribute_index
@@ -276,8 +272,8 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
             ret = self.min_under_threshold_duration
         elif e.index == 8:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(3)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(3)
             _GXCommon.set_data(
                 settings, data, DataType.UINT16, self.emergency_profile.id
             )
@@ -285,7 +281,7 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
                 settings,
                 data,
                 DataType.OCTET_STRING,
-                _api_value(self.emergency_profile, "activation_time", "activationTime"),
+                self.emergency_profile.activation_time,
             )
             _GXCommon.set_data(
                 settings, data, DataType.UINT32, self.emergency_profile.duration
@@ -293,10 +289,8 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
             ret = data
         elif e.index == 9:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-            _api_value(data, "set_uint8", "setUInt8")(
-                len(self.emergency_profile_group_i_ds)
-            )
+            data.set_uint8(DataType.ARRAY)
+            data.set_uint8(len(self.emergency_profile_group_i_ds))
             for it in self.emergency_profile_group_i_ds:
                 _GXCommon.set_data(settings, data, DataType.UINT16, it)
             ret = data
@@ -304,47 +298,39 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
             ret = self.emergency_profile_active
         elif e.index == 11:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.OCTET_STRING,
                 _GXCommon.logical_name_to_bytes(
-                    _api_value(
-                        self.action_over_threshold, "logical_name", "logicalName"
-                    )
+                    self.action_over_threshold.logical_name
                 ),
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(
-                    self.action_over_threshold, "script_selector", "scriptSelector"
-                ),
+                self.action_over_threshold.script_selector,
             )
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.OCTET_STRING,
                 _GXCommon.logical_name_to_bytes(
-                    _api_value(
-                        self.action_under_threshold, "logical_name", "logicalName"
-                    )
+                    self.action_under_threshold.logical_name
                 ),
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(
-                    self.action_under_threshold, "script_selector", "scriptSelector"
-                ),
+                self.action_under_threshold.script_selector,
             )
             ret = data
         else:
@@ -366,9 +352,7 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
             ot = e.value[0]
             ln = _GXCommon.to_logical_name(e.value[1])
             self.monitored_attribute_index = e.value[2]
-            self.monitored_value = _api_value(
-                settings.objects, "find_by_ln", "findByLN"
-            )(ot, ln)
+            self.monitored_value = settings.objects.find_by_ln(ot, ln)
         elif e.index == 3:
             self.threshold_active = e.value
         elif e.index == 4:
@@ -381,9 +365,9 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
             self.min_under_threshold_duration = e.value
         elif e.index == 8:
             self.emergency_profile.id = e.value[0]
-            _api_slot(
-                self.emergency_profile, "activation_time", "activationTime"
-            ).value = _GXCommon.change_type(settings, e.value[1], DataType.DATETIME)
+            self.emergency_profile.activation_time = _GXCommon.change_type(
+                settings, e.value[1], DataType.DATETIME
+            )
             self.emergency_profile.duration = e.value[2]
         elif e.index == 9:
             self.emergency_profile_group_i_ds = []
@@ -393,18 +377,14 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
         elif e.index == 10:
             self.emergency_profile_active = e.value
         elif e.index == 11:
-            _api_slot(
-                self.action_over_threshold, "logical_name", "logicalName"
-            ).value = _GXCommon.to_logical_name(e.value[0][0])
-            _api_slot(
-                self.action_over_threshold, "script_selector", "scriptSelector"
-            ).value = e.value[0][1]
-            _api_slot(
-                self.action_under_threshold, "logical_name", "logicalName"
-            ).value = _GXCommon.to_logical_name(e.value[1][0])
-            _api_slot(
-                self.action_under_threshold, "script_selector", "scriptSelector"
-            ).value = e.value[1][1]
+            self.action_over_threshold.logical_name = _GXCommon.to_logical_name(
+                e.value[0][0]
+            )
+            self.action_over_threshold.script_selector = e.value[0][1]
+            self.action_under_threshold.logical_name = _GXCommon.to_logical_name(
+                e.value[1][0]
+            )
+            self.action_under_threshold.script_selector = e.value[1][1]
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
@@ -415,228 +395,149 @@ class GXDLMSLimiter(GXDLMSObject, IGXDLMSBase):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         from .._GXObjectFactory import _GXObjectFactory
 
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "MonitoredValue", True
-        ):
-            ot = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ObjectType")
-            ln = _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )("LN")
+        if reader.is_start_element("MonitoredValue", True):
+            ot = reader.read_element_content_as_int("ObjectType")
+            ln = reader.read_element_content_as_string("LN")
             if ot != ObjectType.NONE and ln:
-                self.monitored_value = _api_value(
-                    reader.objects, "find_by_ln", "findByLN"
-                )(ot, ln)
+                self.monitored_value = reader.objects.find_by_ln(ot, ln)
                 #  If item is not serialized yet.
                 if self.monitored_value is None:
                     self.monitored_value = _GXObjectFactory.create_object(ot)
-                    _api_slot(
-                        self.monitored_value, "logical_name", "logicalName"
-                    ).value = ln
+                    self.monitored_value.logical_name = ln
             self.monitored_attribute_index = reader.read_element_content_as_int("Index")
-            _api_value(reader, "read_end_element", "readEndElement")("MonitoredValue")
-        self.threshold_active = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("ThresholdActive", None, self, 3)
-        self.threshold_normal = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("ThresholdNormal", None, self, 4)
-        self.threshold_emergency = _api_value(
-            reader, "read_element_content_as_object", "readElementContentAsObject"
-        )("ThresholdEmergency", None, self, 5)
-        self.min_over_threshold_duration = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MinOverThresholdDuration")
-        self.min_under_threshold_duration = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MinUnderThresholdDuration")
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "EmergencyProfile", True
-        ):
-            self.emergency_profile.id = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("ID")
-            _api_slot(
-                self.emergency_profile, "activation_time", "activationTime"
-            ).value = _api_value(
-                reader,
-                "read_element_content_as_date_time",
-                "readElementContentAsDateTime",
-            )(
-                "Time"
-            )
-            self.emergency_profile.duration = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Duration")
-            _api_value(reader, "read_end_element", "readEndElement")("EmergencyProfile")
-        self.emergency_profile_group_i_ds = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "EmergencyProfileGroupIDs", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Value", False
-            ):
-                self.emergency_profile_group_i_ds.append(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Value")
-                )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "EmergencyProfileGroupIDs"
-            )
-        self.emergency_profile_active = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Active")
-            != 0
+            reader.read_end_element("MonitoredValue")
+        self.threshold_active = reader.read_element_content_as_object(
+            "ThresholdActive", None, self, 3
         )
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ActionOverThreshold", True
-        ):
-            _api_slot(
-                self.action_over_threshold, "logical_name", "logicalName"
-            ).value = _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )(
-                "LN"
+        self.threshold_normal = reader.read_element_content_as_object(
+            "ThresholdNormal", None, self, 4
+        )
+        self.threshold_emergency = reader.read_element_content_as_object(
+            "ThresholdEmergency", None, self, 5
+        )
+        self.min_over_threshold_duration = reader.read_element_content_as_int(
+            "MinOverThresholdDuration"
+        )
+        self.min_under_threshold_duration = reader.read_element_content_as_int(
+            "MinUnderThresholdDuration"
+        )
+        if reader.is_start_element("EmergencyProfile", True):
+            self.emergency_profile.id = reader.read_element_content_as_int("ID")
+            self.emergency_profile.activation_time = (
+                reader.read_element_content_as_date_time("Time")
             )
-            _api_slot(
-                self.action_over_threshold, "script_selector", "scriptSelector"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "ScriptSelector"
+            self.emergency_profile.duration = reader.read_element_content_as_int(
+                "Duration"
             )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "ActionOverThreshold"
+            reader.read_end_element("EmergencyProfile")
+        self.emergency_profile_group_i_ds = []
+        if reader.is_start_element("EmergencyProfileGroupIDs", True):
+            while reader.is_start_element("Value", False):
+                self.emergency_profile_group_i_ds.append(
+                    reader.read_element_content_as_int("Value")
+                )
+            reader.read_end_element("EmergencyProfileGroupIDs")
+        self.emergency_profile_active = (
+            reader.read_element_content_as_int("Active") != 0
+        )
+        if reader.is_start_element("ActionOverThreshold", True):
+            self.action_over_threshold.logical_name = (
+                reader.read_element_content_as_string("LN")
             )
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ActionUnderThreshold", True
-        ):
-            _api_slot(
-                self.action_under_threshold, "logical_name", "logicalName"
-            ).value = _api_value(
-                reader, "read_element_content_as_string", "readElementContentAsString"
-            )(
-                "LN"
+            self.action_over_threshold.script_selector = (
+                reader.read_element_content_as_int("ScriptSelector")
             )
-            _api_slot(
-                self.action_under_threshold, "script_selector", "scriptSelector"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "ScriptSelector"
+            reader.read_end_element("ActionOverThreshold")
+        if reader.is_start_element("ActionUnderThreshold", True):
+            self.action_under_threshold.logical_name = (
+                reader.read_element_content_as_string("LN")
             )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "ActionUnderThreshold"
+            self.action_under_threshold.script_selector = (
+                reader.read_element_content_as_int("ScriptSelector")
             )
+            reader.read_end_element("ActionUnderThreshold")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
         if self.monitored_value:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "MonitoredValue"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("MonitoredValue")
+            writer.write_element_string(
                 "ObjectType",
-                int(_api_value(self.monitored_value, "object_type", "objectType")),
+                int(self.monitored_value.object_type),
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "LN", _api_value(self.monitored_value, "logical_name", "logicalName")
-            )
+            writer.write_element_string("LN", self.monitored_value.logical_name)
             writer.write_element_string("Index", self.monitored_attribute_index)
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_object", "writeElementObject")(
+            writer.write_end_element()
+        writer.write_element_object(
             "ThresholdActive",
             self.threshold_active,
             self.get_data_type(3),
             self.get_ui_data_type(3),
         )
-        _api_value(writer, "write_element_object", "writeElementObject")(
+        writer.write_element_object(
             "ThresholdNormal",
             self.threshold_normal,
             self.get_data_type(4),
             self.get_ui_data_type(4),
         )
-        _api_value(writer, "write_element_object", "writeElementObject")(
+        writer.write_element_object(
             "ThresholdEmergency",
             self.threshold_emergency,
             self.get_data_type(5),
             self.get_ui_data_type(5),
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "MinOverThresholdDuration", self.min_over_threshold_duration
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "MinUnderThresholdDuration", self.min_under_threshold_duration
         )
         if self.emergency_profile:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "EmergencyProfile"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "ID", self.emergency_profile.id
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("EmergencyProfile")
+            writer.write_element_string("ID", self.emergency_profile.id)
+            writer.write_element_string(
                 "Time",
-                _api_value(self.emergency_profile, "activation_time", "activationTime"),
+                self.emergency_profile.activation_time,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Duration", self.emergency_profile.duration
-            )
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_start_element", "writeStartElement")(
-            "EmergencyProfileGroupIDs"
-        )
+            writer.write_element_string("Duration", self.emergency_profile.duration)
+            writer.write_end_element()
+        writer.write_start_element("EmergencyProfileGroupIDs")
         if self.emergency_profile_group_i_ds:
             for it in self.emergency_profile_group_i_ds:
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Value", it
-                )
-        _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Active", self.emergency_profile_active
-        )
+                writer.write_element_string("Value", it)
+        writer.write_end_element()
+        writer.write_element_string("Active", self.emergency_profile_active)
         if self.action_over_threshold:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "ActionOverThreshold"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("ActionOverThreshold")
+            writer.write_element_string(
                 "LN",
-                _api_value(self.action_over_threshold, "logical_name", "logicalName"),
+                self.action_over_threshold.logical_name,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "ScriptSelector",
-                _api_value(
-                    self.action_over_threshold, "script_selector", "scriptSelector"
-                ),
+                self.action_over_threshold.script_selector,
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_end_element()
         if self.action_under_threshold:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "ActionUnderThreshold"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("ActionUnderThreshold")
+            writer.write_element_string(
                 "LN",
-                _api_value(self.action_under_threshold, "logical_name", "logicalName"),
+                self.action_under_threshold.logical_name,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "ScriptSelector",
-                _api_value(
-                    self.action_under_threshold, "script_selector", "scriptSelector"
-                ),
+                self.action_under_threshold.script_selector,
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_end_element()
 
     @_canonical_api("postLoad", "post_load", "instance", {}, "method")
     def post_load(self, reader):
         #  Upload Monitored Value after load.
         """Resolve object references after loading a COSEM collection from XML."""
         if self.monitored_value:
-            target = _api_value(reader.objects, "find_by_ln", "findByLN")(
-                _api_value(self.monitored_value, "object_type", "objectType"),
-                _api_value(self.monitored_value, "logical_name", "logicalName"),
+            target = reader.objects.find_by_ln(
+                self.monitored_value.object_type,
+                self.monitored_value.logical_name,
             )
             if target is not None and target != self.monitored_value:
                 self.monitored_value = target

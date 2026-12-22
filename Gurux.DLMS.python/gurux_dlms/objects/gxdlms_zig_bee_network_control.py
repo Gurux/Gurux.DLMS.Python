@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """COSEM interface class 104: ZigBeeNetworkControl."""
 
-from .._api_migration import _api_value, _canonical_api
+from .._api_migration import _canonical_api
 
 
 from ._cosem_support import _CosemObject, _alias, _legacy
@@ -174,7 +174,7 @@ class GXDLMSZigBeeNetworkControl(_CosemObject):
             address = (
                 device.mac_address
                 if hasattr(device, "mac_address")
-                else _api_value(device, "mac_address", "macAddress")
+                else device.mac_address
             )
             key = (
                 device.hashed_trust_center_link_key

@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSFunctionControl; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -103,16 +101,16 @@ class GXDLMSFunctionControl(GXDLMSObject, IGXDLMSBase):
             Returns:
         """
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         _GXCommon.set_object_count(len(functions), bb)
         for k, v in functions:
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
+            bb.set_uint8(DataType.OCTET_STRING)
             _GXCommon.set_object_count(len(k), bb)
             bb.set(k.encode())
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.BOOLEAN)
-            _api_value(bb, "set_uint8", "setUInt8")((1 if v else 0))
+            bb.set_uint8(DataType.BOOLEAN)
+            bb.set_uint8((1 if v else 0))
         return bb.array()
 
     @classmethod
@@ -144,32 +142,28 @@ class GXDLMSFunctionControl(GXDLMSObject, IGXDLMSBase):
                 Action bytes.
         """
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         _GXCommon.set_object_count(len(functions), bb)
         for k, v in functions:
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
+            bb.set_uint8(DataType.OCTET_STRING)
             _GXCommon.set_object_count(len(k), bb)
             bb.set(str(k))
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(len(v), bb)
             for obj in v:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(2)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(2)
                 # Object type.
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.UINT16)
-                _api_value(bb, "set_uint16", "setUInt16")(
-                    _api_value(obj, "object_type", "objectType")
-                )
+                bb.set_uint8(DataType.UINT16)
+                bb.set_uint16(obj.object_type)
                 # LN
                 _GXCommon.set_data(
                     None,
                     bb,
                     DataType.OCTET_STRING,
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(obj, "logical_name", "logicalName")
-                    ),
+                    _GXCommon.logical_name_to_bytes(obj.logical_name),
                 )
         return bb.array()
 
@@ -195,9 +189,7 @@ class GXDLMSFunctionControl(GXDLMSObject, IGXDLMSBase):
                 for it2 in it[1]:
                     ot = ObjectType(it2[0])
                     obj = _GXObjectFactory.create_object(ot)
-                    _api_slot(obj, "logical_name", "logicalName").value = (
-                        _GXCommon.to_logical_name(it2[1])
-                    )
+                    obj.logical_name = _GXCommon.to_logical_name(it2[1])
                     objects.append(obj)
                 functions.append((fn, objects))
         return functions
@@ -219,9 +211,7 @@ class GXDLMSFunctionControl(GXDLMSObject, IGXDLMSBase):
             objects = []
             for it2 in it[1]:
                 obj = _GXObjectFactory.create_object(it2[0])
-                _api_slot(obj, "logical_name", "logicalName").value = (
-                    _GXCommon.to_logical_name(it2[1])
-                )
+                obj.logical_name = _GXCommon.to_logical_name(it2[1])
                 objects.append(obj)
             for it in self.__functionList:
                 if it[0] == fn:
@@ -354,26 +344,22 @@ class GXDLMSFunctionControl(GXDLMSObject, IGXDLMSBase):
         Returns:
             Action bytes."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(bb, "set_uint8", "setUInt8")(2)
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        bb.set_uint8(DataType.STRUCTURE)
+        bb.set_uint8(2)
+        bb.set_uint8(DataType.OCTET_STRING)
         _GXCommon.set_object_count(len(name), bb)
         bb.set(name.encode())
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+        bb.set_uint8(DataType.ARRAY)
         _GXCommon.set_object_count(len(functions), bb)
         for it in functions:
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(bb, "set_uint8", "setUInt8")(2)
-            _GXCommon.set_data(
-                None, bb, DataType.UINT16, _api_value(it, "object_type", "objectType")
-            )
+            bb.set_uint8(DataType.STRUCTURE)
+            bb.set_uint8(2)
+            _GXCommon.set_data(None, bb, DataType.UINT16, it.object_type)
             _GXCommon.set_data(
                 None,
                 bb,
                 DataType.OCTET_STRING,
-                _GXCommon.logical_name_to_bytes(
-                    _api_value(it, "logical_name", "logicalName")
-                ),
+                _GXCommon.logical_name_to_bytes(it.logical_name),
             )
         return client.method(self, 2, bb.array(), DataType.ARRAY)
 
@@ -390,7 +376,7 @@ class GXDLMSFunctionControl(GXDLMSObject, IGXDLMSBase):
         Returns:
             Action bytes."""
         bb = GXByteBuffer()
-        _api_value(bb, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
+        bb.set_uint8(DataType.OCTET_STRING)
         _GXCommon.set_object_count(len(name), bb)
         bb.set(name.encode())
         return client.method(self, 3, bb.array(), DataType.ARRAY)
@@ -445,90 +431,53 @@ class GXDLMSFunctionControl(GXDLMSObject, IGXDLMSBase):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         from .._GXObjectFactory import _GXObjectFactory
 
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "Activations", True
-        ):
+        if reader.is_start_element("Activations", True):
             self.__activationStatus.clear()
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                name = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Name")
-                status = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Status")
-                    != 0
-                )
+            while reader.is_start_element("Item", True):
+                name = reader.read_element_content_as_string("Name")
+                status = reader.read_element_content_as_int("Status") != 0
                 self.__activationStatus.append((name, status))
-            _api_value(reader, "read_end_element", "readEndElement")("Activations")
-        if _api_value(reader, "is_start_element", "isStartElement")("Functions", True):
+            reader.read_end_element("Activations")
+        if reader.is_start_element("Functions", True):
             self.function_list.clear()
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
-                name = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("Name")
+            while reader.is_start_element("Item", True):
+                name = reader.read_element_content_as_string("Name")
                 objects = []
                 self.__functionList.append((name, objects))
-                if _api_value(reader, "is_start_element", "isStartElement")(
-                    "Objects", True
-                ):
-                    while _api_value(reader, "is_start_element", "isStartElement")(
-                        "Object", True
-                    ):
+                if reader.is_start_element("Objects", True):
+                    while reader.is_start_element("Object", True):
                         ot = ObjectType(
-                            _api_value(
-                                reader,
-                                "read_element_content_as_int",
-                                "readElementContentAsInt",
-                            )("ObjectType")
+                            reader.read_element_content_as_int("ObjectType")
                         )
-                        ln = _api_value(
-                            reader,
-                            "read_element_content_as_string",
-                            "readElementContentAsString",
-                        )("LN")
+                        ln = reader.read_element_content_as_string("LN")
                         obj = _GXObjectFactory.create_object(ot)
-                        _api_slot(obj, "logical_name", "logicalName").value = ln
+                        obj.logical_name = ln
                         objects.append(obj)
-                    _api_value(reader, "read_end_element", "readEndElement")("Objects")
-            _api_value(reader, "read_end_element", "readEndElement")("Functions")
+                    reader.read_end_element("Objects")
+            reader.read_end_element("Functions")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_start_element", "writeStartElement")("Activations")
+        writer.write_start_element("Activations")
         for k, v in self.__activationStatus:
-            _api_value(writer, "write_start_element", "writeStartElement")("Item")
-            _api_value(writer, "write_element_string", "writeElementString")("Name", k)
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Status", v
-            )
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()  # Activations
+            writer.write_start_element("Item")
+            writer.write_element_string("Name", k)
+            writer.write_element_string("Status", v)
+            writer.write_end_element()
+        writer.write_end_element()  # Activations
 
-        _api_value(writer, "write_start_element", "writeStartElement")("Functions")
+        writer.write_start_element("Functions")
         for k, v in self.__functionList:
-            _api_value(writer, "write_start_element", "writeStartElement")("Item")
-            _api_value(writer, "write_element_string", "writeElementString")("Name", k)
-            _api_value(writer, "write_start_element", "writeStartElement")("Objects")
+            writer.write_start_element("Item")
+            writer.write_element_string("Name", k)
+            writer.write_start_element("Objects")
             for obj in v:
-                _api_value(writer, "write_start_element", "writeStartElement")("Object")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ObjectType", _api_value(obj, "object_type", "objectType")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "LN", _api_value(obj, "logical_name", "logicalName")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()  # Object
-            _api_value(writer, "write_end_element", "writeEndElement")()  # Objects
-            _api_value(writer, "write_end_element", "writeEndElement")()  # Item
-        _api_value(writer, "write_end_element", "writeEndElement")()  # Functions
+                writer.write_start_element("Object")
+                writer.write_element_string("ObjectType", obj.object_type)
+                writer.write_element_string("LN", obj.logical_name)
+                writer.write_end_element()  # Object
+            writer.write_end_element()  # Objects
+            writer.write_end_element()  # Item
+        writer.write_end_element()  # Functions
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

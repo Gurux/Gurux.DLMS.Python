@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXObisCodeCollection; obsolete spellings remain compatible."""
 
-from .._api_migration import _api_value, _canonical_api, _deprecated_method
+from .._api_migration import _canonical_api, _deprecated_method
 
 from ..enums import ObjectType
 
@@ -41,8 +41,8 @@ class GXObisCodeCollection(list):
         """Execute the find by ln operation using the supplied protocol state."""
         for it in self:
             if (
-                ot in (_api_value(it, "object_type", "objectType"), ObjectType.NONE)
-                and _api_value(it, "logical_name", "logicalName") == ln
+                ot in (it.object_type, ObjectType.NONE)
+                and it.logical_name == ln
                 and it != skip_item
             ):
                 return it

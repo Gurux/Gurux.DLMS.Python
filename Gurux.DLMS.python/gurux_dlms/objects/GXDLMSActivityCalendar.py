@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSActivityCalendar; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -72,7 +70,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
         self.season_profile_passive = None
         self.week_profile_table_passive = None
         self.day_profile_table_passive = None
-        self.time = GXDateTime(__import__("datetime").datetime(1970,1,1))
+        self.time = GXDateTime(__import__("datetime").datetime(1970, 1, 1))
         self.is_sec = False
 
     @_canonical_api("getValues", "get_values", "instance", {}, "method")
@@ -251,7 +249,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def __getSeasonProfile(cls, settings, target):
         """Return the protocol representation of season profile."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+        data.set_uint8(DataType.ARRAY)
         if target is None:
             #  Add count
             _GXCommon.set_object_count(0, data)
@@ -259,15 +257,15 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
             #  Add count
             _GXCommon.set_object_count(len(target), data)
             for it in target:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(3)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(3)
                 _GXCommon.set_data(settings, data, DataType.OCTET_STRING, it.name)
                 _GXCommon.set_data(settings, data, DataType.OCTET_STRING, it.start)
                 _GXCommon.set_data(
                     settings,
                     data,
                     DataType.OCTET_STRING,
-                    _api_value(it, "week_name", "weekName"),
+                    it.week_name,
                 )
         return data.array()
 
@@ -275,7 +273,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def __getWeekProfileTable(cls, settings, target):
         """Return the protocol representation of week profile table."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+        data.set_uint8(DataType.ARRAY)
         if target is None:
             #  Add count
             _GXCommon.set_object_count(0, data)
@@ -283,8 +281,8 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
             #  Add count
             _GXCommon.set_object_count(len(target), data)
             for it in target:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(8)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(8)
                 _GXCommon.set_data(settings, data, DataType.OCTET_STRING, it.name)
                 _GXCommon.set_data(settings, data, DataType.UINT8, it.monday)
                 _GXCommon.set_data(settings, data, DataType.UINT8, it.tuesday)
@@ -299,7 +297,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def __getDayProfileTable(cls, settings, target):
         """Return the protocol representation of day profile table."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+        data.set_uint8(DataType.ARRAY)
         if target is None:
             #  Add count
             _GXCommon.set_object_count(0, data)
@@ -307,40 +305,32 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
             #  Add count
             _GXCommon.set_object_count(len(target), data)
             for it in target:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(2)
-                _GXCommon.set_data(
-                    settings, data, DataType.UINT8, _api_value(it, "day_id", "dayId")
-                )
-                _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(2)
+                _GXCommon.set_data(settings, data, DataType.UINT8, it.day_id)
+                data.set_uint8(DataType.ARRAY)
                 #  Add count
-                _GXCommon.set_object_count(
-                    len(_api_value(it, "day_schedules", "daySchedules")), data
-                )
-                for action in _api_value(it, "day_schedules", "daySchedules"):
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(3)
+                _GXCommon.set_object_count(len(it.day_schedules), data)
+                for action in it.day_schedules:
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(3)
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.OCTET_STRING,
-                        _api_value(action, "start_time", "startTime"),
+                        action.start_time,
                     )
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.OCTET_STRING,
-                        _GXCommon.logical_name_to_bytes(
-                            _api_value(
-                                action, "script_logical_name", "scriptLogicalName"
-                            )
-                        ),
+                        _GXCommon.logical_name_to_bytes(action.script_logical_name),
                     )
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.UINT16,
-                        int(_api_value(action, "script_selector", "scriptSelector")),
+                        int(action.script_selector),
                     )
         return data.array()
 
@@ -397,7 +387,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
                 it = GXDLMSSeasonProfile()
                 it.name = item[0]
                 it.start = _GXCommon.change_type(settings, item[1], DataType.DATETIME)
-                _api_slot(it, "week_name", "weekName").value = item[2]
+                it.week_name = item[2]
                 items.append(it)
         return items
 
@@ -425,18 +415,16 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
         if value:
             for item in value:
                 it = GXDLMSDayProfile()
-                _api_slot(it, "day_id", "dayId").value = item[0]
-                _api_slot(it, "day_schedules", "daySchedules").value = []
+                it.day_id = item[0]
+                it.day_schedules = []
                 for it2 in item[1]:
                     ac = GXDLMSDayProfileAction()
-                    _api_slot(ac, "start_time", "startTime").value = (
-                        _GXCommon.change_type(settings, it2[0], DataType.TIME)
+                    ac.start_time = _GXCommon.change_type(
+                        settings, it2[0], DataType.TIME
                     )
-                    _api_slot(ac, "script_logical_name", "scriptLogicalName").value = (
-                        _GXCommon.to_logical_name(it2[1])
-                    )
-                    _api_slot(ac, "script_selector", "scriptSelector").value = it2[2]
-                    _api_value(it, "day_schedules", "daySchedules").append(ac)
+                    ac.script_logical_name = _GXCommon.to_logical_name(it2[1])
+                    ac.script_selector = it2[2]
+                    it.day_schedules.append(ac)
                 items.append(it)
         return items
 
@@ -487,34 +475,18 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def load_season_profile(cls, reader, name):
         """Execute the load season profile operation using the supplied protocol state."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(name, True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element(name, True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSSeasonProfile()
                 it.name = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Name")
+                    reader.read_element_content_as_string("Name")
                 )
-                it.start = _api_value(
-                    reader,
-                    "read_element_content_as_date_time",
-                    "readElementContentAsDateTime",
-                )("Start")
-                _api_slot(it, "week_name", "weekName").value = (
-                    GXByteBuffer.hex_to_bytes(
-                        _api_value(
-                            reader,
-                            "read_element_content_as_string",
-                            "readElementContentAsString",
-                        )("WeekName")
-                    )
+                it.start = reader.read_element_content_as_date_time("Start")
+                it.week_name = GXByteBuffer.hex_to_bytes(
+                    reader.read_element_content_as_string("WeekName")
                 )
                 list_.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")(name)
+            reader.read_end_element(name)
         return list_
 
     loadSeasonProfile = _deprecated_method(
@@ -528,41 +500,21 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def load_week_profile_table(cls, reader, name):
         """Execute the load week profile table operation using the supplied protocol state."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(name, True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element(name, True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSWeekProfile()
                 it.name = GXByteBuffer.hex_to_bytes(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Name")
+                    reader.read_element_content_as_string("Name")
                 )
-                it.monday = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Monday")
-                it.tuesday = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Tuesday")
-                it.wednesday = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Wednesday")
-                it.thursday = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Thursday")
-                it.friday = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Friday")
-                it.saturday = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Saturday")
-                it.sunday = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Sunday")
+                it.monday = reader.read_element_content_as_int("Monday")
+                it.tuesday = reader.read_element_content_as_int("Tuesday")
+                it.wednesday = reader.read_element_content_as_int("Wednesday")
+                it.thursday = reader.read_element_content_as_int("Thursday")
+                it.friday = reader.read_element_content_as_int("Friday")
+                it.saturday = reader.read_element_content_as_int("Saturday")
+                it.sunday = reader.read_element_content_as_int("Sunday")
                 list_.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")(name)
+            reader.read_end_element(name)
         return list_
 
     loadWeekProfileTable = _deprecated_method(
@@ -576,47 +528,25 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def load_day_profile_table(cls, reader, name):
         """Execute the load day profile table operation using the supplied protocol state."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(name, True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element(name, True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSDayProfile()
-                _api_slot(it, "day_id", "dayId").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("DayId")
+                it.day_id = reader.read_element_content_as_int("DayId")
                 list_.append(it)
-                _api_slot(it, "day_schedules", "daySchedules").value = []
-                if _api_value(reader, "is_start_element", "isStartElement")(
-                    "Actions", True
-                ):
-                    while _api_value(reader, "is_start_element", "isStartElement")(
-                        "Action", True
-                    ):
+                it.day_schedules = []
+                if reader.is_start_element("Actions", True):
+                    while reader.is_start_element("Action", True):
                         d = GXDLMSDayProfileAction()
-                        _api_value(it, "day_schedules", "daySchedules").append(d)
-                        _api_slot(d, "start_time", "startTime").value = _api_value(
-                            reader,
-                            "read_element_content_as_time",
-                            "readElementContentAsTime",
-                        )("Start")
-                        _api_slot(
-                            d, "script_logical_name", "scriptLogicalName"
-                        ).value = _api_value(
-                            reader,
-                            "read_element_content_as_string",
-                            "readElementContentAsString",
-                        )(
+                        it.day_schedules.append(d)
+                        d.start_time = reader.read_element_content_as_time("Start")
+                        d.script_logical_name = reader.read_element_content_as_string(
                             "LN"
                         )
-                        _api_slot(d, "script_selector", "scriptSelector").value = (
-                            _api_value(
-                                reader,
-                                "read_element_content_as_int",
-                                "readElementContentAsInt",
-                            )("Selector")
+                        d.script_selector = reader.read_element_content_as_int(
+                            "Selector"
                         )
-                    _api_value(reader, "read_end_element", "readEndElement")("Actions")
-            _api_value(reader, "read_end_element", "readEndElement")(name)
+                    reader.read_end_element("Actions")
+            reader.read_end_element(name)
         return list_
 
     loadDayProfileTable = _deprecated_method(
@@ -625,9 +555,9 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.calendar_name_active = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("CalendarNameActive")
+        self.calendar_name_active = reader.read_element_content_as_string(
+            "CalendarNameActive"
+        )
         self.season_profile_active = self.load_season_profile(
             reader, "SeasonProfileActive"
         )
@@ -637,9 +567,9 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
         self.day_profile_table_active = self.load_day_profile_table(
             reader, "DayProfileTableActive"
         )
-        self.calendar_name_passive = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("CalendarNamePassive")
+        self.calendar_name_passive = reader.read_element_content_as_string(
+            "CalendarNamePassive"
+        )
         self.season_profile_passive = self.load_season_profile(
             reader, "SeasonProfilePassive"
         )
@@ -649,33 +579,27 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
         self.day_profile_table_passive = self.load_day_profile_table(
             reader, "DayProfileTablePassive"
         )
-        self.time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("Time")
+        self.time = reader.read_element_content_as_date_time("Time")
 
     @classmethod
     @_canonical_api("saveSeasonProfile", "save_season_profile", "class", {}, "method")
     def save_season_profile(cls, writer, list_, name):
         """Execute the save season profile operation using the supplied protocol state."""
         if list_:
-            _api_value(writer, "write_start_element", "writeStartElement")(name)
+            writer.write_start_element(name)
             for it in list_:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
+                writer.write_start_element("Item")
                 str_ = it.name
                 if isinstance(str_, (bytearray, bytes)):
                     str_ = GXByteBuffer.hex(str_)
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Name", str_
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Start", it.start
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string("Name", str_)
+                writer.write_element_string("Start", it.start)
+                writer.write_element_string(
                     "WeekName",
-                    GXByteBuffer.hex(_api_value(it, "week_name", "weekName")),
+                    GXByteBuffer.hex(it.week_name),
                 )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_end_element()
+            writer.write_end_element()
 
     saveSeasonProfile = _deprecated_method(
         save_season_profile, "saveSeasonProfile", "save_season_profile"
@@ -688,35 +612,19 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def save_week_profile_table(cls, writer, list_, name):
         """Execute the save week profile table operation using the supplied protocol state."""
         if list_:
-            _api_value(writer, "write_start_element", "writeStartElement")(name)
+            writer.write_start_element(name)
             for it in list_:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Name", GXByteBuffer.hex(it.name)
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Monday", it.monday
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Tuesday", it.tuesday
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Wednesday", it.wednesday
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Thursday", it.thursday
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Friday", it.friday
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Saturday", it.saturday
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Sunday", it.sunday
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("Name", GXByteBuffer.hex(it.name))
+                writer.write_element_string("Monday", it.monday)
+                writer.write_element_string("Tuesday", it.tuesday)
+                writer.write_element_string("Wednesday", it.wednesday)
+                writer.write_element_string("Thursday", it.thursday)
+                writer.write_element_string("Friday", it.friday)
+                writer.write_element_string("Saturday", it.saturday)
+                writer.write_element_string("Sunday", it.sunday)
+                writer.write_end_element()
+            writer.write_end_element()
 
     saveWeekProfileTable = _deprecated_method(
         save_week_profile_table, "saveWeekProfileTable", "save_week_profile_table"
@@ -729,32 +637,20 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
     def save_day_profile_table(cls, writer, list_, name):
         """Execute the save day profile table operation using the supplied protocol state."""
         if list_:
-            _api_value(writer, "write_start_element", "writeStartElement")(name)
+            writer.write_start_element(name)
             for it in list_:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "DayId", _api_value(it, "day_id", "dayId")
-                )
-                _api_value(writer, "write_start_element", "writeStartElement")(
-                    "Actions"
-                )
-                for d in _api_value(it, "day_schedules", "daySchedules"):
-                    _api_value(writer, "write_start_element", "writeStartElement")(
-                        "Action"
-                    )
-                    _api_value(writer, "write_element_string", "writeElementString")(
-                        "Start", _api_value(d, "start_time", "startTime")
-                    )
-                    _api_value(writer, "write_element_string", "writeElementString")(
-                        "LN", _api_value(d, "script_logical_name", "scriptLogicalName")
-                    )
-                    _api_value(writer, "write_element_string", "writeElementString")(
-                        "Selector", _api_value(d, "script_selector", "scriptSelector")
-                    )
-                    _api_value(writer, "write_end_element", "writeEndElement")()
-                _api_value(writer, "write_end_element", "writeEndElement")()
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("DayId", it.day_id)
+                writer.write_start_element("Actions")
+                for d in it.day_schedules:
+                    writer.write_start_element("Action")
+                    writer.write_element_string("Start", d.start_time)
+                    writer.write_element_string("LN", d.script_logical_name)
+                    writer.write_element_string("Selector", d.script_selector)
+                    writer.write_end_element()
+                writer.write_end_element()
+                writer.write_end_element()
+            writer.write_end_element()
 
     saveDayProfileTable = _deprecated_method(
         save_day_profile_table, "saveDayProfileTable", "save_day_profile_table"
@@ -762,9 +658,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CalendarNameActive", self.calendar_name_active
-        )
+        writer.write_element_string("CalendarNameActive", self.calendar_name_active)
         self.save_season_profile(
             writer, self.season_profile_active, "SeasonProfileActive"
         )
@@ -774,9 +668,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
         self.save_day_profile_table(
             writer, self.day_profile_table_active, "DayProfileTableActive"
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CalendarNamePassive", self.calendar_name_passive
-        )
+        writer.write_element_string("CalendarNamePassive", self.calendar_name_passive)
         self.save_season_profile(
             writer, self.season_profile_passive, "SeasonProfilePassive"
         )
@@ -786,9 +678,7 @@ class GXDLMSActivityCalendar(GXDLMSObject, IGXDLMSBase):
         self.save_day_profile_table(
             writer, self.day_profile_table_passive, "DayProfileTablePassive"
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Time", self.time
-        )
+        writer.write_element_string("Time", self.time)
 
     calendar_name_active, calendarNameActive = _migrated_attribute(
         "calendarNameActive", "calendar_name_active"

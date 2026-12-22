@@ -28,7 +28,6 @@
 
 import datetime
 
-from .._api_migration import _api_slot, _api_value
 
 from ._cosem_support import _CosemObject, _alias, _convert
 from ..enums import DataType, ObjectType, DateTimeSkips
@@ -97,11 +96,11 @@ class GXDLMSTariffPlan(_CosemObject):
             return super(GXDLMSTariffPlan, self).get_value(settings, e)
         value = self.activation_time or GXDateTime(datetime.datetime.min)
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         _GXCommon.set_data(settings, data, DataType.OCTET_STRING, GXTime(value))
         _GXCommon.set_data(settings, data, DataType.OCTET_STRING, GXDate(value))
-        _api_slot(e, "byte_array", "byteArray").value = True
+        e.byte_array = True
         return data.array()
 
     def set_value(self, settings, e) -> None:

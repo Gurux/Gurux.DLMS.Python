@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSGprsSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -188,10 +186,10 @@ class GXDLMSGprsSetup(GXDLMSObject, IGXDLMSBase):
             ret = self.pin_code
         elif e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(5)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(5)
             _GXCommon.set_data(
                 settings,
                 data,
@@ -211,20 +209,16 @@ class GXDLMSGprsSetup(GXDLMSObject, IGXDLMSBase):
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.default_quality_of_service, "peak_throughput", "peakThroughput"
-                ),
+                self.default_quality_of_service.peak_throughput,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.default_quality_of_service, "mean_throughput", "meanThroughput"
-                ),
+                self.default_quality_of_service.mean_throughput,
             )
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(5)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(5)
             _GXCommon.set_data(
                 settings,
                 data,
@@ -244,21 +238,13 @@ class GXDLMSGprsSetup(GXDLMSObject, IGXDLMSBase):
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.requested_quality_of_service,
-                    "peak_throughput",
-                    "peakThroughput",
-                ),
+                self.requested_quality_of_service.peak_throughput,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.requested_quality_of_service,
-                    "mean_throughput",
-                    "meanThroughput",
-                ),
+                self.requested_quality_of_service.mean_throughput,
             )
             ret = data.array()
         else:
@@ -288,22 +274,14 @@ class GXDLMSGprsSetup(GXDLMSObject, IGXDLMSBase):
             self.default_quality_of_service.precedence = arr[0]
             self.default_quality_of_service.delay = arr[1]
             self.default_quality_of_service.reliability = arr[2]
-            _api_slot(
-                self.default_quality_of_service, "peak_throughput", "peakThroughput"
-            ).value = arr[3]
-            _api_slot(
-                self.default_quality_of_service, "mean_throughput", "meanThroughput"
-            ).value = arr[4]
+            self.default_quality_of_service.peak_throughput = arr[3]
+            self.default_quality_of_service.mean_throughput = arr[4]
             arr = (e.value)[1]
             self.requested_quality_of_service.precedence = arr[0]
             self.requested_quality_of_service.delay = arr[1]
             self.requested_quality_of_service.reliability = arr[2]
-            _api_slot(
-                self.requested_quality_of_service, "peak_throughput", "peakThroughput"
-            ).value = arr[3]
-            _api_slot(
-                self.requested_quality_of_service, "mean_throughput", "meanThroughput"
-            ).value = arr[4]
+            self.requested_quality_of_service.peak_throughput = arr[3]
+            self.requested_quality_of_service.mean_throughput = arr[4]
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
@@ -311,135 +289,85 @@ class GXDLMSGprsSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.apn = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("APN")
-        self.pin_code = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("PINCode")
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "DefaultQualityOfService", True
-        ):
-            self.default_quality_of_service.precedence = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Precedence")
-            self.default_quality_of_service.delay = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Delay")
-            self.default_quality_of_service.reliability = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Reliability")
-            _api_slot(
-                self.default_quality_of_service, "peak_throughput", "peakThroughput"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "PeakThroughput"
+        self.apn = reader.read_element_content_as_string("APN")
+        self.pin_code = reader.read_element_content_as_int("PINCode")
+        if reader.is_start_element("DefaultQualityOfService", True):
+            self.default_quality_of_service.precedence = (
+                reader.read_element_content_as_int("Precedence")
             )
-            _api_slot(
-                self.default_quality_of_service, "mean_throughput", "meanThroughput"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "MeanThroughput"
+            self.default_quality_of_service.delay = reader.read_element_content_as_int(
+                "Delay"
             )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "DefaultQualityOfService"
+            self.default_quality_of_service.reliability = (
+                reader.read_element_content_as_int("Reliability")
             )
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "RequestedQualityOfService", True
-        ):
-            self.requested_quality_of_service.precedence = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Precedence")
-            self.requested_quality_of_service.delay = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Delay")
-            self.requested_quality_of_service.reliability = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Reliability")
-            _api_slot(
-                self.requested_quality_of_service, "peak_throughput", "peakThroughput"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "PeakThroughput"
+            self.default_quality_of_service.peak_throughput = (
+                reader.read_element_content_as_int("PeakThroughput")
             )
-            _api_slot(
-                self.requested_quality_of_service, "mean_throughput", "meanThroughput"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "MeanThroughput"
+            self.default_quality_of_service.mean_throughput = (
+                reader.read_element_content_as_int("MeanThroughput")
             )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "DefaultQualityOfService"
+            reader.read_end_element("DefaultQualityOfService")
+        if reader.is_start_element("RequestedQualityOfService", True):
+            self.requested_quality_of_service.precedence = (
+                reader.read_element_content_as_int("Precedence")
             )
+            self.requested_quality_of_service.delay = (
+                reader.read_element_content_as_int("Delay")
+            )
+            self.requested_quality_of_service.reliability = (
+                reader.read_element_content_as_int("Reliability")
+            )
+            self.requested_quality_of_service.peak_throughput = (
+                reader.read_element_content_as_int("PeakThroughput")
+            )
+            self.requested_quality_of_service.mean_throughput = (
+                reader.read_element_content_as_int("MeanThroughput")
+            )
+            reader.read_end_element("DefaultQualityOfService")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "APN", self.apn
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PINCode", self.pin_code
-        )
+        writer.write_element_string("APN", self.apn)
+        writer.write_element_string("PINCode", self.pin_code)
         if self.default_quality_of_service:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "DefaultQualityOfService"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("DefaultQualityOfService")
+            writer.write_element_string(
                 "Precedence", self.default_quality_of_service.precedence
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Delay", self.default_quality_of_service.delay
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string("Delay", self.default_quality_of_service.delay)
+            writer.write_element_string(
                 "Reliability", self.default_quality_of_service.reliability
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "PeakThroughput",
-                _api_value(
-                    self.default_quality_of_service, "peak_throughput", "peakThroughput"
-                ),
+                self.default_quality_of_service.peak_throughput,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "MeanThroughput",
-                _api_value(
-                    self.default_quality_of_service, "mean_throughput", "meanThroughput"
-                ),
+                self.default_quality_of_service.mean_throughput,
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_end_element()
         if self.requested_quality_of_service:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "RequestedQualityOfService"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("RequestedQualityOfService")
+            writer.write_element_string(
                 "Precedence", self.requested_quality_of_service.precedence
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "Delay", self.requested_quality_of_service.delay
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "Reliability", self.requested_quality_of_service.reliability
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "PeakThroughput",
-                _api_value(
-                    self.requested_quality_of_service,
-                    "peak_throughput",
-                    "peakThroughput",
-                ),
+                self.requested_quality_of_service.peak_throughput,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "MeanThroughput",
-                _api_value(
-                    self.requested_quality_of_service,
-                    "mean_throughput",
-                    "meanThroughput",
-                ),
+                self.requested_quality_of_service.mean_throughput,
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_end_element()
 
     default_quality_of_service, defaultQualityOfService = _migrated_attribute(
         "defaultQualityOfService", "default_quality_of_service"

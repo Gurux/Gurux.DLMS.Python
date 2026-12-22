@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXHdlcSettings; obsolete spellings remain compatible."""
 
-from ._api_migration import _api_value, _migrated_attribute
+from ._api_migration import _migrated_attribute
 
 
 class GXHdlcSettings:
@@ -51,18 +51,10 @@ class GXHdlcSettings:
     def _update(self, hdlc):
         """Update HDLC settings from HdlcSetup COSEM object."""
         if hdlc:
-            self.max_info_rx = _api_value(
-                hdlc, "maximum_info_length_receive", "maximumInfoLengthReceive"
-            )
-            self.max_info_tx = _api_value(
-                hdlc, "maximum_info_length_transmit", "maximumInfoLengthTransmit"
-            )
-            self.window_size_rx = _api_value(
-                hdlc, "window_size_receive", "windowSizeReceive"
-            )
-            self.window_size_tx = _api_value(
-                hdlc, "window_size_transmit", "windowSizeTransmit"
-            )
+            self.max_info_rx = hdlc.maximum_info_length_receive
+            self.max_info_tx = hdlc.maximum_info_length_transmit
+            self.window_size_rx = hdlc.window_size_receive
+            self.window_size_tx = hdlc.window_size_transmit
 
     max_info_rx, maxInfoRX = _migrated_attribute("maxInfoRX", "max_info_rx")
     max_info_tx, maxInfoTX = _migrated_attribute("maxInfoTX", "max_info_tx")

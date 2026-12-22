@@ -32,6 +32,7 @@ from ._cosem_support import _convert, _CosemObject, _alias
 from ..enums import DataType, ObjectType, ErrorCode
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSIsoIec14908Diagnostic(_CosemObject):
     """Implement IsoIec14908Diagnostic attributes and protocol serialization.
 

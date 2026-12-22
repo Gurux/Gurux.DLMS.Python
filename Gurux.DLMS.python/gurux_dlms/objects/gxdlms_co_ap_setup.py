@@ -30,6 +30,7 @@ from ._cosem_support import _CosemObject, _alias
 from ..enums import DataType, ObjectType
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSCoAPSetup(_CosemObject):
     """Implement CoAPSetup attributes and protocol serialization.
 

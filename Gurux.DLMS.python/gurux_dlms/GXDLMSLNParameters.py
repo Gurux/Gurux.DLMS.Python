@@ -26,7 +26,7 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSLNParameters; obsolete spellings remain compatible."""
 
-from ._api_migration import _api_slot, _api_value, _keyword_aliases, _migrated_attribute
+from ._api_migration import _keyword_aliases, _migrated_attribute
 
 
 from .enums.Command import Command
@@ -59,6 +59,8 @@ class GXDLMSLNParameters:
             "forStatus": "for_status",
         }
     )
+
+    # pylint: disable=too-many-positional-arguments
     def __init__(
         self,
         for_settings,
@@ -73,10 +75,8 @@ class GXDLMSLNParameters:
         """Initialize GXDLMSLNParameters with the supplied configuration."""
         self.settings = for_settings
         self.invoke_id = for_invoke_id
-        self.block_index = _api_value(self.settings, "block_index", "blockIndex")
-        self.block_number_ack = _api_value(
-            self.settings, "block_number_ack", "blockNumberAck"
-        )
+        self.block_index = self.settings.block_index
+        self.block_number_ack = self.settings.block_number_ack
         # DLMS Command.
         self.command = for_command
         # Request type.
@@ -102,9 +102,7 @@ class GXDLMSLNParameters:
                 for_command == Command.GET_REQUEST
                 and for_command_type != GetCommandType.NEXT_DATA_BLOCK
             ):
-                _api_slot(self.settings, "command_type", "commandType").value = (
-                    for_command_type
-                )
+                self.settings.command_type = for_command_type
 
     attribute_descriptor, attributeDescriptor = _migrated_attribute(
         "attributeDescriptor", "attribute_descriptor"

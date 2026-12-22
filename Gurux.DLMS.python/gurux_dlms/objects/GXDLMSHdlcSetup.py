@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSHdlcSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -270,57 +269,39 @@ class GXDLMSHdlcSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.communication_speed = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Speed")
-        self.window_size_transmit = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("WindowSizeTx")
-        self.window_size_receive = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("WindowSizeRx")
-        self.maximum_info_length_transmit = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaximumInfoLengthTx")
-        self.maximum_info_length_receive = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("MaximumInfoLengthRx")
-        self.inter_charachter_timeout = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("InterCharachterTimeout")
-        self.inactivity_timeout = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("InactivityTimeout")
-        self.device_address = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("DeviceAddress")
+        self.communication_speed = reader.read_element_content_as_int("Speed")
+        self.window_size_transmit = reader.read_element_content_as_int("WindowSizeTx")
+        self.window_size_receive = reader.read_element_content_as_int("WindowSizeRx")
+        self.maximum_info_length_transmit = reader.read_element_content_as_int(
+            "MaximumInfoLengthTx"
+        )
+        self.maximum_info_length_receive = reader.read_element_content_as_int(
+            "MaximumInfoLengthRx"
+        )
+        self.inter_charachter_timeout = reader.read_element_content_as_int(
+            "InterCharachterTimeout"
+        )
+        self.inactivity_timeout = reader.read_element_content_as_int(
+            "InactivityTimeout"
+        )
+        self.device_address = reader.read_element_content_as_int("DeviceAddress")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Speed", int(self.communication_speed)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "WindowSizeTx", self.window_size_transmit
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "WindowSizeRx", self.window_size_receive
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("Speed", int(self.communication_speed))
+        writer.write_element_string("WindowSizeTx", self.window_size_transmit)
+        writer.write_element_string("WindowSizeRx", self.window_size_receive)
+        writer.write_element_string(
             "MaximumInfoLengthTx", self.maximum_info_length_transmit
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "MaximumInfoLengthRx", self.maximum_info_length_receive
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "InterCharachterTimeout", self.inter_charachter_timeout
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "InactivityTimeout", self.inactivity_timeout
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DeviceAddress", self.device_address
-        )
+        writer.write_element_string("InactivityTimeout", self.inactivity_timeout)
+        writer.write_element_string("DeviceAddress", self.device_address)
 
     communication_speed, communicationSpeed = _migrated_attribute(
         "communicationSpeed", "communication_speed"

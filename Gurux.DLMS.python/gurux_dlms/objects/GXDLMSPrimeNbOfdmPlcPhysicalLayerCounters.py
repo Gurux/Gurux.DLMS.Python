@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSPrimeNbOfdmPlcPhysicalLayerCounters; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -239,33 +238,19 @@ class GXDLMSPrimeNbOfdmPlcPhysicalLayerCounters(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.crc_incorrect_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CrcIncorrectCount")
-        self.crc_failed_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CrcFailedCount")
-        self.tx_drop_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TxDropCount")
-        self.rx_drop_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("RxDropCount")
+        self.crc_incorrect_count = reader.read_element_content_as_int(
+            "CrcIncorrectCount"
+        )
+        self.crc_failed_count = reader.read_element_content_as_int("CrcFailedCount")
+        self.tx_drop_count = reader.read_element_content_as_int("TxDropCount")
+        self.rx_drop_count = reader.read_element_content_as_int("RxDropCount")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CrcIncorrectCount", self.crc_incorrect_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CrcFailedCount", self.crc_failed_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TxDropCount", self.tx_drop_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "RxDropCount", self.rx_drop_count
-        )
+        writer.write_element_string("CrcIncorrectCount", self.crc_incorrect_count)
+        writer.write_element_string("CrcFailedCount", self.crc_failed_count)
+        writer.write_element_string("TxDropCount", self.tx_drop_count)
+        writer.write_element_string("RxDropCount", self.rx_drop_count)
 
     crc_failed_count, crcFailedCount = _migrated_attribute(
         "crcFailedCount", "crc_failed_count"

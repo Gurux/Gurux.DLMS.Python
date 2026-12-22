@@ -36,6 +36,7 @@ from .gx_lo_ra_wan_modem_versions import GXLoRaWanModemVersions
 from .gx_lo_ra_wan_multicast_parameters import GXLoRaWanMulticastParameters
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSLoRaWanSetup(_CosemObject):
     """Implement LoRaWanSetup attributes and protocol serialization.
 

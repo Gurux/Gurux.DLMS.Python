@@ -30,10 +30,8 @@ from abc import ABCMeta, abstractmethod
 import datetime
 from typing import Optional
 import logging
-
+from weakref import WeakKeyDictionary
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -115,15 +113,9 @@ class GXDLMSServer(object):
         self.initialized = False
         # When data was received last time.
         self.data_received = 0
-        _api_value(
-            self.settings,
-            "set_use_logical_name_referencing",
-            "setUseLogicalNameReferencing",
-        )(logical_name_referencing)
-        _api_slot(self.settings, "interface_type", "interfaceType").value = (
-            interface_type
-        )
-        from weakref import WeakKeyDictionary
+        self.settings.set_use_logical_name_referencing(logical_name_referencing)
+        self.settings.interface_type = interface_type
+
         self._execution_times = WeakKeyDictionary()
         self._last_connection_info = None
         self.hdlc = None
@@ -137,7 +129,9 @@ class GXDLMSServer(object):
         or None if none is pending.
         Serialize calls with request handling. Callback exceptions propagate.
         """
+        # pylint: disable=import-outside-toplevel
         from ._ServerScheduler import run
+
         return run(self, now)
 
     @_canonical_api("getItems", "get_items", "instance", {}, "method")
@@ -153,7 +147,7 @@ class GXDLMSServer(object):
     @_canonical_api("getGbtWindowSize", "get_gbt_window_size", "instance", {}, "method")
     def get_gbt_window_size(self):
         """Return the current gbt window size value."""
-        return _api_value(self.settings, "gbt_window_size", "gbtWindowSize")
+        return self.settings.gbt_window_size
 
     getGbtWindowSize = _deprecated_method(
         get_gbt_window_size, "getGbtWindowSize", "get_gbt_window_size"
@@ -162,7 +156,7 @@ class GXDLMSServer(object):
     @_canonical_api("setGbtWindowSize", "set_gbt_window_size", "instance", {}, "method")
     def set_gbt_window_size(self, value):
         """Update the configured gbt window size value."""
-        _api_slot(self.settings, "gbt_window_size", "gbtWindowSize").value = value
+        self.settings.gbt_window_size = value
 
     setGbtWindowSize = _deprecated_method(
         set_gbt_window_size, "setGbtWindowSize", "set_gbt_window_size"
@@ -180,7 +174,7 @@ class GXDLMSServer(object):
     )
     def get_push_client_address(self):
         """Return the current push client address value."""
-        return _api_value(self.settings, "push_client_address", "pushClientAddress")
+        return self.settings.push_client_address
 
     getPushClientAddress = _deprecated_method(
         get_push_client_address, "getPushClientAddress", "get_push_client_address"
@@ -191,9 +185,7 @@ class GXDLMSServer(object):
     )
     def set_push_client_address(self, value):
         """Update the configured push client address value."""
-        _api_slot(self.settings, "push_client_address", "pushClientAddress").value = (
-            value
-        )
+        self.settings.push_client_address = value
 
     setPushClientAddress = _deprecated_method(
         set_push_client_address, "setPushClientAddress", "set_push_client_address"
@@ -273,11 +265,7 @@ class GXDLMSServer(object):
     )
     def get_use_logical_name_referencing(self):
         """Return the current use logical name referencing value."""
-        return _api_value(
-            self.settings,
-            "get_use_logical_name_referencing",
-            "getUseLogicalNameReferencing",
-        )()
+        return self.settings.get_use_logical_name_referencing()
 
     getUseLogicalNameReferencing = _deprecated_method(
         get_use_logical_name_referencing,
@@ -294,11 +282,7 @@ class GXDLMSServer(object):
     )
     def set_use_logical_name_referencing(self, value):
         """Update the configured use logical name referencing value."""
-        _api_value(
-            self.settings,
-            "set_use_logical_name_referencing",
-            "setUseLogicalNameReferencing",
-        )(value)
+        self.settings.set_use_logical_name_referencing(value)
 
     setUseLogicalNameReferencing = _deprecated_method(
         set_use_logical_name_referencing,
@@ -330,7 +314,7 @@ class GXDLMSServer(object):
     @_canonical_api("getConformance", "get_conformance", "instance", {}, "method")
     def get_conformance(self):
         """Return the current conformance value."""
-        return _api_value(self.settings, "proposed_conformance", "proposedConformance")
+        return self.settings.proposed_conformance
 
     getConformance = _deprecated_method(
         get_conformance, "getConformance", "get_conformance"
@@ -339,9 +323,7 @@ class GXDLMSServer(object):
     @_canonical_api("setConformance", "set_conformance", "instance", {}, "method")
     def set_conformance(self, value):
         """Update the configured conformance value."""
-        _api_slot(
-            self.settings, "proposed_conformance", "proposedConformance"
-        ).value = value
+        self.settings.proposed_conformance = value
 
     setConformance = _deprecated_method(
         set_conformance, "setConformance", "set_conformance"
@@ -664,8 +646,8 @@ class GXDLMSServer(object):
         """Add value of COSEM object to byte buffer.  AddData method can be used with GetDataNotificationMessage -method.  DLMS specification do not specify the structure of Data-Notification body.  So each manufacture can sent different data. COSEM object. Attribute index. Byte buffer."""
         dt = None
         e = ValueEventArgs(self.settings, obj, index, 0, None)
-        value = _api_value(obj, "get_value", "getValue")(self.settings, e)
-        dt = _api_value(obj, "get_data_type", "getDataType")(index)
+        value = obj.get_value(self.settings, e)
+        dt = obj.get_data_type(index)
         if dt == DataType.NONE and value:
             dt = _GXCommon.get_dlms_data_type(value)
         _GXCommon.set_data(self.settings, buff, dt, value)
@@ -705,8 +687,7 @@ class GXDLMSServer(object):
             )
             reply = GXDLMS.get_sn_messages(p2)
         if (
-            _api_value(self.settings, "negotiated_conformance", "negotiatedConformance")
-            & Conformance.GENERAL_BLOCK_TRANSFER
+            self.settings.negotiated_conformance & Conformance.GENERAL_BLOCK_TRANSFER
         ) == 0 and len(reply) != 1:
             raise ValueError("Data is not fit to one PDU. Use general block transfer.")
         return reply
@@ -729,15 +710,16 @@ class GXDLMSServer(object):
         if push is None:
             raise ValueError("push")
         buff = GXByteBuffer()
-        _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _GXCommon.set_object_count(
-            len(_api_value(push, "push_object_list", "pushObjectList")), buff
-        )
-        for k, v in _api_value(push, "push_object_list", "pushObjectList"):
-            self.add_data(k, _api_value(v, "attribute_index", "attributeIndex"), buff)
+        buff.set_uint8(DataType.STRUCTURE)
+        _GXCommon.set_object_count(len(push.push_object_list), buff)
+        for k, v in push.push_object_list:
+            self.add_data(k, v.attribute_index, buff)
         if push.version >= 2 and push.push_operation_method == 2:
+            # pylint: disable-next=protected-access
             return push._confirmed_frames(self.settings, date, buff.array())
+        # pylint: disable=import-outside-toplevel
         from .enums.ServiceClass import ServiceClass
+
         previous = self.settings.service_class
         try:
             self.settings.service_class = ServiceClass.UN_CONFIRMED
@@ -747,6 +729,7 @@ class GXDLMSServer(object):
 
     def retry_push(self, push, timeout_seconds):
         """Poll from the original transport loop and send any returned frames."""
+        # pylint: disable-next=protected-access
         return push._confirmed_frames(self.settings, timeout=timeout_seconds)
 
     generatePushSetupMessages = _deprecated_method(
@@ -755,31 +738,41 @@ class GXDLMSServer(object):
         "generate_push_setup_messages",
     )
 
-    @_canonical_api("getStoCChallenge", "get_server_to_client_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "getStoCChallenge", "get_server_to_client_challenge", "instance", {}, "method"
+    )
     def get_server_to_client_challenge(self):
         """Return the current server-to-client challenge value."""
-        return _api_value(self.settings, "server_to_client_challenge", "stoCChallenge")
+        return self.settings.server_to_client_challenge
 
     getStoCChallenge = _deprecated_method(
-        get_server_to_client_challenge, "getStoCChallenge", "get_server_to_client_challenge"
+        get_server_to_client_challenge,
+        "getStoCChallenge",
+        "get_server_to_client_challenge",
     )
     get_sto_c_challenge = _deprecated_method(
-        get_server_to_client_challenge, "get_sto_c_challenge", "get_server_to_client_challenge"
+        get_server_to_client_challenge,
+        "get_sto_c_challenge",
+        "get_server_to_client_challenge",
     )
 
-    @_canonical_api("setStoCChallenge", "set_server_to_client_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "setStoCChallenge", "set_server_to_client_challenge", "instance", {}, "method"
+    )
     def set_server_to_client_challenge(self, value):
         """Update the configured server-to-client challenge value."""
-        _api_slot(self.settings, "use_custom_challenge", "useCustomChallenge").value = (
-            value is not None
-        )
-        _api_slot(self.settings, "server_to_client_challenge", "stoCChallenge").value = value
+        self.settings.use_custom_challenge = value is not None
+        self.settings.server_to_client_challenge = value
 
     setStoCChallenge = _deprecated_method(
-        set_server_to_client_challenge, "setStoCChallenge", "set_server_to_client_challenge"
+        set_server_to_client_challenge,
+        "setStoCChallenge",
+        "set_server_to_client_challenge",
     )
     set_sto_c_challenge = _deprecated_method(
-        set_server_to_client_challenge, "set_sto_c_challenge", "set_server_to_client_challenge"
+        set_server_to_client_challenge,
+        "set_sto_c_challenge",
+        "set_server_to_client_challenge",
     )
 
     #
@@ -788,7 +781,9 @@ class GXDLMSServer(object):
     # custom challenge settings StoCChallenge to null.
     # @param value Server to Client challenge.
     #
-    server_to_client_challenge = property(get_server_to_client_challenge, set_server_to_client_challenge)
+    server_to_client_challenge = property(
+        get_server_to_client_challenge, set_server_to_client_challenge
+    )
 
     stoCChallenge = _deprecated_property(
         server_to_client_challenge, "stoCChallenge", "server_to_client_challenge"
@@ -803,7 +798,7 @@ class GXDLMSServer(object):
     @_canonical_api("getInterfaceType", "get_interface_type", "instance", {}, "method")
     def get_interface_type(self):
         """Return the current interface type value."""
-        return _api_value(self.settings, "interface_type", "interfaceType")
+        return self.settings.interface_type
 
     getInterfaceType = _deprecated_method(
         get_interface_type, "getInterfaceType", "get_interface_type"
@@ -814,7 +809,7 @@ class GXDLMSServer(object):
     )
     def get_starting_packet_index(self):
         """Return the current starting packet index value."""
-        return _api_value(self.settings, "block_index", "blockIndex")
+        return self.settings.block_index
 
     getStartingPacketIndex = _deprecated_method(
         get_starting_packet_index, "getStartingPacketIndex", "get_starting_packet_index"
@@ -825,7 +820,7 @@ class GXDLMSServer(object):
     )
     def set_starting_packet_index(self, value):
         """Update the configured starting packet index value."""
-        _api_slot(self.settings, "block_index", "blockIndex").value = value
+        self.settings.block_index = value
 
     setStartingPacketIndex = _deprecated_method(
         set_starting_packet_index, "setStartingPacketIndex", "set_starting_packet_index"
@@ -848,14 +843,14 @@ class GXDLMSServer(object):
     @_canonical_api("getInvokeID", "get_invoke_id", "instance", {}, "method")
     def get_invoke_id(self):
         """Return the current invoke id value."""
-        return _api_value(self.settings, "invoke_id", "invokeId")
+        return self.settings.invoke_id
 
     getInvokeID = _deprecated_method(get_invoke_id, "getInvokeID", "get_invoke_id")
 
     @_canonical_api("setInvokeID", "set_invoke_id", "instance", {}, "method")
     def set_invoke_id(self, value):
         """Update the configured invoke id value."""
-        _api_slot(self.settings, "invoke_id", "invokeID").value = value
+        self.settings.invoke_id_legacy = value
 
     setInvokeID = _deprecated_method(set_invoke_id, "setInvokeID", "set_invoke_id")
 
@@ -867,7 +862,7 @@ class GXDLMSServer(object):
     @_canonical_api("getServiceClass", "get_service_class", "instance", {}, "method")
     def get_service_class(self):
         """Return the current service class value."""
-        return _api_value(self.settings, "service_class", "serviceClass")
+        return self.settings.service_class
 
     getServiceClass = _deprecated_method(
         get_service_class, "getServiceClass", "get_service_class"
@@ -876,7 +871,7 @@ class GXDLMSServer(object):
     @_canonical_api("setServiceClass", "set_service_class", "instance", {}, "method")
     def set_service_class(self, value):
         """Update the configured service class value."""
-        _api_slot(self.settings, "service_class", "serviceClass").value = value
+        self.settings.service_class = value
 
     setServiceClass = _deprecated_method(
         set_service_class, "setServiceClass", "set_service_class"
@@ -914,37 +909,29 @@ class GXDLMSServer(object):
         pos = 0
         while pos != len(self.settings.objects):
             it = self.settings.objects[pos]
-            if not _api_value(it, "logical_name", "logicalName"):
+            if not it.logical_name:
                 raise ValueError("Invalid Logical Name.")
             it.start = self
             if (
                 isinstance(it, (GXDLMSAssociationShortName,))
                 and not self.use_logical_name_referencing
             ):
-                if len(_api_value(it, "object_list", "objectList")) == 0:
-                    _api_value(it, "object_list", "objectList").append(self.items)
+                if len(it.object_list) == 0:
+                    it.object_list.append(self.items)
                 associationObject = it
             elif (
                 isinstance(it, (GXDLMSAssociationLogicalName,))
                 and self.use_logical_name_referencing
             ):
                 ln = it
-                if len(_api_value(ln, "object_list", "objectList")) == 0:
-                    _api_value(ln, "object_list", "objectList").append(self.items)
+                if len(ln.object_list) == 0:
+                    ln.object_list.append(self.items)
                 associationObject = it
-                _api_slot(
-                    _api_value(ln, "x_dlms_context_info", "xDLMSContextInfo"),
-                    "max_receive_pdu_size",
-                    "maxReceivePduSize",
-                ).value = _api_value(
-                    self.settings, "max_server_pdu_size", "maxServerPDUSize"
+                ln.x_dlms_context_info.max_receive_pdu_size = (
+                    self.settings.max_server_pdu_size
                 )
-                _api_slot(
-                    _api_value(ln, "x_dlms_context_info", "xDLMSContextInfo"),
-                    "max_send_pdu_size",
-                    "maxSendPduSize",
-                ).value = _api_value(
-                    self.settings, "max_server_pdu_size", "maxServerPDUSize"
+                ln.x_dlms_context_info.max_send_pdu_size = (
+                    self.settings.max_server_pdu_size
                 )
             elif not isinstance(it, IGXDLMSBase):
                 self.settings.objects.remove(pos)
@@ -953,26 +940,18 @@ class GXDLMSServer(object):
         if not associationObject:
             if self.use_logical_name_referencing:
                 it = GXDLMSAssociationLogicalName()
-                _api_slot(
-                    _api_value(it, "x_dlms_context_info", "xDLMSContextInfo"),
-                    "max_receive_pdu_size",
-                    "maxReceivePduSize",
-                ).value = _api_value(
-                    self.settings, "max_server_pdu_size", "maxServerPDUSize"
+                it.x_dlms_context_info.max_receive_pdu_size = (
+                    self.settings.max_server_pdu_size
                 )
-                _api_slot(
-                    _api_value(it, "x_dlms_context_info", "xDLMSContextInfo"),
-                    "max_send_pdu_size",
-                    "maxSendPduSize",
-                ).value = _api_value(
-                    self.settings, "max_server_pdu_size", "maxServerPDUSize"
+                it.x_dlms_context_info.max_send_pdu_size = (
+                    self.settings.max_server_pdu_size
                 )
                 self.items.append(it)
-                _api_value(it, "object_list", "objectList").append(self.items)
+                it.object_list.append(self.items)
             else:
                 it2 = GXDLMSAssociationShortName()
                 self.items.append(it2)
-                _api_value(it2, "object_list", "objectList").append(self.items)
+                it2.object_list.append(self.items)
         if not self.use_logical_name_referencing:
             self.update_short_names(False)
 
@@ -986,22 +965,15 @@ class GXDLMSServer(object):
             if not isinstance(
                 it, (GXDLMSAssociationShortName, GXDLMSAssociationLogicalName)
             ):
-                if force or _api_value(it, "short_name", "shortName") == 0:
+                if force or it.short_name == 0:
                     it.setShortName(sn)
-                    GXDLMS.get_action_info(
-                        _api_value(it, "object_type", "objectType"), offset, count
-                    )
+                    GXDLMS.get_action_info(it.object_type, offset, count)
                     if count[0] != 0:
                         sn += offset[0] + (8 * count[0])
                     else:
-                        sn += (
-                            8
-                            * _api_value(
-                                it, "get_attribute_count", "getAttributeCount"
-                            )()
-                        )
+                        sn += 8 * it.get_attribute_count()
                 else:
-                    sn = _api_value(it, "short_name", "shortName")
+                    sn = it.short_name
 
     updateShortNames = _deprecated_method(
         update_short_names, "updateShortNames", "update_short_names"
@@ -1019,15 +991,10 @@ class GXDLMSServer(object):
         """Execute the handle aarq request operation using the supplied protocol state."""
         result = AssociationResult.ACCEPTED
         error = None
-        _api_value(self.settings, "set_client_to_server_challenge", "setCtoSChallenge")(None)
+        self.settings.set_client_to_server_challenge(None)
         if self.settings.cipher:
-            _api_value(self.settings.cipher, "set_dedicated_key", "setDedicatedKey")(
-                None
-            )
-        if (
-            _api_value(self.settings, "interface_type", "interfaceType")
-            == InterfaceType.WRAPPER
-        ):
+            self.settings.cipher.set_dedicated_key(None)
+        if self.settings.interface_type == InterfaceType.WRAPPER:
             self.reset(True)
         diagnostic = SourceDiagnostic.NO_REASON_GIVEN
         try:
@@ -1035,46 +1002,31 @@ class GXDLMSServer(object):
                 self.settings, self.settings.cipher, data, None
             )
             self.settings.dlms_version = min(self.settings.dlms_version, 6)
-            if (
-                _api_value(
-                    self.settings, "negotiated_conformance", "negotiatedConformance"
-                )
-                == Conformance.NONE
-            ):
+            if self.settings.negotiated_conformance == Conformance.NONE:
                 result = AssociationResult.PERMANENT_REJECTED
                 diagnostic = SourceDiagnostic.NO_REASON_GIVEN
                 error = GXByteBuffer()
-                _api_value(error, "set_uint8", "setUInt8")(0xE)
-                _api_value(error, "set_uint8", "setUInt8")(
-                    ConfirmedServiceError.INITIATE_ERROR
-                )
-                _api_value(error, "set_uint8", "setUInt8")(ServiceError.INITIATE)
-                _api_value(error, "set_uint8", "setUInt8")(
-                    Initiate.INCOMPATIBLE_CONFORMANCE
-                )
-            elif _api_value(self.settings, "max_pdu_size", "maxPduSize") < 64:
+                error.set_uint8(0xE)
+                error.set_uint8(ConfirmedServiceError.INITIATE_ERROR)
+                error.set_uint8(ServiceError.INITIATE)
+                error.set_uint8(Initiate.INCOMPATIBLE_CONFORMANCE)
+            elif self.settings.max_pdu_size < 64:
                 result = AssociationResult.PERMANENT_REJECTED
                 diagnostic = SourceDiagnostic.NO_REASON_GIVEN
                 error = GXByteBuffer()
-                _api_value(error, "set_uint8", "setUInt8")(0xE)
-                _api_value(error, "set_uint8", "setUInt8")(
-                    ConfirmedServiceError.INITIATE_ERROR
-                )
-                _api_value(error, "set_uint8", "setUInt8")(ServiceError.INITIATE)
-                _api_value(error, "set_uint8", "setUInt8")(Initiate.PDU_SIZE_TOO_SHORT)
-            elif _api_value(self.settings, "dlms_version", "dlmsVersion") < 6:
-                _api_slot(self.settings, "dlms_version", "dlmsVersion").value = 6
+                error.set_uint8(0xE)
+                error.set_uint8(ConfirmedServiceError.INITIATE_ERROR)
+                error.set_uint8(ServiceError.INITIATE)
+                error.set_uint8(Initiate.PDU_SIZE_TOO_SHORT)
+            elif self.settings.dlms_version < 6:
+                self.settings.dlms_version = 6
                 result = AssociationResult.PERMANENT_REJECTED
                 diagnostic = SourceDiagnostic.NO_REASON_GIVEN
                 error = GXByteBuffer()
-                _api_value(error, "set_uint8", "setUInt8")(0xE)
-                _api_value(error, "set_uint8", "setUInt8")(
-                    ConfirmedServiceError.INITIATE_ERROR
-                )
-                _api_value(error, "set_uint8", "setUInt8")(ServiceError.INITIATE)
-                _api_value(error, "set_uint8", "setUInt8")(
-                    Initiate.DLMS_VERSION_TOO_LOW
-                )
+                error.set_uint8(0xE)
+                error.set_uint8(ConfirmedServiceError.INITIATE_ERROR)
+                error.set_uint8(ServiceError.INITIATE)
+                error.set_uint8(Initiate.DLMS_VERSION_TOO_LOW)
             elif diagnostic != SourceDiagnostic.NONE:
                 result = AssociationResult.PERMANENT_REJECTED
                 diagnostic = SourceDiagnostic.NOT_SUPPORTED
@@ -1089,7 +1041,7 @@ class GXDLMSServer(object):
                     result = AssociationResult.ACCEPTED
                     diagnostic = SourceDiagnostic.AUTHENTICATION_REQUIRED
                     if self.use_logical_name_referencing:
-                        ln = _api_value(self.items, "find_by_ln", "findByLN")(
+                        ln = self.items.find_by_ln(
                             ObjectType.ASSOCIATION_LOGICAL_NAME, "0.0.40.0.0.255"
                         )
                         if ln:
@@ -1097,42 +1049,22 @@ class GXDLMSServer(object):
                                 self.settings.cipher is None
                                 or self.settings.cipher.security == Security.NONE
                             ):
-                                _api_slot(
-                                    _api_value(
-                                        ln,
-                                        "application_context_name",
-                                        "applicationContextName",
-                                    ),
-                                    "context_id",
-                                    "contextId",
-                                ).value = ApplicationContextName.LOGICAL_NAME
+                                ln.application_context_name.context_id = (
+                                    ApplicationContextName.LOGICAL_NAME
+                                )
                             else:
-                                _api_slot(
-                                    _api_value(
-                                        ln,
-                                        "application_context_name",
-                                        "applicationContextName",
-                                    ),
-                                    "context_id",
-                                    "contextId",
-                                ).value = (
+                                ln.application_context_name.context_id = (
                                     ApplicationContextName.LOGICAL_NAME_WITH_CIPHERING
                                 )
-                            _api_slot(
-                                _api_value(
-                                    ln,
-                                    "authentication_mechanism_name",
-                                    "authenticationMechanismName",
-                                ),
-                                "mechanism_id",
-                                "mechanismId",
-                            ).value = self.settings.authentication
-                            _api_slot(
-                                ln, "association_status", "associationStatus"
-                            ).value = AssociationStatus.ASSOCIATION_PENDING
+                            ln.authentication_mechanism_name.mechanism_id = (
+                                self.settings.authentication
+                            )
+                            ln.association_status = (
+                                AssociationStatus.ASSOCIATION_PENDING
+                            )
                 else:
                     if self.use_logical_name_referencing:
-                        ln = _api_value(self.items, "find_by_ln", "findByLN")(
+                        ln = self.items.find_by_ln(
                             ObjectType.ASSOCIATION_LOGICAL_NAME, "0.0.40.0.0.255"
                         )
                         if ln:
@@ -1140,39 +1072,17 @@ class GXDLMSServer(object):
                                 self.settings.cipher is None
                                 or self.settings.cipher.security == Security.NONE
                             ):
-                                _api_slot(
-                                    _api_value(
-                                        ln,
-                                        "application_context_name",
-                                        "applicationContextName",
-                                    ),
-                                    "context_id",
-                                    "contextId",
-                                ).value = ApplicationContextName.LOGICAL_NAME
+                                ln.application_context_name.context_id = (
+                                    ApplicationContextName.LOGICAL_NAME
+                                )
                             else:
-                                _api_slot(
-                                    _api_value(
-                                        ln,
-                                        "application_context_name",
-                                        "applicationContextName",
-                                    ),
-                                    "context_id",
-                                    "contextId",
-                                ).value = (
+                                ln.application_context_name.context_id = (
                                     ApplicationContextName.LOGICAL_NAME_WITH_CIPHERING
                                 )
-                            _api_slot(
-                                _api_value(
-                                    ln,
-                                    "authentication_mechanism_name",
-                                    "authenticationMechanismName",
-                                ),
-                                "mechanism_id",
-                                "mechanismId",
-                            ).value = self.settings.authentication
-                            _api_slot(
-                                ln, "association_status", "associationStatus"
-                            ).value = AssociationStatus.ASSOCIATED
+                            ln.authentication_mechanism_name.mechanism_id = (
+                                self.settings.authentication
+                            )
+                            ln.association_status = AssociationStatus.ASSOCIATED
                     self.settings.connected = (
                         self.settings.connected | ConnectionState.DLMS
                     )
@@ -1180,28 +1090,20 @@ class GXDLMSServer(object):
             result = AssociationResult.PERMANENT_REJECTED
             diagnostic = SourceDiagnostic.NO_REASON_GIVEN
             error = GXByteBuffer()
-            _api_value(error, "set_uint8", "setUInt8")(0xE)
-            _api_value(error, "set_uint8", "setUInt8")(
-                _api_value(e, "confirmed_service_error", "confirmedServiceError")
-            )
-            _api_value(error, "set_uint8", "setUInt8")(
-                _api_value(e, "service_error", "serviceError")
-            )
-            _api_value(error, "set_uint8", "setUInt8")(
-                _api_value(e, "service_error_value", "serviceErrorValue")
-            )
+            error.set_uint8(0xE)
+            error.set_uint8(e.confirmed_service_error)
+            error.set_uint8(e.service_error)
+            error.set_uint8(e.service_error_value)
         except GXDLMSException as e:
             result = e.result
             diagnostic = e.diagnostic
-        if _api_value(self.settings, "interface_type", "interfaceType") in (
+        if self.settings.interface_type in (
             InterfaceType.HDLC,
             InterfaceType.HDLC_WITH_MODE_E,
         ):
             self.reply_data.set(_GXCommon.LLC_REPLY_BYTES)
         if self.settings.authentication > Authentication.LOW:
-            _api_value(self.settings, "set_server_to_client_challenge", "setStoCChallenge")(
-                GXSecure.generate_challenge()
-            )
+            self.settings.set_server_to_client_challenge(GXSecure.generate_challenge())
         _GXAPDU.generate_aare(
             self.settings,
             self.reply_data,
@@ -1249,87 +1151,45 @@ class GXDLMSServer(object):
     def handle_snrm_request(self, data):
         """Execute the handle snrm request operation using the supplied protocol state."""
         if self.hdlc:
-            self.settings.hdlc.max_info_tx=128
-            self.settings.hdlc.max_info_rx=128
-            self.settings.hdlc.window_size_tx=1
-            self.settings.hdlc.window_size_rx=1
+            self.settings.hdlc.max_info_tx = 128
+            self.settings.hdlc.max_info_rx = 128
+            self.settings.hdlc.window_size_tx = 1
+            self.settings.hdlc.window_size_rx = 1
         else:
-            _api_slot(self.settings.hdlc, "max_info_rx", "maxInfoRX").value = (
-                GXHdlcSettings.DEFAULT_MAX_INFO_RX
-            )
-            _api_slot(self.settings.hdlc, "max_info_tx", "maxInfoTX").value = (
-                GXHdlcSettings.DEFAULT_MAX_INFO_TX
-            )
-            _api_slot(self.settings.hdlc, "window_size_rx", "windowSizeRX").value = (
-                GXHdlcSettings.DEFAULT_WINDOWS_SIZE_RX
-            )
-            _api_slot(self.settings.hdlc, "window_size_tx", "windowSizeTX").value = (
-                GXHdlcSettings.DEFAULT_WINDOWS_SIZE_TX
-            )
+            self.settings.hdlc.max_info_rx = GXHdlcSettings.DEFAULT_MAX_INFO_RX
+            self.settings.hdlc.max_info_tx = GXHdlcSettings.DEFAULT_MAX_INFO_TX
+            self.settings.hdlc.window_size_rx = GXHdlcSettings.DEFAULT_WINDOWS_SIZE_RX
+            self.settings.hdlc.window_size_tx = GXHdlcSettings.DEFAULT_WINDOWS_SIZE_TX
         GXDLMS.parse_snrm_ua_response(data, self.settings.hdlc)
         self.reset(True)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(0x81)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(0x80)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(0)
+        self.reply_data.set_uint8(0x81)
+        self.reply_data.set_uint8(0x80)
+        self.reply_data.set_uint8(0)
         if self.hdlc:
-            # If client wants send larger HDLC frames what meter accepts.
-            if _api_value(self.settings.hdlc, "max_info_tx", "maxInfoTX") > _api_value(
-                self.hdlc, "maximum_info_length_receive", "maximumInfoLengthReceive"
-            ):
-                _api_slot(self.settings.hdlc, "max_info_tx", "maxInfoTX").value = (
-                    _api_value(
-                        self.hdlc,
-                        "maximum_info_length_receive",
-                        "maximumInfoLengthReceive",
-                    )
-                )
-            if _api_value(self.settings.hdlc, "max_info_rx", "maxInfoRX") > _api_value(
-                self.hdlc, "maximum_info_length_transmit", "maximumInfoLengthTransmit"
-            ):
-                _api_slot(self.settings.hdlc, "max_info_rx", "maxInfoRX").value = (
-                    _api_value(
-                        self.hdlc,
-                        "maximum_info_length_transmit",
-                        "maximumInfoLengthTransmit",
-                    )
-                )
-            if _api_value(self.settings.hdlc, "max_info_rx", "maxInfoRX") > _api_value(
-                self.hdlc, "maximum_info_length_transmit", "maximumInfoLengthTransmit"
-            ):
-                _api_slot(
-                    self.settings.hdlc, "window_size_tx", "windowSizeTX"
-                ).value = _api_value(
-                    self.hdlc, "window_size_receive", "windowSizeReceive"
-                )
-            if _api_value(self.settings.hdlc, "max_info_rx", "maxInfoRX") > _api_value(
-                self.hdlc, "maximum_info_length_transmit", "maximumInfoLengthTransmit"
-            ):
-                _api_slot(
-                    self.settings.hdlc, "window_size_rx", "windowSizeRX"
-                ).value = _api_value(
-                    self.hdlc, "window_size_transmit", "windowSizeTransmit"
-                )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_TX)
-        GXDLMS.append_hdlc_parameter(
-            self.reply_data, self.settings.hdlc.max_info_tx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_RX)
-        GXDLMS.append_hdlc_parameter(
-            self.reply_data, self.settings.hdlc.max_info_rx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.WINDOW_SIZE_TX)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(4)
-        _api_value(self.reply_data, "set_uint32", "setUInt32")(
-            self.settings.hdlc.window_size_tx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.WINDOW_SIZE_RX)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(4)
-        _api_value(self.reply_data, "set_uint32", "setUInt32")(
-            self.settings.hdlc.window_size_rx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            len(self.reply_data) - 3, 2
-        )
+            hdlc = self.settings.hdlc
+            hdlc.max_info_tx = min(
+                hdlc.max_info_tx, self.hdlc.maximum_info_length_receive
+            )
+            hdlc.max_info_rx = min(
+                hdlc.max_info_rx, self.hdlc.maximum_info_length_transmit
+            )
+            hdlc.window_size_tx = min(
+                hdlc.window_size_tx, self.hdlc.window_size_receive
+            )
+            hdlc.window_size_rx = min(
+                hdlc.window_size_rx, self.hdlc.window_size_transmit
+            )
+        self.reply_data.set_uint8(_HDLCInfo.MAX_INFO_TX)
+        GXDLMS.append_hdlc_parameter(self.reply_data, self.settings.hdlc.max_info_tx)
+        self.reply_data.set_uint8(_HDLCInfo.MAX_INFO_RX)
+        GXDLMS.append_hdlc_parameter(self.reply_data, self.settings.hdlc.max_info_rx)
+        self.reply_data.set_uint8(_HDLCInfo.WINDOW_SIZE_TX)
+        self.reply_data.set_uint8(4)
+        self.reply_data.set_uint32(self.settings.hdlc.window_size_tx)
+        self.reply_data.set_uint8(_HDLCInfo.WINDOW_SIZE_RX)
+        self.reply_data.set_uint8(4)
+        self.reply_data.set_uint32(self.settings.hdlc.window_size_rx)
+        self.reply_data.set_uint8(len(self.reply_data) - 3, 2)
         self.settings.connected = ConnectionState.HDLC
 
     handleSnrmRequest = _deprecated_method(
@@ -1345,32 +1205,22 @@ class GXDLMSServer(object):
     )
     def generate_disconnect_request(self):
         """Execute the generate disconnect request operation using the supplied protocol state."""
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(0x81)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(0x80)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(0)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_TX)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(1)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            self.settings.hdlc.max_info_tx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_RX)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(1)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            self.settings.hdlc.max_info_rx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.WINDOW_SIZE_TX)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(4)
-        _api_value(self.reply_data, "set_uint32", "setUInt32")(
-            self.settings.hdlc.window_size_tx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(_HDLCInfo.WINDOW_SIZE_RX)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(4)
-        _api_value(self.reply_data, "set_uint32", "setUInt32")(
-            self.settings.hdlc.window_size_rx
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            len(self.reply_data) - 3, 2
-        )
+        self.reply_data.set_uint8(0x81)
+        self.reply_data.set_uint8(0x80)
+        self.reply_data.set_uint8(0)
+        self.reply_data.set_uint8(_HDLCInfo.MAX_INFO_TX)
+        self.reply_data.set_uint8(1)
+        self.reply_data.set_uint8(self.settings.hdlc.max_info_tx)
+        self.reply_data.set_uint8(_HDLCInfo.MAX_INFO_RX)
+        self.reply_data.set_uint8(1)
+        self.reply_data.set_uint8(self.settings.hdlc.max_info_rx)
+        self.reply_data.set_uint8(_HDLCInfo.WINDOW_SIZE_TX)
+        self.reply_data.set_uint8(4)
+        self.reply_data.set_uint32(self.settings.hdlc.window_size_tx)
+        self.reply_data.set_uint8(_HDLCInfo.WINDOW_SIZE_RX)
+        self.reply_data.set_uint8(4)
+        self.reply_data.set_uint32(self.settings.hdlc.window_size_rx)
+        self.reply_data.set_uint8(len(self.reply_data) - 3, 2)
 
     generateDisconnectRequest = _deprecated_method(
         generate_disconnect_request,
@@ -1382,11 +1232,11 @@ class GXDLMSServer(object):
         """Reset the object locally or construct its reset request, as supported by this class."""
         if not connect:
             self.info.clear()
-            _api_slot(self.settings, "server_address", "serverAddress").value = 0
-            _api_slot(self.settings, "client_address", "clientAddress").value = 0
-        _api_slot(self.settings, "protocol_version", "protocolVersion").value = None
-        _api_slot(self.settings, "client_to_server_challenge", "ctoSChallenge").value = None
-        _api_slot(self.settings, "server_to_client_challenge", "stoCChallenge").value = None
+            self.settings.server_address = 0
+            self.settings.client_address = 0
+        self.settings.protocol_version = None
+        self.settings.client_to_server_challenge = None
+        self.settings.server_to_client_challenge = None
         self.received_data.clear()
         self.transaction = None
         self.settings.count = 0
@@ -1420,7 +1270,7 @@ class GXDLMSServer(object):
         buff: Received data from the client.
         Returns Response to the request. Response is null if request packet is not complete.
         """
-        if not _api_value(sr, "is_streaming", "isStreaming")() and not sr.data:
+        if not sr.is_streaming() and not sr.data:
             return
         if not self.initialized:
             raise ValueError("Server not Initialized.")
@@ -1451,12 +1301,11 @@ class GXDLMSServer(object):
                 self.settings.reset_frame_sequence()
                 self.data_received = 0
         try:
-            if not _api_value(sr, "is_streaming", "isStreaming")():
+            if not sr.is_streaming():
                 self.received_data.set(sr.data)
                 first = (
-                    _api_value(self.settings, "server_address", "serverAddress") == 0
-                    and _api_value(self.settings, "client_address", "clientAddress")
-                    == 0
+                    self.settings.server_address == 0
+                    and self.settings.client_address == 0
                 )
                 try:
                     GXDLMS.get_data(self.settings, self.received_data, self.info, None)
@@ -1472,10 +1321,8 @@ class GXDLMSServer(object):
                 if self.info.command == Command.DISCONNECT_REQUEST and (
                     self.settings.connected == ConnectionState.NONE
                 ):
-                    sr.reply = (
-                        GXDLMS.get_hdlc_frame(
-                            self.settings, Command.DISCONNECT_MODE, self.reply_data
-                        )
+                    sr.reply = GXDLMS.get_hdlc_frame(
+                        self.settings, Command.DISCONNECT_MODE, self.reply_data
                     )
                     self.info.clear()
                     return
@@ -1483,14 +1330,13 @@ class GXDLMSServer(object):
                     first
                     or self.info.command == Command.SNRM
                     or (
-                        _api_value(self.settings, "interface_type", "interfaceType")
-                        == InterfaceType.WRAPPER
+                        self.settings.interface_type == InterfaceType.WRAPPER
                         and self.info.command == Command.AARQ
                     )
                 ):
                     if not self.is_target(
-                        _api_value(self.settings, "server_address", "serverAddress"),
-                        _api_value(self.settings, "client_address", "clientAddress"),
+                        self.settings.server_address,
+                        self.settings.client_address,
                     ):
                         self.info.clear()
                         return
@@ -1517,24 +1363,24 @@ class GXDLMSServer(object):
                         )
                         self.info.clear()
                         return
-                if (
-                    _api_value(self.info, "more_data", "moreData") & RequestTypes.FRAME
-                ) == RequestTypes.FRAME:
+                if (self.info.more_data & RequestTypes.FRAME) == RequestTypes.FRAME:
                     self.data_received = datetime.datetime.now()
-                    sr.reply = (
-                        GXDLMS.get_hdlc_frame(
-                            self.settings,
-                            _api_value(
-                                self.settings, "get_receiver_ready", "getReceiverReady"
-                            )(),
-                            self.reply_data,
-                        )
+                    sr.reply = GXDLMS.get_hdlc_frame(
+                        self.settings,
+                        self.settings.get_receiver_ready(),
+                        self.reply_data,
                     )
                     return
-                if (self.info.complete and self.info.command == Command.DATA_NOTIFICATION_CONFIRM
-                        and not self.info.more_data):
+                if (
+                    self.info.complete
+                    and self.info.command == Command.DATA_NOTIFICATION_CONFIRM
+                    and not self.info.more_data
+                ):
                     for obj in self.settings.objects:
-                        if obj.object_type == ObjectType.PUSH_SETUP and obj.handle_push_confirmation(self.info):
+                        if (
+                            obj.object_type == ObjectType.PUSH_SETUP
+                            and obj.handle_push_confirmation(self.info)
+                        ):
                             break
                     self.info.clear()
                     sr.reply = None
@@ -1543,49 +1389,39 @@ class GXDLMSServer(object):
                     if self.transaction:
                         self.info.command = self.transaction.command
                     elif not self.reply_data:
-                        sr.reply = (
-                            GXDLMS.get_hdlc_frame(
-                                self.settings,
-                                _api_value(
-                                    self.settings,
-                                    "get_keep_alive",
-                                    "getKeepAlive",
-                                )(),
-                                self.reply_data,
-                            )
+                        sr.reply = GXDLMS.get_hdlc_frame(
+                            self.settings,
+                            self.settings.get_keep_alive(),
+                            self.reply_data,
                         )
                         return
-                if (
-                    is_hdlc
-                    and self.hdlc
-                    and _api_value(self.hdlc, "inactivity_timeout", "inactivityTimeout")
-                    != 0
-                ):
+                if is_hdlc and self.hdlc and self.hdlc.inactivity_timeout != 0:
                     if self.info.command != Command.SNRM:
                         elapsed = (
-                            (datetime.datetime.now() - self.data_received).total_seconds() if self.data_received else 0
+                            (
+                                datetime.datetime.now() - self.data_received
+                            ).total_seconds()
+                            if self.data_received
+                            else 0
                         )
-                        if elapsed >= _api_value(
-                            self.hdlc, "inactivity_timeout", "inactivityTimeout"
-                        ):
+                        if elapsed >= self.hdlc.inactivity_timeout:
                             self.reset()
                             self.data_received = 0
                             return
                 elif (
                     self.settings.interface_type == InterfaceType.WRAPPER
                     and self.wrapper
-                    and _api_value(
-                        self.wrapper, "inactivity_timeout", "inactivityTimeout"
-                    )
-                    != 0
+                    and self.wrapper.inactivity_timeout != 0
                 ):
                     if self.info.command != Command.AARQ:
                         elapsed = (
-                            (datetime.datetime.now() - self.data_received).total_seconds() if self.data_received else 0
+                            (
+                                datetime.datetime.now() - self.data_received
+                            ).total_seconds()
+                            if self.data_received
+                            else 0
                         )
-                        if elapsed >= _api_value(
-                            self.wrapper, "inactivity_timeout", "inactivityTimeout"
-                        ):
+                        if elapsed >= self.wrapper.inactivity_timeout:
                             self.reset()
                             self.data_received = 0
                             return
@@ -1603,17 +1439,17 @@ class GXDLMSServer(object):
             if isinstance(e, (GXDLMSConfirmedServiceError,)):
                 sr.reply = self.report_confirmed_service_error(e)
                 self.transaction = None
-                _api_value(self.settings, "set_count", "setCount")(0)
-                _api_value(self.settings, "set_index", "setIndex")(0)
+                self.settings.set_count(0)
+                self.settings.set_index(0)
                 self.info.clear()
                 self.received_data.clear()
             elif self.info.command != Command.NONE:
-                sr.reply = (
-                    self.report_error(self.info.command, ErrorCode.HARDWARE_FAULT)
+                sr.reply = self.report_error(
+                    self.info.command, ErrorCode.HARDWARE_FAULT
                 )
                 self.transaction = None
-                _api_value(self.settings, "set_count", "setCount")(0)
-                _api_value(self.settings, "set_index", "setIndex")(0)
+                self.settings.set_count(0)
+                self.settings.set_index(0)
                 self.info.clear()
                 self.received_data.clear()
             else:
@@ -1622,9 +1458,7 @@ class GXDLMSServer(object):
                     self.settings.connected = (
                         self.settings.connected & ~ConnectionState.DLMS
                     )
-                    self.on_disconnected(
-                        _api_value(sr, "connection_info", "connectionInfo")
-                    )
+                    self.on_disconnected(sr.connection_info)
 
     handleRequest = _deprecated_method(
         handle_request, "handleRequest", "handle_request"
@@ -1640,27 +1474,16 @@ class GXDLMSServer(object):
     def report_confirmed_service_error(self, e):
         """Execute the report confirmed service error operation using the supplied protocol state."""
         self.reply_data.clear()
-        if _api_value(self.settings, "interface_type", "interfaceType") in (
+        if self.settings.interface_type in (
             InterfaceType.HDLC,
             InterfaceType.HDLC_WITH_MODE_E,
         ):
             GXDLMS.add_llc_bytes(self.settings, self.reply_data)
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            Command.CONFIRMED_SERVICE_ERROR
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            _api_value(e, "confirmed_service_error", "confirmedServiceError")
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            _api_value(e, "service_error", "serviceError")
-        )
-        _api_value(self.reply_data, "set_uint8", "setUInt8")(
-            _api_value(e, "service_error_value", "serviceErrorValue")
-        )
-        if (
-            _api_value(self.settings, "interface_type", "interfaceType")
-            == InterfaceType.WRAPPER
-        ):
+        self.reply_data.set_uint8(Command.CONFIRMED_SERVICE_ERROR)
+        self.reply_data.set_uint8(e.confirmed_service_error)
+        self.reply_data.set_uint8(e.service_error)
+        self.reply_data.set_uint8(e.service_error_value)
+        if self.settings.interface_type == InterfaceType.WRAPPER:
             return GXDLMS.get_wrapper_frame(
                 self.settings, Command.CONFIRMED_SERVICE_ERROR, self.reply_data
             )
@@ -1688,22 +1511,15 @@ class GXDLMSServer(object):
             cmd = Command.METHOD_RESPONSE
         else:
             cmd = Command.NONE
-        if _api_value(
-            self.settings,
-            "get_use_logical_name_referencing",
-            "getUseLogicalNameReferencing",
-        )():
+        if self.settings.get_use_logical_name_referencing():
             p = GXDLMSLNParameters(self.settings, 0, cmd, 1, None, None, error)
             GXDLMS.get_ln_pdu(p, self.reply_data)
         else:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(error)
+            bb.set_uint8(error)
             p2 = GXDLMSSNParameters(self.settings, cmd, 1, 1, None, bb)
             GXDLMS.get_sn_pdu(p2, self.reply_data)
-        if (
-            _api_value(self.settings, "interface_type", "interfaceType")
-            == InterfaceType.WRAPPER
-        ):
+        if self.settings.interface_type == InterfaceType.WRAPPER:
             return GXDLMS.get_wrapper_frame(self.settings, command, self.reply_data)
         return GXDLMS.get_hdlc_frame(self.settings, int(0), self.reply_data)
 
@@ -1712,11 +1528,14 @@ class GXDLMSServer(object):
     @_canonical_api("handleCommand", "handle_command", "instance", {}, "method")
     def handle_command(self, cmd, data, sr):
         """Execute the handle command operation using the supplied protocol state."""
-        if self.use_logical_name_referencing and cmd in (Command.READ_REQUEST,Command.WRITE_REQUEST):
+        if self.use_logical_name_referencing and cmd in (
+            Command.READ_REQUEST,
+            Command.WRITE_REQUEST,
+        ):
             return self.report_exception_response(2)
         frame_ = 0
         if self.reply_data:
-            frame_ = _api_value(self.settings, "get_next_send", "getNextSend")(False)
+            frame_ = self.settings.get_next_send(False)
         if cmd == Command.ACCESS_REQUEST:
             GXDLMSLNCommandHandler.handle_access_request(
                 self.settings, self, data, self.reply_data, None
@@ -1769,16 +1588,12 @@ class GXDLMSServer(object):
             pass
         else:
             raise Exception("Invalid command: " + str(cmd))
-        if (
-            _api_value(self.settings, "interface_type", "interfaceType")
-            == InterfaceType.WRAPPER
-        ):
+        if self.settings.interface_type == InterfaceType.WRAPPER:
             reply = GXDLMS.get_wrapper_frame(self.settings, cmd, self.reply_data)
         else:
             reply = GXDLMS.get_hdlc_frame(self.settings, frame_, self.reply_data)
         if cmd == Command.DISCONNECT_REQUEST or (
-            _api_value(self.settings, "interface_type", "interfaceType")
-            == InterfaceType.WRAPPER
+            self.settings.interface_type == InterfaceType.WRAPPER
             and cmd == Command.RELEASE_REQUEST
         ):
             self.reset()
@@ -1800,28 +1615,21 @@ class GXDLMSServer(object):
         if self.transaction:
             if self.transaction.command == Command.GET_REQUEST:
                 if sr.count == 0:
-                    _api_value(
-                        self.settings, "set_block_number_ack", "setBlockNumberAck"
-                    )(
-                        _api_value(self.settings, "block_number_ack", "blockNumberAck")
-                        + 1
+                    self.settings.set_block_number_ack(
+                        self.settings.block_number_ack + 1
                     )
-                    _api_value(sr, "set_count", "setCount")(
-                        _api_value(self.settings, "gbt_window_size", "gbtWindowSize")
-                    )
+                    sr.set_count(self.settings.gbt_window_size)
                 GXDLMSLNCommandHandler.get_request_next_data_block(
                     self.settings, 0, self, data, self.reply_data, None, True
                 )
                 if sr.count != 0:
-                    _api_value(sr, "set_count", "setCount")(
-                        _api_value(sr, "get_count", "getCount")() - 1
-                    )
+                    sr.set_count(sr.get_count() - 1)
                 if not self.transaction:
-                    _api_value(sr, "set_count", "setCount")(0)
+                    sr.set_count(0)
             else:
-                bc = _api_value(data, "get_uint8", "getUInt8")()
-                blockNumber = _api_value(data, "get_uint16", "getUInt16")()
-                blockNumberAck = _api_value(data, "get_uint16", "getUInt16")()
+                bc = data.get_uint8()
+                blockNumber = data.get_uint16()
+                blockNumberAck = data.get_uint16()
                 len_ = _GXCommon.get_object_count(data)
                 if len_ > len(data) - data.position:
                     self.reply_data.set(
@@ -1834,13 +1642,10 @@ class GXDLMSServer(object):
                 else:
                     self.transaction.data.set(data)
                     igonoreAck = (bc & 0x40) != 0 and (
-                        blockNumberAck
-                        * _api_value(self.settings, "gbt_window_size", "gbtWindowSize")
+                        blockNumberAck * self.settings.gbt_window_size
                     ) + 1 > blockNumber
-                    gbtWindowSize = _api_value(
-                        self.settings, "gbt_window_size", "gbtWindowSize"
-                    )
-                    bn = _api_value(self.settings, "block_index", "blockIndex")
+                    gbtWindowSize = self.settings.gbt_window_size
+                    bn = self.settings.block_index
                     if (bc & 0x80) != 0:
                         self.handle_command(
                             self.transaction.command, self.transaction.data, sr
@@ -1850,22 +1655,16 @@ class GXDLMSServer(object):
                         gbtWindowSize = 1
                     if igonoreAck:
                         return False
-                    _api_value(self.reply_data, "set_uint8", "setUInt8")(
-                        Command.GENERAL_BLOCK_TRANSFER
-                    )
-                    _api_value(self.reply_data, "set_uint8", "setUInt8")(
-                        int((0x80 | gbtWindowSize))
-                    )
-                    _api_slot(self.settings, "block_index", "blockIndex").value = (
-                        _api_value(self.settings, "block_index", "blockIndex") + 1
-                    )
-                    _api_value(self.reply_data, "set_uint16", "setUInt16")(bn)
-                    _api_value(self.reply_data, "set_uint16", "setUInt16")(blockNumber)
-                    _api_value(self.reply_data, "set_uint8", "setUInt8")(0)
+                    self.reply_data.set_uint8(Command.GENERAL_BLOCK_TRANSFER)
+                    self.reply_data.set_uint8(int((0x80 | gbtWindowSize)))
+                    self.settings.block_index = self.settings.block_index + 1
+                    self.reply_data.set_uint16(bn)
+                    self.reply_data.set_uint16(blockNumber)
+                    self.reply_data.set_uint8(0)
         else:
-            bc = _api_value(data, "get_uint8", "getUInt8")()
-            blockNumber = _api_value(data, "get_uint16", "getUInt16")()
-            blockNumberAck = _api_value(data, "get_uint16", "getUInt16")()
+            bc = data.get_uint8()
+            blockNumber = data.get_uint16()
+            blockNumberAck = data.get_uint16()
             len_ = _GXCommon.get_object_count(data)
             if len_ > len(data) - data.position:
                 self.reply_data.set(
@@ -1876,22 +1675,13 @@ class GXDLMSServer(object):
                     )
                 )
             else:
-                self.transaction = GXDLMSLongTransaction(
-                    None, _api_value(data, "get_uint8", "getUInt8")(), data
-                )
-                _api_value(self.reply_data, "set_uint8", "setUInt8")(
-                    Command.GENERAL_BLOCK_TRANSFER
-                )
-                _api_value(self.reply_data, "set_uint8", "setUInt8")(
-                    (
-                        0x80
-                        | _api_value(self.settings, "gbt_window_size", "gbtWindowSize")
-                    )
-                )
-                _api_value(self.reply_data, "set_uint16", "setUInt16")(blockNumber)
+                self.transaction = GXDLMSLongTransaction(None, data.get_uint8(), data)
+                self.reply_data.set_uint8(Command.GENERAL_BLOCK_TRANSFER)
+                self.reply_data.set_uint8((0x80 | self.settings.gbt_window_size))
+                self.reply_data.set_uint16(blockNumber)
                 blockNumberAck += 1
-                _api_value(self.reply_data, "set_uint16", "setUInt16")(blockNumberAck)
-                _api_value(self.reply_data, "set_uint8", "setUInt8")(0)
+                self.reply_data.set_uint16(blockNumberAck)
+                self.reply_data.set_uint8(0)
         return True
 
     handleGeneralBlockTransfer = _deprecated_method(

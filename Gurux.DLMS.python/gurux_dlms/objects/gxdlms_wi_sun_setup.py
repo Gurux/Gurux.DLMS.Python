@@ -36,6 +36,7 @@ from .gx_wi_sun_channel_plan import GXWiSunChannelPlan
 from .gx_wi_sun_excluded_channels import GXWiSunExcludedChannels
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSWiSunSetup(_CosemObject):
     """Implement WiSunSetup attributes and protocol serialization.
 

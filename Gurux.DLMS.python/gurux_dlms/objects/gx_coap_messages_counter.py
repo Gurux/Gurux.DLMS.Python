@@ -30,6 +30,7 @@ from ._cosem_support import _CosemStructure, _alias
 from ..enums import DataType
 
 
+# pylint: disable=too-many-instance-attributes
 class GXCoapMessagesCounter(_CosemStructure):
     """Mutable protocol record; fields follow the .NET reference wire order."""
 

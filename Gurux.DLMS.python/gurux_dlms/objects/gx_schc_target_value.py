@@ -30,6 +30,7 @@ from ..enums import DataType
 from ._cosem_support import _alias
 
 
+# pylint: disable=too-few-public-methods
 class GXSchcTargetValue:
     """Retain wire tags that share a Python representation.
 

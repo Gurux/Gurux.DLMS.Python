@@ -31,7 +31,6 @@ import calendar
 import time
 
 from ._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -746,7 +745,7 @@ class GXDateTime:
         settings.UseUtc2NormalTime = use_meter_time_zone
         _GXCommon.set_data(settings, buff, DataType.OCTET_STRING, self)
         # Dont add data type or length.
-        return _api_value(buff, "to_hex", "toHex")(add_space, 2)
+        return buff.to_hex(add_space, 2)
 
     toHex = _deprecated_method(to_hex, "toHex", "to_hex")
 

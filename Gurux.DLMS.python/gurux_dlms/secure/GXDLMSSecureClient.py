@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSSecureClient; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -74,6 +72,7 @@ class GXDLMSSecureClient(GXDLMSClient):
             "interfaceType": "interface_type",
         }
     )
+    # pylint: disable=too-many-positional-arguments
     def __init__(
         self,
         use_logical_name_referencing=False,
@@ -113,7 +112,7 @@ class GXDLMSSecureClient(GXDLMSClient):
         if not data:
             raise ValueError("data")
         gcm = GXDLMSChipperingStream(None, True, kek, None, None, 0)
-        return _api_value(gcm, "encrypt_aes", "encryptAes")(data)
+        return gcm.encrypt_aes(data)
 
     #
     # Decrypt data using Key Encrypting Key.
@@ -132,12 +131,12 @@ class GXDLMSSecureClient(GXDLMSClient):
         if not data:
             raise ValueError("data")
         gcm = GXDLMSChipperingStream(None, False, kek, None, None, 0)
-        return _api_value(gcm, "decrypt_aes", "decryptAes")(data)
+        return gcm.decrypt_aes(data)
 
     @_canonical_api("getSecuritySuite", "get_security_suite", "instance", {}, "method")
     def get_security_suite(self):
         """Return the current security suite value."""
-        return _api_value(self.ciphering, "security_suite", "securitySuite")
+        return self.ciphering.security_suite
 
     getSecuritySuite = _deprecated_method(
         get_security_suite, "getSecuritySuite", "get_security_suite"
@@ -146,7 +145,7 @@ class GXDLMSSecureClient(GXDLMSClient):
     @_canonical_api("setSecuritySuite", "set_security_suite", "instance", {}, "method")
     def set_security_suite(self, value):
         """Update the configured security suite value."""
-        _api_slot(self.ciphering, "security_suite", "securitySuite").value = value
+        self.ciphering.security_suite = value
 
     setSecuritySuite = _deprecated_method(
         set_security_suite, "setSecuritySuite", "set_security_suite"
@@ -164,9 +163,7 @@ class GXDLMSSecureClient(GXDLMSClient):
     )
     def get_server_system_title(self):
         """Return the current server system title value."""
-        return _api_value(
-            self.settings, "pre_established_system_title", "preEstablishedSystemTitle"
-        )
+        return self.settings.pre_established_system_title
 
     getServerSystemTitle = _deprecated_method(
         get_server_system_title, "getServerSystemTitle", "get_server_system_title"
@@ -177,9 +174,7 @@ class GXDLMSSecureClient(GXDLMSClient):
     )
     def set_server_system_title(self, value):
         """Update the configured server system title value."""
-        _api_slot(
-            self.settings, "pre_established_system_title", "preEstablishedSystemTitle"
-        ).value = value
+        self.settings.pre_established_system_title = value
 
     setServerSystemTitle = _deprecated_method(
         set_server_system_title, "setServerSystemTitle", "set_server_system_title"

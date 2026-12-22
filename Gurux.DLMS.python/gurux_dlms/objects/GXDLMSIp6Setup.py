@@ -29,8 +29,6 @@
 import socket
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -244,7 +242,7 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
             ret = self.address_config_mode
         elif e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.unicast_ip_address:
                 _GXCommon.set_object_count(0, data)
             else:
@@ -259,7 +257,7 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
             ret = data
         elif e.index == 5:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.multicast_ip_address:
                 _GXCommon.set_object_count(0, data)
             else:
@@ -274,7 +272,7 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
             ret = data
         elif e.index == 6:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if not self.gateway_ip_address:
                 _GXCommon.set_object_count(0, data)
             else:
@@ -301,32 +299,32 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
             ret = self.traffic_class
         elif e.index == 10:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             if self.neighbor_discovery_setup is None:
                 #  Object count is zero.
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint8(0)
             else:
                 _GXCommon.set_object_count(len(self.neighbor_discovery_setup), data)
                 for it in self.neighbor_discovery_setup:
-                    _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                    _api_value(data, "set_uint8", "setUInt8")(3)
+                    data.set_uint8(DataType.STRUCTURE)
+                    data.set_uint8(3)
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.UINT8,
-                        _api_value(it, "max_retry", "maxRetry"),
+                        it.max_retry,
                     )
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.UINT16,
-                        _api_value(it, "retry_wait_time", "retryWaitTime"),
+                        it.retry_wait_time,
                     )
                     _GXCommon.set_data(
                         settings,
                         data,
                         DataType.UINT32,
-                        _api_value(it, "send_period", "sendPeriod"),
+                        it.send_period,
                     )
             ret = data
         else:
@@ -397,9 +395,9 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
             if e.value:
                 for it in e.value:
                     v = GXNeighborDiscoverySetup()
-                    _api_slot(v, "max_retry", "maxRetry").value = it[0]
-                    _api_slot(v, "retry_wait_time", "retryWaitTime").value = it[1]
-                    _api_slot(v, "send_period", "sendPeriod").value = it[2]
+                    v.max_retry = it[0]
+                    v.retry_wait_time = it[1]
+                    v.send_period = it[2]
                     self.neighbor_discovery_setup.append(v)
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
@@ -411,18 +409,10 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
     def load_ip_address(cls, reader, name):
         """Execute the load ipaddress operation using the supplied protocol state."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(name, True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Value", False
-            ):
-                list_.append(
-                    _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Value")
-                )
-            _api_value(reader, "read_end_element", "readEndElement")(name)
+        if reader.is_start_element(name, True):
+            while reader.is_start_element("Value", False):
+                list_.append(reader.read_element_content_as_string("Value"))
+            reader.read_end_element(name)
         return list_
 
     loadIPAddress = _deprecated_method(
@@ -440,22 +430,14 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
     def load_neighbor_discovery_setup(cls, reader, name):
         """Execute the load neighbor discovery setup operation using the supplied protocol state."""
         list_ = []
-        if _api_value(reader, "is_start_element", "isStartElement")(name, True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element(name, True):
+            while reader.is_start_element("Item", True):
                 it = GXNeighborDiscoverySetup()
                 list_.append(it)
-                _api_slot(it, "max_retry", "maxRetry").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("MaxRetry")
-                _api_slot(it, "retry_wait_time", "retryWaitTime").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("RetryWaitTime")
-                _api_slot(it, "send_period", "sendPeriod").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SendPeriod")
-            _api_value(reader, "read_end_element", "readEndElement")(name)
+                it.max_retry = reader.read_element_content_as_int("MaxRetry")
+                it.retry_wait_time = reader.read_element_content_as_int("RetryWaitTime")
+                it.send_period = reader.read_element_content_as_int("SendPeriod")
+            reader.read_end_element(name)
         return list_
 
     loadNeighborDiscoverySetup = _deprecated_method(
@@ -466,24 +448,22 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.data_link_layer_reference = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("DataLinkLayerReference")
-        self.address_config_mode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AddressConfigMode")
+        self.data_link_layer_reference = reader.read_element_content_as_string(
+            "DataLinkLayerReference"
+        )
+        self.address_config_mode = reader.read_element_content_as_int(
+            "AddressConfigMode"
+        )
         self.unicast_ip_address = self.load_ip_address(reader, "UnicastIPAddress")
         self.multicast_ip_address = self.load_ip_address(reader, "MulticastIPAddress")
         self.gateway_ip_address = self.load_ip_address(reader, "GatewayIPAddress")
-        self.primary_dns_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("PrimaryDNSAddress")
-        self.secondary_dns_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("SecondaryDNSAddress")
-        self.traffic_class = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TrafficClass")
+        self.primary_dns_address = reader.read_element_content_as_string(
+            "PrimaryDNSAddress"
+        )
+        self.secondary_dns_address = reader.read_element_content_as_string(
+            "SecondaryDNSAddress"
+        )
+        self.traffic_class = reader.read_element_content_as_int("TrafficClass")
         self.neighbor_discovery_setup = self.load_neighbor_discovery_setup(
             reader, "NeighborDiscoverySetup"
         )
@@ -492,13 +472,11 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("saveIPAddress", "save_ip_address", "class", {}, "method")
     def save_ip_address(cls, writer, list_, name):
         """Execute the save ipaddress operation using the supplied protocol state."""
-        _api_value(writer, "write_start_element", "writeStartElement")(name)
+        writer.write_start_element(name)
         if list_:
             for it in list_:
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Value", it
-                )
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_string("Value", it)
+        writer.write_end_element()
 
     saveIPAddress = _deprecated_method(
         save_ip_address, "saveIPAddress", "save_ip_address"
@@ -514,21 +492,15 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
     )
     def save_neighbor_discovery_setup(cls, writer, list_, name):
         """Execute the save neighbor discovery setup operation using the supplied protocol state."""
-        _api_value(writer, "write_start_element", "writeStartElement")(name)
+        writer.write_start_element(name)
         if list_:
             for it in list_:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "MaxRetry", _api_value(it, "max_retry", "maxRetry")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "RetryWaitTime", _api_value(it, "retry_wait_time", "retryWaitTime")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SendPeriod", _api_value(it, "send_period", "sendPeriod")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_start_element("Item")
+                writer.write_element_string("MaxRetry", it.max_retry)
+                writer.write_element_string("RetryWaitTime", it.retry_wait_time)
+                writer.write_element_string("SendPeriod", it.send_period)
+                writer.write_end_element()
+        writer.write_end_element()
 
     saveNeighborDiscoverySetup = _deprecated_method(
         save_neighbor_discovery_setup,
@@ -538,24 +510,16 @@ class GXDLMSIp6Setup(GXDLMSObject, IGXDLMSBase):
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "DataLinkLayerReference", self.data_link_layer_reference
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AddressConfigMode", int(self.address_config_mode)
-        )
+        writer.write_element_string("AddressConfigMode", int(self.address_config_mode))
         self.save_ip_address(writer, self.unicast_ip_address, "UnicastIPAddress")
         self.save_ip_address(writer, self.multicast_ip_address, "MulticastIPAddress")
         self.save_ip_address(writer, self.gateway_ip_address, "GatewayIPAddress")
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "PrimaryDNSAddress", self.primary_dns_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "SecondaryDNSAddress", self.secondary_dns_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TrafficClass", self.traffic_class
-        )
+        writer.write_element_string("PrimaryDNSAddress", self.primary_dns_address)
+        writer.write_element_string("SecondaryDNSAddress", self.secondary_dns_address)
+        writer.write_element_string("TrafficClass", self.traffic_class)
         self.save_neighbor_discovery_setup(
             writer, self.neighbor_discovery_setup, "NeighborDiscoverySetup"
         )

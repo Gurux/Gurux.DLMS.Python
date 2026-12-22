@@ -28,7 +28,6 @@
 
 import math
 
-from .._api_migration import _api_slot, _api_value
 
 from ..internal._GXLocalizer import _GXLocalizer
 
@@ -41,6 +40,7 @@ from ._cosem_support import _convert, _write_value
 from .gxdlms_measurement_trigger_source import GXDLMSMeasurementTriggerSource
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSMeasurementDataMonitoring(_CosemObject):
     """Implement MeasurementDataMonitoring attributes and protocol serialization.
 
@@ -209,11 +209,11 @@ class GXDLMSMeasurementDataMonitoring(_CosemObject):
                 _write_value(settings, sample, self.waveform_data_type, value)
                 contents.set(sample.array()[1:])
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.COMPACT_ARRAY)
-            _api_value(data, "set_uint8", "setUInt8")(self.waveform_data_type)
+            data.set_uint8(DataType.COMPACT_ARRAY)
+            data.set_uint8(self.waveform_data_type)
             _GXCommon.set_object_count(contents.size, data)
             data.set(contents.array())
-            _api_slot(e, "byte_array", "byteArray").value = True
+            e.byte_array = True
             return data.array()
         except (ValueError, TypeError, OverflowError):
             e.error = ErrorCode.UNMATCHED_TYPE

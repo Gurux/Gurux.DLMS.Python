@@ -30,17 +30,14 @@ import xml.etree.ElementTree as ET
 import warnings
 from xml.dom import minidom
 
-from .._api_migration import _api_slot, _api_value, _canonical_api
+from .._api_migration import _canonical_api
 
 from .GXDLMSObject import GXDLMSObject
 from ..enums import ObjectType
 from .GXXmlWriter import GXXmlWriter
 from .GXXmlReader import GXXmlReader
 from ..GXDLMSConverter import GXDLMSConverter
-from ..enums import AccessMode
-from ..enums import AccessMode3
-from ..enums import MethodAccessMode
-from ..enums import MethodAccessMode3
+from . import _xml_access_rights
 from ..internal._GXLocalizer import _GXLocalizer
 
 
@@ -102,7 +99,7 @@ class GXDLMSObjectCollection(list):
             type_ = [type_]
         items = GXDLMSObjectCollection()
         for it in self:
-            if _api_value(it, "object_type", "objectType") in type_:
+            if it.object_type in type_:
                 items.append(it)
         return items
 
@@ -114,8 +111,8 @@ class GXDLMSObjectCollection(list):
         the established behavior of stripping surrounding stored whitespace."""
         for it in self:
             if (
-                type_ in (ObjectType.NONE, _api_value(it, "object_type", "objectType"))
-                and _api_value(it, "logical_name", "logicalName").strip() == ln
+                type_ in (ObjectType.NONE, it.object_type)
+                and it.logical_name.strip() == ln
             ):
                 return it
         return None
@@ -124,7 +121,7 @@ class GXDLMSObjectCollection(list):
     def find_by_sn(self, sn):
         """Find the first object with the supplied short name, or return None."""
         for it in self:
-            if _api_value(it, "short_name", "shortName") == sn:
+            if it.short_name == sn:
                 return it
         return None
 
@@ -154,13 +151,14 @@ class GXDLMSObjectCollection(list):
         target = None
         type_ = None
         reader = GXXmlReader(file_, GXDLMSObjectCollection())
-        _api_value(reader, "get_next", "getNext")()
+        reader.get_next()
+        # pylint: disable=too-many-nested-blocks
         while True:
-            current_element = _api_value(reader, "current_element", "currentElement")
-            if _api_value(reader, "is_start_element", "isStartElement")():
+            current_element = reader.current_element
+            if reader.is_start_element():
                 target = reader.name()
                 if "Objects".lower() == target.lower():
-                    _api_value(reader, "get_next", "getNext")()
+                    reader.get_next()
                 elif target.find("GXDLMS") == 0:
                     try:
                         type_ = GXDLMSConverter.value_of_object_type(target[6:])
@@ -171,85 +169,21 @@ class GXDLMSObjectCollection(list):
                     obj = _GXObjectFactory.create_object(type_)
                     obj.version = 0
                     reader.objects.append(obj)
-                    _api_value(reader, "get_next", "getNext")()
+                    reader.get_next()
                 elif "SN".lower() == target.lower():
-                    _api_slot(obj, "short_name", "shortName").value = _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("SN")
+                    obj.short_name = reader.read_element_content_as_int("SN")
                 elif "LN".lower() == target.lower():
-                    _api_slot(obj, "logical_name", "logicalName").value = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("LN")
+                    obj.logical_name = reader.read_element_content_as_string("LN")
                 elif "Description".lower() == target.lower():
-                    obj.description = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Description")
+                    obj.description = reader.read_element_content_as_string(
+                        "Description"
+                    )
                 elif "Version".lower() == target.lower():
-                    obj.version = _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Version")
-                elif "Access".lower() == target.lower():
-                    pos = 0
-                    tmp = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Access")
-                    if tmp:
-                        for it in tmp:
-                            pos += 1
-                            _api_value(obj, "set_access", "setAccess")(
-                                pos, (AccessMode)(int(it))
-                            )
-                elif "Access3".lower() == target.lower():
-                    tmp = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("Access3")
-                    if tmp:
-                        pos = 0
-                        while pos < len(tmp) / 4:
-                            _api_value(obj, "set_access3", "setAccess3")(
-                                1 + pos,
-                                (AccessMode3)(
-                                    int(tmp[4 * pos : 4 * pos + 4], 16) & ~0x8000
-                                ),
-                            )
-                            pos += 1
-                elif "MethodAccess".lower() == target.lower():
-                    pos = 0
-                    tmp = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("MethodAccess")
-                    if tmp:
-                        for it in tmp:
-                            pos += 1
-                            _api_value(obj, "set_method_access", "setMethodAccess")(
-                                pos, (MethodAccessMode)(int(it))
-                            )
-                elif "MethodAccess3".lower() == target.lower():
-                    tmp = _api_value(
-                        reader,
-                        "read_element_content_as_string",
-                        "readElementContentAsString",
-                    )("MethodAccess3")
-                    if tmp:
-                        pos = 0
-                        while pos < len(tmp) / 4:
-                            _api_value(obj, "set_method_access3", "setMethodAccess3")(
-                                1 + pos,
-                                (MethodAccessMode3)(
-                                    int(tmp[4 * pos : 4 * pos + 4], 16) & ~0x8000
-                                ),
-                            )
-                            pos += 1
+                    obj.version = reader.read_element_content_as_int("Version")
+                elif target.lower() in _xml_access_rights.ACCESS_FIELD_NAMES:
+                    _xml_access_rights.read_access_rights(
+                        obj, target, reader.read_element_content_as_string(target) or ""
+                    )
                 else:
                     # pylint:disable=broad-except
                     try:
@@ -258,7 +192,11 @@ class GXDLMSObjectCollection(list):
                         # Only direct children can be extensions.
                         remaining = list(object_element)
                         if reader.current_element in remaining:
-                            obj._xml_extensions = remaining[remaining.index(reader.current_element):]
+                            # pylint: disable-next=protected-access
+                            obj._xml_extensions = remaining[
+                                remaining.index(reader.current_element) :
+                            ]
+                            # pylint: disable-next=protected-access
                             for field in obj._xml_extensions:
                                 for _ in field.iter():
                                     if not reader.is_eof():
@@ -268,27 +206,19 @@ class GXDLMSObjectCollection(list):
                             _GXLocalizer.gettext(
                                 "Failed to load object {object}."
                             ).format(
-                                object=(
-                                    _api_value(obj, "logical_name", "logicalName")
-                                    if obj is not None
-                                    else target
-                                )
+                                object=(obj.logical_name if obj is not None else target)
                             )
                         ) from ex
                     obj = None
-                    if _api_value(reader, "is_eof", "isEOF")():
+                    if reader.is_eof():
                         break
             else:
                 reader.read()
-            if (
-                _api_value(reader, "is_eof", "isEOF")()
-                and _api_value(reader, "current_element", "currentElement")
-                is current_element
-            ):
+            if reader.is_eof() and reader.current_element is current_element:
                 break
         for obj in reader.objects:
             if hasattr(obj, "post_load") or hasattr(obj, "postLoad"):
-                _api_value(obj, "post_load", "postLoad")(reader)
+                obj.post_load(reader)
         return reader.objects
 
     def save(self, name, settings=None):
@@ -315,87 +245,20 @@ class GXDLMSObjectCollection(list):
         for it in self:
             node = ET.SubElement(
                 objects,
-                "GXDLMS"
-                + GXDLMSConverter.object_type_to_string(
-                    _api_value(it, "object_type", "objectType")
-                ),
+                "GXDLMS" + GXDLMSConverter.object_type_to_string(it.object_type),
             )
-            if _api_value(it, "short_name", "shortName") != 0:
-                ET.SubElement(node, "SN").text = str(
-                    _api_value(it, "short_name", "shortName")
-                )
-            ET.SubElement(node, "LN").text = _api_value(
-                it, "logical_name", "logicalName"
-            )
+            if it.short_name != 0:
+                ET.SubElement(node, "SN").text = str(it.short_name)
+            ET.SubElement(node, "LN").text = it.logical_name
             if it.version != 0:
                 ET.SubElement(node, "Version").text = str(it.version)
             if it.description:
                 ET.SubElement(node, "Description").text = it.description
 
-            # Add access rights.
-            if lnVersion < 3 or it.object_type == ObjectType.ASSOCIATION_SHORT_NAME:
-                sb = ""
-                pos = 1
-                while (
-                    pos
-                    <= getattr(
-                        it,
-                        "get_attribute_count",
-                        _api_value(it, "get_attribute_count", "getAttributeCount"),
-                    )()
-                ):
-                    sb += str(int(_api_value(it, "get_access", "getAccess")(pos)))
-                    pos += 1
-                ET.SubElement(node, "Access").text = sb
-                sb = ""
-                pos = 1
-                while (
-                    pos
-                    <= getattr(
-                        it,
-                        "get_method_count",
-                        _api_value(it, "get_method_count", "getMethodCount"),
-                    )()
-                ):
-                    sb += str(
-                        int(_api_value(it, "get_method_access", "getMethodAccess")(pos))
-                    )
-                    pos += 1
-                ET.SubElement(node, "MethodAccess").text = sb
-            else:
-                sb = ""
-                pos = 1
-                while (
-                    pos
-                    <= getattr(
-                        it,
-                        "get_attribute_count",
-                        _api_value(it, "get_attribute_count", "getAttributeCount"),
-                    )()
-                ):
-                    # Set highest bit to save integer with two chars.
-                    value = int(_api_value(it, "get_access3", "getAccess3")(pos))
-                    value |= 0x8000
-                    sb += f"{value:02X}"
-                    pos += 1
-                ET.SubElement(node, "Access3").text = sb
-                sb = ""
-                pos = 1
-                while (
-                    pos
-                    <= getattr(
-                        it,
-                        "get_method_count",
-                        _api_value(it, "get_method_count", "getMethodCount"),
-                    )()
-                ):
-                    # Set highest bit to save integer with two chars.
-                    value = 0x8000 | _api_value(
-                        it, "get_method_access3", "getMethodAccess3"
-                    )(pos)
-                    sb += f"{value:02X}"
-                    pos += 1
-                ET.SubElement(node, "MethodAccess3").text = sb
+            version = (
+                2 if it.object_type == ObjectType.ASSOCIATION_SHORT_NAME else lnVersion
+            )
+            _xml_access_rights.write_access_rights(node, it, version)
 
             if not settings or settings.values:
                 writer.objects = []

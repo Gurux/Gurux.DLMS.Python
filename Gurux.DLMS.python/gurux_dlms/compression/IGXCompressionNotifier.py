@@ -33,6 +33,7 @@ from .._api_migration import _canonical_api, _deprecated_method, _interface_base
 ABC = _interface_base()
 
 
+# pylint: disable=too-few-public-methods
 class IGXCompressionNotifier(ABC):
     """
     Interface for handling V.44 compression operations.

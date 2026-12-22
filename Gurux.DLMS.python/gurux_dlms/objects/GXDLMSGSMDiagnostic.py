@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSGSMDiagnostic; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -226,34 +224,34 @@ class GXDLMSGSMDiagnostic(GXDLMSObject, IGXDLMSBase):
             ret = self.packet_switch_status
         elif e.index == 6:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            bb.set_uint8(DataType.STRUCTURE)
             if self.version == 0:
-                _api_value(bb, "set_uint8", "setUInt8")(4)
+                bb.set_uint8(4)
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.UINT16,
-                    _api_value(self.cell_info, "cell_id", "cellId"),
+                    self.cell_info.cell_id,
                 )
             else:
-                _api_value(bb, "set_uint8", "setUInt8")(7)
+                bb.set_uint8(7)
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.UINT32,
-                    _api_value(self.cell_info, "cell_id", "cellId"),
+                    self.cell_info.cell_id,
                 )
             _GXCommon.set_data(
                 settings,
                 bb,
                 DataType.UINT16,
-                _api_value(self.cell_info, "location_id", "locationId"),
+                self.cell_info.location_id,
             )
             _GXCommon.set_data(
                 settings,
                 bb,
                 DataType.UINT8,
-                _api_value(self.cell_info, "signal_quality", "signalQuality"),
+                self.cell_info.signal_quality,
             )
             _GXCommon.set_data(settings, bb, DataType.UINT8, self.cell_info.ber)
             if self.version > 0:
@@ -261,54 +259,50 @@ class GXDLMSGSMDiagnostic(GXDLMSObject, IGXDLMSBase):
                     settings,
                     bb,
                     DataType.UINT16,
-                    _api_value(
-                        self.cell_info, "mobile_country_code", "mobileCountryCode"
-                    ),
+                    self.cell_info.mobile_country_code,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.UINT16,
-                    _api_value(
-                        self.cell_info, "mobile_network_code", "mobileNetworkCode"
-                    ),
+                    self.cell_info.mobile_network_code,
                 )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.UINT32,
-                    _api_value(self.cell_info, "channel_number", "channelNumber"),
+                    self.cell_info.channel_number,
                 )
             ret = bb
         elif e.index == 7:
             bb = GXByteBuffer()
-            _api_value(bb, "set_uint8", "setUInt8")(DataType.ARRAY)
+            bb.set_uint8(DataType.ARRAY)
             if self.adjacent_cells is None:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             else:
-                _api_value(bb, "set_uint8", "setUInt8")(len(self.adjacent_cells))
+                bb.set_uint8(len(self.adjacent_cells))
             for it in self.adjacent_cells:
-                _api_value(bb, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(bb, "set_uint8", "setUInt8")(2)
+                bb.set_uint8(DataType.STRUCTURE)
+                bb.set_uint8(2)
                 if self.version == 0:
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT16,
-                        _api_value(it, "cell_id", "cellId"),
+                        it.cell_id,
                     )
                 else:
                     _GXCommon.set_data(
                         settings,
                         bb,
                         DataType.UINT32,
-                        _api_value(it, "cell_id", "cellId"),
+                        it.cell_id,
                     )
                 _GXCommon.set_data(
                     settings,
                     bb,
                     DataType.UINT8,
-                    _api_value(it, "signal_quality", "signalQuality"),
+                    it.signal_quality,
                 )
             ret = bb
         elif e.index == 8:
@@ -345,31 +339,21 @@ class GXDLMSGSMDiagnostic(GXDLMSObject, IGXDLMSBase):
             self.packet_switch_status = GsmPacketSwitchStatus(e.value)
         elif e.index == 6:
             if e.value:
-                _api_slot(self.cell_info, "cell_id", "cellId").value = e.value[0]
-                _api_slot(self.cell_info, "location_id", "locationId").value = e.value[
-                    1
-                ]
-                _api_slot(self.cell_info, "signal_quality", "signalQuality").value = (
-                    e.value[2]
-                )
+                self.cell_info.cell_id = e.value[0]
+                self.cell_info.location_id = e.value[1]
+                self.cell_info.signal_quality = e.value[2]
                 self.cell_info.ber = e.value[3]
                 if self.version > 0:
-                    _api_slot(
-                        self.cell_info, "mobile_country_code", "mobileCountryCode"
-                    ).value = e.value[4]
-                    _api_slot(
-                        self.cell_info, "mobile_network_code", "mobileNetworkCode"
-                    ).value = e.value[5]
-                    _api_slot(
-                        self.cell_info, "channel_number", "channelNumber"
-                    ).value = e.value[6]
+                    self.cell_info.mobile_country_code = e.value[4]
+                    self.cell_info.mobile_network_code = e.value[5]
+                    self.cell_info.channel_number = e.value[6]
         elif e.index == 7:
             self.adjacent_cells = []
             if e.value:
                 for it in e.value:
                     ac = GXAdjacentCell()
-                    _api_slot(ac, "cell_id", "cellId").value = it[0]
-                    _api_slot(ac, "signal_quality", "signalQuality").value = it[1]
+                    ac.cell_id = it[0]
+                    ac.signal_quality = it[1]
                     self.adjacent_cells.append(ac)
         elif e.index == 8:
             if isinstance(e.value, bytearray):
@@ -385,101 +369,63 @@ class GXDLMSGSMDiagnostic(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.operator = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Operator")
-        self.status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("Status")
-        self.circuit_switch_status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CircuitSwitchStatus")
-        self.packet_switch_status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("PacketSwitchStatus")
-        if _api_value(reader, "is_start_element", "isStartElement")("CellInfo", True):
-            _api_slot(self.cell_info, "cell_id", "cellId").value = _api_value(
-                reader, "read_element_content_as_long", "readElementContentAsLong"
-            )("CellId")
-            _api_slot(self.cell_info, "location_id", "locationId").value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("LocationId")
-            _api_slot(self.cell_info, "signal_quality", "signalQuality").value = (
-                _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SignalQuality")
+        self.operator = reader.read_element_content_as_string("Operator")
+        self.status = reader.read_element_content_as_int("Status")
+        self.circuit_switch_status = reader.read_element_content_as_int(
+            "CircuitSwitchStatus"
+        )
+        self.packet_switch_status = reader.read_element_content_as_int(
+            "PacketSwitchStatus"
+        )
+        if reader.is_start_element("CellInfo", True):
+            self.cell_info.cell_id = reader.read_element_content_as_long("CellId")
+            self.cell_info.location_id = reader.read_element_content_as_int(
+                "LocationId"
             )
-            self.cell_info.ber = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Ber")
-            _api_value(reader, "read_end_element", "readEndElement")("CellInfo")
+            self.cell_info.signal_quality = reader.read_element_content_as_int(
+                "SignalQuality"
+            )
+            self.cell_info.ber = reader.read_element_content_as_int("Ber")
+            reader.read_end_element("CellInfo")
         self.adjacent_cells = []
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "AdjacentCells", True
-        ):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("AdjacentCells", True):
+            while reader.is_start_element("Item", True):
                 it = GXAdjacentCell()
-                _api_slot(it, "cell_id", "cellId").value = _api_value(
-                    reader, "read_element_content_as_long", "readElementContentAsLong"
-                )("CellId")
-                _api_slot(it, "signal_quality", "signalQuality").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("SignalQuality")
+                it.cell_id = reader.read_element_content_as_long("CellId")
+                it.signal_quality = reader.read_element_content_as_int("SignalQuality")
                 self.adjacent_cells.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")("AdjacentCells")
-        self.capture_time = _api_value(
-            reader, "read_element_content_as_date_time", "readElementContentAsDateTime"
-        )("CaptureTime")
+            reader.read_end_element("AdjacentCells")
+        self.capture_time = reader.read_element_content_as_date_time("CaptureTime")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_object", "writeElementObject")(
-            "Operator", self.operator
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Status", int(self.status)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_object("Operator", self.operator)
+        writer.write_element_string("Status", int(self.status))
+        writer.write_element_string(
             "CircuitSwitchStatus", int(self.circuit_switch_status)
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "PacketSwitchStatus", int(self.packet_switch_status)
         )
         if self.cell_info:
-            _api_value(writer, "write_start_element", "writeStartElement")("CellInfo")
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "CellId", _api_value(self.cell_info, "cell_id", "cellId")
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "LocationId", _api_value(self.cell_info, "location_id", "locationId")
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("CellInfo")
+            writer.write_element_string("CellId", self.cell_info.cell_id)
+            writer.write_element_string("LocationId", self.cell_info.location_id)
+            writer.write_element_string(
                 "SignalQuality",
-                _api_value(self.cell_info, "signal_quality", "signalQuality"),
+                self.cell_info.signal_quality,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "Ber", self.cell_info.ber
-            )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_element_string("Ber", self.cell_info.ber)
+            writer.write_end_element()
         if self.adjacent_cells:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "AdjacentCells"
-            )
+            writer.write_start_element("AdjacentCells")
             for it in self.adjacent_cells:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "CellId", _api_value(it, "cell_id", "cellId")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SignalQuality", _api_value(it, "signal_quality", "signalQuality")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CaptureTime", self.capture_time
-        )
+                writer.write_start_element("Item")
+                writer.write_element_string("CellId", it.cell_id)
+                writer.write_element_string("SignalQuality", it.signal_quality)
+                writer.write_end_element()
+            writer.write_end_element()
+        writer.write_element_string("CaptureTime", self.capture_time)
 
     adjacent_cells, adjacentCells = _migrated_attribute(
         "adjacentCells", "adjacent_cells"

@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSDisconnectControl; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -182,8 +181,14 @@ class GXDLMSDisconnectControl(GXDLMSObject, IGXDLMSBase):
         return (
             _GXLocalizer.gettext("Remote disconnect"),
             _GXLocalizer.gettext("Remote reconnect"),
-        ) + ((_GXLocalizer.gettext("Manual disconnect"),
-              _GXLocalizer.gettext("Manual reconnect")) if self.version >= 2 else ())
+        ) + (
+            (
+                _GXLocalizer.gettext("Manual disconnect"),
+                _GXLocalizer.gettext("Manual reconnect"),
+            )
+            if self.version >= 2
+            else ()
+        )
 
     getMethodNames = _deprecated_method(
         get_method_names, "getMethodNames", "get_method_names"
@@ -251,30 +256,15 @@ class GXDLMSDisconnectControl(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.output_state = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("OutputState")
-            != 0
-        )
-        self.control_state = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ControlState")
-        self.control_mode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ControlMode")
+        self.output_state = reader.read_element_content_as_int("OutputState") != 0
+        self.control_state = reader.read_element_content_as_int("ControlState")
+        self.control_mode = reader.read_element_content_as_int("ControlMode")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "OutputState", self.output_state
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ControlState", int(self.control_state)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ControlMode", int(self.control_mode)
-        )
+        writer.write_element_string("OutputState", self.output_state)
+        writer.write_element_string("ControlState", int(self.control_state))
+        writer.write_element_string("ControlMode", int(self.control_mode))
 
     control_mode, controlMode = _migrated_attribute("controlMode", "control_mode")
     control_state, controlState = _migrated_attribute("controlState", "control_state")

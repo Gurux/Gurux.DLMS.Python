@@ -30,6 +30,7 @@ from ._cosem_support import _CosemObject, _alias
 from ..enums import DataType, ObjectType
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSZigBeeSasStartup(_CosemObject):
     """Implement ZigBeeSasStartup attributes and protocol serialization.
 

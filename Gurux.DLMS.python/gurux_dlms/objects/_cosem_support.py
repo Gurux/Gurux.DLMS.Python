@@ -35,7 +35,6 @@ import datetime
 import warnings
 
 from .._api_migration import (
-    _api_slot,
     _api_value,
     _canonical_api,
     _deprecated_property,
@@ -121,6 +120,7 @@ def _integer(value, data_type):
 
 def _convert_capture_objects(descriptor, value, settings):
     """Resolve capture sources and validate any protection restrictions."""
+    # pylint: disable=import-outside-toplevel
     from .._GXObjectFactory import _GXObjectFactory
 
     result = []
@@ -128,21 +128,17 @@ def _convert_capture_objects(descriptor, value, settings):
         if not isinstance(item, (list, tuple)) or len(item) != (
             5 if descriptor == "protected_objects" else 4
         ):
-            raise ValueError(
-                _GXLocalizer.gettext("Invalid capture object definition.")
-            )
+            raise ValueError(_GXLocalizer.gettext("Invalid capture object definition."))
         class_id = _integer(item[0], DataType.UINT16)
         logical_name = _convert("logical_name", item[1], settings)
         attribute_index = _integer(item[2], DataType.INT8)
         data_index = _integer(item[3], DataType.UINT16)
         target = (
-            settings.objects.find_by_ln(class_id, logical_name)
-            if settings
-            else None
+            settings.objects.find_by_ln(class_id, logical_name) if settings else None
         )
         if target is None:
             target = _GXObjectFactory.create_object(class_id)
-            _api_slot(target, "logical_name", "logicalName").value = logical_name
+            target.logical_name = logical_name
         capture = GXDLMSCaptureObject(attribute_index, data_index)
         if descriptor == "protected_objects":
             restriction_type, restriction = _convert(
@@ -155,9 +151,7 @@ def _convert_capture_objects(descriptor, value, settings):
             capture.restriction.type = restriction_type
             if restriction_type:
                 bound_type = (
-                    DataType.OCTET_STRING
-                    if restriction_type == 1
-                    else DataType.UINT32
+                    DataType.OCTET_STRING if restriction_type == 1 else DataType.UINT32
                 )
                 capture.restriction.from_, capture.restriction.to = _convert(
                     ("structure", (bound_type, bound_type)), restriction, settings
@@ -215,6 +209,7 @@ def _convert(descriptor, value, settings=None):
     if descriptor == "datetime_octets":
         return _convert(DataType.DATETIME, value, settings)
     if descriptor == "reference":
+        # pylint: disable=import-outside-toplevel
         from .GXDLMSTcpUdpSetup import GXDLMSTcpUdpSetup
 
         if value is None:
@@ -280,19 +275,13 @@ def _native(descriptor, value, version=1):
         result = GXArray()
         for target, capture in value or []:
             fields = [
-                _native(
-                    DataType.UINT16, _api_value(target, "object_type", "objectType")
-                ),
-                _GXCommon.logical_name_to_bytes(
-                    _api_value(target, "logical_name", "logicalName")
-                ),
+                _native(DataType.UINT16, target.object_type),
+                _GXCommon.logical_name_to_bytes(target.logical_name),
                 _native(
                     DataType.INT8,
-                    _api_value(capture, "attribute_index", "attributeIndex"),
+                    capture.attribute_index,
                 ),
-                _native(
-                    DataType.UINT16, _api_value(capture, "data_index", "dataIndex")
-                ),
+                _native(DataType.UINT16, capture.data_index),
             ]
             if descriptor == "protected_objects":
                 restriction = capture.restriction
@@ -335,9 +324,7 @@ def _native(descriptor, value, version=1):
         return _native(DataType.OCTET_STRING, _native(DataType.DATETIME, value))
     if descriptor == "reference":
         return (
-            _GXCommon.logical_name_to_bytes(
-                _api_value(value, "logical_name", "logicalName")
-            )
+            _GXCommon.logical_name_to_bytes(value.logical_name)
             if value
             else bytearray(6)
         )
@@ -435,7 +422,7 @@ def _write_value(settings, buffer, data_type, value):
             buffer.set(value)
             return
     if data_type in (DataType.ARRAY, DataType.STRUCTURE):
-        _api_value(buffer, "set_uint8", "setUInt8")(data_type)
+        buffer.set_uint8(data_type)
         _GXCommon.set_object_count(len(value), buffer)
         for item in value:
             _write_value(
@@ -464,6 +451,7 @@ def _event(settings, target, index, parameters=None):
 
 def _settings(settings):
     """Supply the existing codec with a session when a local operation has none."""
+    # pylint: disable=import-outside-toplevel
     from ..GXDLMSSettings import GXDLMSSettings
 
     return settings if settings is not None else GXDLMSSettings(False, None)
@@ -481,6 +469,7 @@ def _decode(settings, encoded):
 
 def _decode_choices(settings, encoded):
     """Decode AXDR while retaining explicit UTF-8, BCD and compact-array choices."""
+    # pylint: disable=import-outside-toplevel
     from .gx_schc_target_value import GXSchcTargetValue
 
     data = GXByteBuffer(encoded)
@@ -488,7 +477,7 @@ def _decode_choices(settings, encoded):
     def read_value():
         """Read one recursively nested value from the shared bounded buffer."""
         start = data.position
-        data_type = DataType(_api_value(data, "get_uint8", "getUInt8")())
+        data_type = DataType(data.get_uint8())
         if data_type in (DataType.ARRAY, DataType.STRUCTURE):
             count = _GXCommon.get_object_count(data)
             values = [read_value() for _ in range(count)]
@@ -520,15 +509,14 @@ def _read_attribute(settings, server, target, index):
     if server is not None:
         _api_value(server, "on_pre_read", "onPreRead")([event])
     if not event.handled:
-        event.value = _api_value(target, "get_value", "getValue")(settings, event)
+        event.value = target.get_value(settings, event)
     if server is not None:
         _api_value(server, "on_post_read", "onPostRead")([event])
     if event.error:
         raise GXDLMSException(event.error)
-    data_type = _api_value(target, "get_data_type", "getDataType")(index)
+    data_type = target.get_data_type(index)
     if isinstance(event.value, (bytes, bytearray)) and (
-        _api_value(event, "byte_array", "byteArray")
-        or data_type in (DataType.ARRAY, DataType.STRUCTURE)
+        event.byte_array or data_type in (DataType.ARRAY, DataType.STRUCTURE)
     ):
         return _decode(settings, event.value)
     return _native(data_type, event.value)
@@ -542,6 +530,7 @@ def _read_xml_value(element):
         return GXArray(values) if data_type == DataType.ARRAY else _structure(values)
     text = element.text
     if data_type in (DataType.STRING_UTF8, DataType.BCD, DataType.COMPACT_ARRAY):
+        # pylint: disable=import-outside-toplevel
         from .gx_schc_target_value import GXSchcTargetValue
 
         value = (
@@ -587,9 +576,7 @@ def _write_xml_value(writer, tag, value):
         data_type, value = value.dlms_type, value.value
     else:
         data_type = _GXCommon.get_dlms_data_type(value)
-    node = _api_value(writer, "write_start_element", "writeStartElement")(
-        tag, "Type", str(int(data_type))
-    )
+    node = writer.write_start_element(tag, "Type", str(int(data_type)))
     if data_type in (DataType.ARRAY, DataType.STRUCTURE):
         for item in value:
             _write_xml_value(writer, "Item", item)
@@ -601,9 +588,7 @@ def _write_xml_value(writer, tag, value):
             if data_type == DataType.TIME
             else "%m/%d/%Y" if data_type == DataType.DATE else "%m/%d/%Y %H:%M:%S"
         )
-        node.text = _api_value(value, "to_format_meter_string", "toFormatMeterString")(
-            pattern
-        )
+        node.text = value.to_format_meter_string(pattern)
         encoded = GXByteBuffer()
         _write_value(None, encoded, data_type, value)
         node.set("Raw", GXByteBuffer.hex(encoded.array()[1:]))
@@ -612,7 +597,7 @@ def _write_xml_value(writer, tag, value):
         node.text = "1" if value else "0"
     elif value is not None:
         node.text = str(value)
-    _api_value(writer, "write_end_element", "writeEndElement")()
+    writer.write_end_element()
 
 
 class _CosemStructure:
@@ -629,7 +614,8 @@ class _CosemStructure:
     def field_definitions(cls, version=1):
         """Return the record fields available in this COSEM version."""
         if version == 0 and cls.__name__ in (
-            "GXDLMSHybridRfPosEntry", "GXDLMSHybridRoutingTable"
+            "GXDLMSHybridRfPosEntry",
+            "GXDLMSHybridRoutingTable",
         ):
             return cls._FIELDS[:7]
         return cls._FIELDS
@@ -690,8 +676,7 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
     def get_values(self) -> list:
         """Return the logical name and native fields in attribute-index order."""
         return [self.logical_name] + [
-            self._read_field(fields)
-            for fields, _, _ in self.field_definitions()
+            self._read_field(fields) for fields, _, _ in self.field_definitions()
         ]
 
     def _read_field(self, fields):
@@ -747,8 +732,7 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
     def get_names(self) -> tuple:
         """Return localized attribute labels in attribute-index order."""
         return (_GXLocalizer.gettext("Logical name"),) + tuple(
-            _GXLocalizer.gettext(tag)
-            for _, tag, _ in self.field_definitions()
+            _GXLocalizer.gettext(tag) for _, tag, _ in self.field_definitions()
         )
 
     @_canonical_api("getMethodNames", "get_method_names", "instance", {}, "method")
@@ -805,7 +789,7 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
             value = self._read_field(fields)
             if self.get_data_type(e.index) in (DataType.ARRAY, DataType.STRUCTURE):
                 result = _encode(settings, descriptor, value, self.version)
-                _api_slot(e, "byte_array", "byteArray").value = True
+                e.byte_array = True
                 return result
             return _native(descriptor, value, self.version)
         except (ValueError, TypeError, OverflowError, AttributeError):
@@ -867,12 +851,14 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
         Missing elements retain constructor defaults. Invalid persisted values
         raise ValueError instead of silently assigning a partial structure.
         """
+        # pylint: disable=import-outside-toplevel
         from ._cosem_xml import load_object
 
         load_object(self, reader, self._XML_FIELDS)
 
     def save(self, writer) -> None:
         """Write typed attribute elements using the existing Gurux XML writer."""
+        # pylint: disable=import-outside-toplevel
         from ._cosem_xml import save_object
 
         save_object(self, writer, self._XML_FIELDS)
@@ -885,8 +871,8 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
                 target = getattr(self, fields)
                 if target is not None:
                     resolved = reader.objects.find_by_ln(
-                        _api_value(target, "object_type", "objectType"),
-                        _api_value(target, "logical_name", "logicalName"),
+                        target.object_type,
+                        target.logical_name,
                     )
                     if resolved is not None:
                         setattr(self, fields, resolved)
@@ -894,8 +880,8 @@ class _CosemObject(GXDLMSObject, IGXDLMSBase):
                 captures = getattr(self, fields)
                 for position, (target, capture) in enumerate(captures):
                     resolved = reader.objects.find_by_ln(
-                        _api_value(target, "object_type", "objectType"),
-                        _api_value(target, "logical_name", "logicalName"),
+                        target.object_type,
+                        target.logical_name,
                     )
                     if resolved is not None:
                         captures[position] = (resolved, capture)

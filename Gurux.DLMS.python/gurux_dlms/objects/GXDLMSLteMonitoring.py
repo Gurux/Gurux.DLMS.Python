@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSLteMonitoring; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -161,7 +159,7 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
         if e.index == 1:
             ret = _GXCommon.logical_name_to_bytes(self.logical_name)
         elif e.index == 2:
-            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            buff.set_uint8(DataType.STRUCTURE)
             if self.version == 0:
                 _GXCommon.set_object_count(5, buff)
                 _GXCommon.set_data(
@@ -174,23 +172,19 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
                     settings,
                     buff,
                     DataType.UINT8,
-                    _api_value(
-                        self.__qualityOfService, "signal_quality", "signalQuality"
-                    ),
+                    self.__qualityOfService.signal_quality,
                 )
                 _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.UINT8,
-                    _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
+                    self.__qualityOfService.signal_level,
                 )
                 _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    _api_value(
-                        self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"
-                    ),
+                    self.__networkParameters.q_rxlev_min_ce,
                 )
             else:
                 _GXCommon.set_object_count(9, buff)
@@ -213,35 +207,31 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
                     settings,
                     buff,
                     DataType.UINT32,
-                    _api_value(self.__networkParameters, "te_drx", "teDRX"),
+                    self.__networkParameters.te_drx,
                 )
                 _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.UINT16,
-                    _api_value(self.__networkParameters, "t_ptw", "tPTW"),
+                    self.__networkParameters.t_ptw,
                 )
                 _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    _api_value(self.__networkParameters, "q_rxlev_min", "qRxlevMin"),
+                    self.__networkParameters.q_rxlev_min,
                 )
                 _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    _api_value(
-                        self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"
-                    ),
+                    self.__networkParameters.q_rxlev_min_ce,
                 )
                 _GXCommon.set_data(
                     settings,
                     buff,
                     DataType.INT8,
-                    _api_value(
-                        self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"
-                    ),
+                    self.__networkParameters.q_rx_lev_min_ce1,
                 )
             ret = buff.array()
 
@@ -249,41 +239,31 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             if self.version == 0:
                 e.error = ErrorCode.READ_WRITE_DENIED
                 return None
-            _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+            buff.set_uint8(DataType.STRUCTURE)
             _GXCommon.set_object_count(4, buff)
             _GXCommon.set_data(
                 settings,
                 buff,
                 DataType.INT8,
-                _api_value(
-                    self.__qualityOfService, "signal_quality", "signalQuality"
-                ),
+                self.__qualityOfService.signal_quality,
             )
             _GXCommon.set_data(
                 settings,
                 buff,
                 DataType.INT8,
-                _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
+                self.__qualityOfService.signal_level,
             )
             _GXCommon.set_data(
                 settings,
                 buff,
                 DataType.INT8,
-                _api_value(
-                    self.__qualityOfService,
-                    "signal_to_noise_ratio",
-                    "signalToNoiseRatio",
-                ),
+                self.__qualityOfService.signal_to_noise_ratio,
             )
             _GXCommon.set_data(
                 settings,
                 buff,
                 DataType.ENUM,
-                _api_value(
-                    self.__qualityOfService,
-                    "coverage_enhancement",
-                    "coverageEnhancement",
-                ),
+                self.__qualityOfService.coverage_enhancement,
             )
             ret = buff.array()
         else:
@@ -307,54 +287,30 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
             if self.version == 0:
                 self.__networkParameters.t3402 = s[0]
                 self.__networkParameters.t3412 = s[1]
-                _api_slot(
-                    self.__qualityOfService, "signal_quality", "signalQuality"
-                ).value = s[2]
-                _api_slot(
-                    self.__qualityOfService, "signal_level", "signalLevel"
-                ).value = s[3]
-                _api_slot(
-                    self.__qualityOfService,
-                    "signal_to_noise_ratio",
-                    "signalToNoiseRatio",
-                ).value = s[4]
+                self.__qualityOfService.signal_quality = s[2]
+                self.__qualityOfService.signal_level = s[3]
+                self.__qualityOfService.signal_to_noise_ratio = s[4]
             else:
                 self.__networkParameters.t3402 = s[0]
                 self.__networkParameters.t3412 = s[1]
                 self.__networkParameters.t3412ext2 = s[2]
                 self.__networkParameters.t3324 = s[3]
-                _api_slot(self.__networkParameters, "te_drx", "teDRX").value = s[4]
-                _api_slot(self.__networkParameters, "t_ptw", "tPTW").value = s[5]
-                _api_slot(
-                    self.__networkParameters, "q_rxlev_min", "qRxlevMin"
-                ).value = s[6]
-                _api_slot(
-                    self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"
-                ).value = s[7]
-                _api_slot(
-                    self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"
-                ).value = s[8]
+                self.__networkParameters.te_drx = s[4]
+                self.__networkParameters.t_ptw = s[5]
+                self.__networkParameters.q_rxlev_min = s[6]
+                self.__networkParameters.q_rxlev_min_ce = s[7]
+                self.__networkParameters.q_rx_lev_min_ce1 = s[8]
         elif e.index == 3:
             if self.version == 0:
                 e.error = ErrorCode.READ_WRITE_DENIED
             else:
                 s = e.value
-                _api_slot(
-                    self.__qualityOfService, "signal_quality", "signalQuality"
-                ).value = s[0]
-                _api_slot(
-                    self.__qualityOfService, "signal_level", "signalLevel"
-                ).value = s[1]
-                _api_slot(
-                    self.__qualityOfService,
-                    "signal_to_noise_ratio",
-                    "signalToNoiseRatio",
-                ).value = s[2]
-                _api_slot(
-                    self.__qualityOfService,
-                    "coverage_enhancement",
-                    "coverageEnhancement",
-                ).value = LteCoverageEnhancement(s[3])
+                self.__qualityOfService.signal_quality = s[0]
+                self.__qualityOfService.signal_level = s[1]
+                self.__qualityOfService.signal_to_noise_ratio = s[2]
+                self.__qualityOfService.coverage_enhancement = LteCoverageEnhancement(
+                    s[3]
+                )
         else:
             e.error = ErrorCode.READ_WRITE_DENIED
 
@@ -428,121 +384,71 @@ class GXDLMSLteMonitoring(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.__networkParameters.t3402 = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("T3402")
-        self.__networkParameters.t3412 = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("T3412")
-        self.__networkParameters.t3412ext2 = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("T3412ext2")
-        self.__networkParameters.t3324 = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("T3324")
-        _api_slot(self.__networkParameters, "te_drx", "teDRX").value = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TeDRX")
-        _api_slot(self.__networkParameters, "t_ptw", "tPTW").value = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TPTW")
-        _api_slot(self.__networkParameters, "q_rxlev_min", "qRxlevMin").value = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("QRxlevMin")
+        self.__networkParameters.t3402 = reader.read_element_content_as_int("T3402")
+        self.__networkParameters.t3412 = reader.read_element_content_as_int("T3412")
+        self.__networkParameters.t3412ext2 = reader.read_element_content_as_int(
+            "T3412ext2"
         )
-        _api_slot(self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE").value = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("QRxlevMinCE")
+        self.__networkParameters.t3324 = reader.read_element_content_as_int("T3324")
+        self.__networkParameters.te_drx = reader.read_element_content_as_int("TeDRX")
+        self.__networkParameters.t_ptw = reader.read_element_content_as_int("TPTW")
+        self.__networkParameters.q_rxlev_min = reader.read_element_content_as_int(
+            "QRxlevMin"
         )
-        _api_slot(
-            self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"
-        ).value = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )(
+        self.__networkParameters.q_rxlev_min_ce = reader.read_element_content_as_int(
+            "QRxlevMinCE"
+        )
+        self.__networkParameters.q_rx_lev_min_ce1 = reader.read_element_content_as_int(
             "QRxLevMinCE1"
         )
-        _api_slot(self.__qualityOfService, "signal_quality", "signalQuality").value = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("SignalQuality")
+        self.__qualityOfService.signal_quality = reader.read_element_content_as_int(
+            "SignalQuality"
         )
-        _api_slot(self.__qualityOfService, "signal_level", "signalLevel").value = (
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("SignalLevel")
+        self.__qualityOfService.signal_level = reader.read_element_content_as_int(
+            "SignalLevel"
         )
-        _api_slot(
-            self.__qualityOfService, "signal_to_noise_ratio", "signalToNoiseRatio"
-        ).value = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )(
-            "SignalToNoiseRatio"
+        self.__qualityOfService.signal_to_noise_ratio = (
+            reader.read_element_content_as_int("SignalToNoiseRatio")
         )
-        _api_slot(
-            self.__qualityOfService, "coverage_enhancement", "coverageEnhancement"
-        ).value = LteCoverageEnhancement(
-            _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("CoverageEnhancement")
+        self.__qualityOfService.coverage_enhancement = LteCoverageEnhancement(
+            reader.read_element_content_as_int("CoverageEnhancement")
         )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "T3402", self.__networkParameters.t3402
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "T3412", self.__networkParameters.t3412
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "T3412ext2", self.__networkParameters.t3412ext2
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "T3324", self.__networkParameters.t3324
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TeDRX", _api_value(self.__networkParameters, "te_drx", "teDRX")
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TPTW", _api_value(self.__networkParameters, "t_ptw", "tPTW")
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("T3402", self.__networkParameters.t3402)
+        writer.write_element_string("T3412", self.__networkParameters.t3412)
+        writer.write_element_string("T3412ext2", self.__networkParameters.t3412ext2)
+        writer.write_element_string("T3324", self.__networkParameters.t3324)
+        writer.write_element_string("TeDRX", self.__networkParameters.te_drx)
+        writer.write_element_string("TPTW", self.__networkParameters.t_ptw)
+        writer.write_element_string(
             "QRxlevMin",
-            _api_value(self.__networkParameters, "q_rxlev_min", "qRxlevMin"),
+            self.__networkParameters.q_rxlev_min,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "QRxlevMinCE",
-            _api_value(self.__networkParameters, "q_rxlev_min_ce", "qRxlevMinCE"),
+            self.__networkParameters.q_rxlev_min_ce,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "QRxLevMinCE1",
-            _api_value(self.__networkParameters, "q_rx_lev_min_ce1", "qRxLevMinCE1"),
+            self.__networkParameters.q_rx_lev_min_ce1,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "SignalQuality",
-            _api_value(self.__qualityOfService, "signal_quality", "signalQuality"),
+            self.__qualityOfService.signal_quality,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "SignalLevel",
-            _api_value(self.__qualityOfService, "signal_level", "signalLevel"),
+            self.__qualityOfService.signal_level,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "SignalToNoiseRatio",
-            _api_value(
-                self.__qualityOfService, "signal_to_noise_ratio", "signalToNoiseRatio"
-            ),
+            self.__qualityOfService.signal_to_noise_ratio,
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "CoverageEnhancement",
-            int(
-                _api_value(
-                    self.__qualityOfService,
-                    "coverage_enhancement",
-                    "coverageEnhancement",
-                )
-            ),
+            int(self.__qualityOfService.coverage_enhancement),
         )
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

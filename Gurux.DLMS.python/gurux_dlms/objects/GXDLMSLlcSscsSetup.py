@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSLlcSscsSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -204,21 +203,15 @@ class GXDLMSLlcSscsSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.service_node_address = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ServiceNodeAddress")
-        self.base_node_address = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BaseNodeAddress")
+        self.service_node_address = reader.read_element_content_as_int(
+            "ServiceNodeAddress"
+        )
+        self.base_node_address = reader.read_element_content_as_int("BaseNodeAddress")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ServiceNodeAddress", self.service_node_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BaseNodeAddress", self.base_node_address
-        )
+        writer.write_element_string("ServiceNodeAddress", self.service_node_address)
+        writer.write_element_string("BaseNodeAddress", self.base_node_address)
 
     base_node_address, baseNodeAddress = _migrated_attribute(
         "baseNodeAddress", "base_node_address"

@@ -30,6 +30,7 @@ from ._cosem_support import _CosemObject, _alias
 from ..enums import DataType, ObjectType, ErrorCode
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSG3PlcHybridRfMacLayerCounters(_CosemObject):
     """Implement G3PlcHybridRfMacLayerCounters attributes and protocol serialization.
 

@@ -29,8 +29,6 @@
 from __future__ import print_function
 
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _keyword_aliases,
@@ -96,19 +94,13 @@ class _GXAPDU:
             and settings.cipher.security != Security.NONE
         ):
             #  Add sender ACSE-requirements field component.
-            _api_value(data, "set_uint8", "setUInt8")(
-                BerType.CONTEXT | PduType.SENDER_ACSE_REQUIREMENTS
-            )
-            _api_value(data, "set_uint8", "setUInt8")(2)
-            _api_value(data, "set_uint8", "setUInt8")(
-                BerType.BIT_STRING | BerType.OCTET_STRING
-            )
-            _api_value(data, "set_uint8", "setUInt8")(0x80)
-            _api_value(data, "set_uint8", "setUInt8")(
-                BerType.CONTEXT | PduType.MECHANISM_NAME
-            )
+            data.set_uint8(BerType.CONTEXT | PduType.SENDER_ACSE_REQUIREMENTS)
+            data.set_uint8(2)
+            data.set_uint8(BerType.BIT_STRING | BerType.OCTET_STRING)
+            data.set_uint8(0x80)
+            data.set_uint8(BerType.CONTEXT | PduType.MECHANISM_NAME)
             #  Len
-            _api_value(data, "set_uint8", "setUInt8")(7)
+            data.set_uint8(7)
             #  OBJECT IDENTIFIER
             p = [
                 int(0x60),
@@ -129,11 +121,9 @@ class _GXAPDU:
                 if settings.password:
                     callingAuthenticationValue = settings.password
             else:
-                callingAuthenticationValue = _api_value(
-                    settings, "client_to_server_challenge", "ctoSChallenge"
-                )
+                callingAuthenticationValue = settings.client_to_server_challenge
             #  0xAC
-            _api_value(data, "set_uint8", "setUInt8")(
+            data.set_uint8(
                 BerType.CONTEXT
                 | BerType.CONSTRUCTED
                 | PduType.CALLING_AUTHENTICATION_VALUE
@@ -141,11 +131,11 @@ class _GXAPDU:
             #  Len
             if callingAuthenticationValue:
                 len_ = len(callingAuthenticationValue)
-            _api_value(data, "set_uint8", "setUInt8")((2 + len_))
+            data.set_uint8((2 + len_))
             #  Add authentication information.
-            _api_value(data, "set_uint8", "setUInt8")(BerType.CONTEXT)
+            data.set_uint8(BerType.CONTEXT)
             #  Len.
-            _api_value(data, "set_uint8", "setUInt8")(len_)
+            data.set_uint8(len_)
             if len_ != 0:
                 data.set(callingAuthenticationValue)
 
@@ -176,47 +166,41 @@ class _GXAPDU:
     def generate_application_context_name(cls, settings, data, cipher):
         #  ProtocolVersion
         """Code application context name. DLMS settings. Byte buffer where data is saved. Is ciphering settings."""
-        if _api_value(settings, "protocol_version", "protocolVersion"):
-            len_ = len(_api_value(settings, "protocol_version", "protocolVersion"))
-            _api_value(data, "set_uint8", "setUInt8")(
-                BerType.CONTEXT | PduType.PROTOCOL_VERSION
-            )
-            _api_value(data, "set_uint8", "setUInt8")(2)
-            _api_value(data, "set_uint8", "setUInt8")(8 - len_)
-            _GXCommon.set_bit_string(
-                data, _api_value(settings, "protocol_version", "protocolVersion"), False
-            )
+        if settings.protocol_version:
+            len_ = len(settings.protocol_version)
+            data.set_uint8(BerType.CONTEXT | PduType.PROTOCOL_VERSION)
+            data.set_uint8(2)
+            data.set_uint8(8 - len_)
+            _GXCommon.set_bit_string(data, settings.protocol_version, False)
         #  Application context name tag
-        _api_value(data, "set_uint8", "setUInt8")(
+        data.set_uint8(
             (BerType.CONTEXT | BerType.CONSTRUCTED | PduType.APPLICATION_CONTEXT_NAME)
         )
         #  Len
-        _api_value(data, "set_uint8", "setUInt8")(0x09)
-        _api_value(data, "set_uint8", "setUInt8")(BerType.OBJECT_IDENTIFIER)
+        data.set_uint8(0x09)
+        data.set_uint8(BerType.OBJECT_IDENTIFIER)
         #  Len
-        _api_value(data, "set_uint8", "setUInt8")(0x07)
-        ciphered = cipher and _api_value(cipher, "is_ciphered", "isCiphered")()
-        _api_value(data, "set_uint8", "setUInt8")(0x60)
-        _api_value(data, "set_uint8", "setUInt8")(0x85)
-        _api_value(data, "set_uint8", "setUInt8")(0x74)
-        _api_value(data, "set_uint8", "setUInt8")(0x5)
-        _api_value(data, "set_uint8", "setUInt8")(0x8)
-        _api_value(data, "set_uint8", "setUInt8")(0x1)
-        if _api_value(
-            settings, "get_use_logical_name_referencing", "getUseLogicalNameReferencing"
-        )():
+        data.set_uint8(0x07)
+        ciphered = cipher and cipher.is_ciphered()
+        data.set_uint8(0x60)
+        data.set_uint8(0x85)
+        data.set_uint8(0x74)
+        data.set_uint8(0x5)
+        data.set_uint8(0x8)
+        data.set_uint8(0x1)
+        if settings.get_use_logical_name_referencing():
             if ciphered:
-                _api_value(data, "set_uint8", "setUInt8")(3)
+                data.set_uint8(3)
             else:
-                _api_value(data, "set_uint8", "setUInt8")(1)
+                data.set_uint8(1)
         else:
             if ciphered:
-                _api_value(data, "set_uint8", "setUInt8")(4)
+                data.set_uint8(4)
             else:
-                _api_value(data, "set_uint8", "setUInt8")(2)
+                data.set_uint8(2)
 
         #  Add system title.
-        if not _api_value(settings, "is_server", "isServer") and (
+        if not settings.is_server and (
             ciphered
             or settings.authentication
             in (
@@ -225,38 +209,29 @@ class _GXAPDU:
                 Authentication.HIGH_ECDSA,
             )
         ):
-            if len(_api_value(cipher, "system_title", "systemTitle")) != 8:
+            if len(cipher.system_title) != 8:
                 raise ValueError("SystemTitle")
             #  Add calling-AP-title
-            _api_value(data, "set_uint8", "setUInt8")(
+            data.set_uint8(
                 (BerType.CONTEXT | BerType.CONSTRUCTED | PduType.CALLING_AP_TITLE)
             )
             #  LEN
-            _api_value(data, "set_uint8", "setUInt8")(
-                2 + len(_api_value(cipher, "system_title", "systemTitle"))
-            )
-            _api_value(data, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
+            data.set_uint8(2 + len(cipher.system_title))
+            data.set_uint8(BerType.OCTET_STRING)
             #  LEN
-            _api_value(data, "set_uint8", "setUInt8")(
-                len(_api_value(cipher, "system_title", "systemTitle"))
-            )
-            data.set(_api_value(cipher, "system_title", "systemTitle"))
+            data.set_uint8(len(cipher.system_title))
+            data.set(cipher.system_title)
         #  Add CallingAEInvocationId.
-        if (
-            not _api_value(settings, "is_server", "isServer")
-            and _api_value(settings, "user_id", "userId") != -1
-        ):
-            _api_value(data, "set_uint8", "setUInt8")(
+        if not settings.is_server and settings.user_id != -1:
+            data.set_uint8(
                 BerType.CONTEXT | BerType.CONSTRUCTED | PduType.CALLING_AE_INVOCATION_ID
             )
             #  LEN
-            _api_value(data, "set_uint8", "setUInt8")(3)
-            _api_value(data, "set_uint8", "setUInt8")(BerType.INTEGER)
+            data.set_uint8(3)
+            data.set_uint8(BerType.INTEGER)
             #  LEN
-            _api_value(data, "set_uint8", "setUInt8")(1)
-            _api_value(data, "set_uint8", "setUInt8")(
-                _api_value(settings, "user_id", "userId")
-            )
+            data.set_uint8(1)
+            data.set_uint8(settings.user_id)
 
     generateApplicationContextName = _deprecated_method(
         generate_application_context_name,
@@ -271,9 +246,9 @@ class _GXAPDU:
     )
     def get_conformance_to_array(cls, data):
         """Reserved for internal use."""
-        ret = _GXCommon.swap_bits(_api_value(data, "get_uint8", "getUInt8")())
-        ret |= _GXCommon.swap_bits(_api_value(data, "get_uint8", "getUInt8")()) << 8
-        ret |= _GXCommon.swap_bits(_api_value(data, "get_uint8", "getUInt8")()) << 16
+        ret = _GXCommon.swap_bits(data.get_uint8())
+        ret |= _GXCommon.swap_bits(data.get_uint8()) << 8
+        ret |= _GXCommon.swap_bits(data.get_uint8()) << 16
         return ret
 
     getConformanceToArray = _deprecated_method(
@@ -287,15 +262,9 @@ class _GXAPDU:
     )
     def set_conformance_to_array(cls, value, data):
         """Reserved for internal use."""
-        _api_value(data, "set_uint8", "setUInt8")(
-            _GXCommon.swap_bits(int(value) & 0xFF)
-        )
-        _api_value(data, "set_uint8", "setUInt8")(
-            _GXCommon.swap_bits((int(value) >> 8) & 0xFF)
-        )
-        _api_value(data, "set_uint8", "setUInt8")(
-            _GXCommon.swap_bits((int(value) >> 16) & 0xFF)
-        )
+        data.set_uint8(_GXCommon.swap_bits(int(value) & 0xFF))
+        data.set_uint8(_GXCommon.swap_bits((int(value) >> 8) & 0xFF))
+        data.set_uint8(_GXCommon.swap_bits((int(value) >> 16) & 0xFF))
 
     setConformanceToArray = _deprecated_method(
         set_conformance_to_array, "setConformanceToArray", "set_conformance_to_array"
@@ -314,50 +283,40 @@ class _GXAPDU:
     def get_initiate_request(cls, settings, data):
         #  Tag for xDLMS-Initiate request
         """Generate User information initiate request. DLMS settings."""
-        _api_value(data, "set_uint8", "setUInt8")(Command.INITIATE_REQUEST)
+        data.set_uint8(Command.INITIATE_REQUEST)
         #  Usage field for the response allowed component.
         #  Usage field for dedicated-key component.
         if (
             not settings.cipher
             or settings.cipher.security == Security.NONE
-            or not _api_value(settings.cipher, "dedicated_key", "dedicatedKey")
+            or not settings.cipher.dedicated_key
         ):
             #  Not used
-            _api_value(data, "set_uint8", "setUInt8")(0x00)
+            data.set_uint8(0x00)
         else:
-            _api_value(data, "set_uint8", "setUInt8")(1)
-            _GXCommon.set_object_count(
-                len(_api_value(settings.cipher, "dedicated_key", "dedicatedKey")), data
-            )
-            data.set(_api_value(settings.cipher, "dedicated_key", "dedicatedKey"))
+            data.set_uint8(1)
+            _GXCommon.set_object_count(len(settings.cipher.dedicated_key), data)
+            data.set(settings.cipher.dedicated_key)
         #  encoding of the response-allowed component (BOOLEAN DEFAULT TRUE)
         #  usage flag (FALSE, default value TRUE conveyed)
-        _api_value(data, "set_uint8", "setUInt8")(0)
+        data.set_uint8(0)
         #  Usage field of the proposed-quality-of-service component.  Not used
-        if _api_value(settings, "quality_of_service", "qualityOfService") == 0:
-            _api_value(data, "set_uint8", "setUInt8")(0x00)
+        if settings.quality_of_service == 0:
+            data.set_uint8(0x00)
         else:
-            _api_value(data, "set_uint8", "setUInt8")(0x01)
-            _api_value(data, "set_uint8", "setUInt8")(
-                _api_value(settings, "quality_of_service", "qualityOfService")
-            )
+            data.set_uint8(0x01)
+            data.set_uint8(settings.quality_of_service)
 
-        _api_value(data, "set_uint8", "setUInt8")(
-            _api_value(settings, "dlms_version", "dlmsVersion")
-        )
+        data.set_uint8(settings.dlms_version)
         #  Tag for conformance block
-        _api_value(data, "set_uint8", "setUInt8")(0x5F)
-        _api_value(data, "set_uint8", "setUInt8")(0x1F)
+        data.set_uint8(0x5F)
+        data.set_uint8(0x1F)
         #  length of the conformance block
-        _api_value(data, "set_uint8", "setUInt8")(0x04)
+        data.set_uint8(0x04)
         #  encoding the number of unused bits in the bit string
-        _api_value(data, "set_uint8", "setUInt8")(0x00)
-        cls.set_conformance_to_array(
-            _api_value(settings, "proposed_conformance", "proposedConformance"), data
-        )
-        _api_value(data, "set_uint16", "setUInt16")(
-            _api_value(settings, "max_pdu_size", "maxPduSize")
-        )
+        data.set_uint8(0x00)
+        cls.set_conformance_to_array(settings.proposed_conformance, data)
+        data.set_uint16(settings.max_pdu_size)
 
     getInitiateRequest = _deprecated_method(
         get_initiate_request, "getInitiateRequest", "get_initiate_request"
@@ -382,63 +341,49 @@ class _GXAPDU:
     )
     def generate_user_information(cls, settings, cipher, encrypted_data, data):
         """Generate user information. DLMS settings. Generated user information."""
-        _api_value(data, "set_uint8", "setUInt8")(
-            BerType.CONTEXT | BerType.CONSTRUCTED | PduType.USER_INFORMATION
-        )
-        if not cipher or not _api_value(cipher, "is_ciphered", "isCiphered")():
+        data.set_uint8(BerType.CONTEXT | BerType.CONSTRUCTED | PduType.USER_INFORMATION)
+        if not cipher or not cipher.is_ciphered():
             #  Length for AARQ user field
-            _api_value(data, "set_uint8", "setUInt8")(0x10)
+            data.set_uint8(0x10)
             #  Coding the choice for user-information (Octet STRING, universal)
-            _api_value(data, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
+            data.set_uint8(BerType.OCTET_STRING)
             #  Length
-            _api_value(data, "set_uint8", "setUInt8")(0)
+            data.set_uint8(0)
             offset = len(data)
             cls.get_initiate_request(settings, data)
-            _api_value(data, "set_uint8", "setUInt8")(len(data) - offset, offset - 1)
+            data.set_uint8(len(data) - offset, offset - 1)
         else:
             if encrypted_data:
                 #  Length for AARQ user field
-                _api_value(data, "set_uint8", "setUInt8")(
-                    int((4 + len(encrypted_data)))
-                )
+                data.set_uint8(int((4 + len(encrypted_data))))
                 #  Tag
-                _api_value(data, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
-                _api_value(data, "set_uint8", "setUInt8")(
-                    int((2 + len(encrypted_data)))
-                )
+                data.set_uint8(BerType.OCTET_STRING)
+                data.set_uint8(int((2 + len(encrypted_data))))
                 #  Coding the choice for user-information (Octet STRING,
                 #  universal)
-                _api_value(data, "set_uint8", "setUInt8")(
-                    int(Command.GLO_INITIATE_REQUEST)
-                )
-                _api_value(data, "set_uint8", "setUInt8")(len(encrypted_data))
+                data.set_uint8(int(Command.GLO_INITIATE_REQUEST))
+                data.set_uint8(len(encrypted_data))
                 data.set(encrypted_data)
             else:
                 tmp = GXByteBuffer()
                 cls.get_initiate_request(settings, tmp)
                 p = AesGcmParameter(
                     Command.GLO_INITIATE_REQUEST,
-                    _api_value(cipher, "system_title", "systemTitle"),
-                    _api_value(cipher, "block_cipher_key", "blockCipherKey"),
-                    _api_value(cipher, "authentication_key", "authenticationKey"),
+                    cipher.system_title,
+                    cipher.block_cipher_key,
+                    cipher.authentication_key,
                 )
                 p.security = cipher.security
-                _api_slot(p, "security_suite", "securitySuite").value = _api_value(
-                    cipher, "security_suite", "securitySuite"
-                )
-                _api_slot(p, "invocation_counter", "invocationCounter").value = (
-                    _api_value(cipher, "invocation_counter", "invocationCounter")
-                )
+                p.security_suite = cipher.security_suite
+                p.invocation_counter = cipher.invocation_counter
                 crypted = GXCiphering.encrypt(p, tmp.array())
-                _api_slot(cipher, "invocation_counter", "invocationCounter").value = (
-                    1 + _api_value(cipher, "invocation_counter", "invocationCounter")
-                )
+                cipher.invocation_counter = 1 + cipher.invocation_counter
                 #  Length for AARQ user field
-                _api_value(data, "set_uint8", "setUInt8")(2 + len(crypted))
+                data.set_uint8(2 + len(crypted))
                 #  Coding the choice for user-information (Octet string,
                 #  universal)
-                _api_value(data, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
-                _api_value(data, "set_uint8", "setUInt8")(len(crypted))
+                data.set_uint8(BerType.OCTET_STRING)
+                data.set_uint8(len(crypted))
                 data.set(crypted)
 
     generateUserInformation = _deprecated_method(
@@ -461,18 +406,16 @@ class _GXAPDU:
     def generate_aarq(cls, settings, cipher, encrypted_data, data):
         #  AARQ APDU Tag
         """Execute the generate aarq operation using the supplied protocol state."""
-        _api_value(data, "set_uint8", "setUInt8")(
-            BerType.APPLICATION | BerType.CONSTRUCTED
-        )
+        data.set_uint8(BerType.APPLICATION | BerType.CONSTRUCTED)
         #  Length is updated later.
         offset = len(data)
-        _api_value(data, "set_uint8", "setUInt8")(0)
+        data.set_uint8(0)
         # /////////////////////////////////////////
         #  Add Application context name.
         cls.generate_application_context_name(settings, data, cipher)
         cls.get_authentication_string(settings, data, encrypted_data)
         cls.generate_user_information(settings, cipher, encrypted_data, data)
-        _api_value(data, "set_uint8", "setUInt8")((len(data) - offset - 1), offset)
+        data.set_uint8((len(data) - offset - 1), offset)
 
     generateAarq = _deprecated_method(generate_aarq, "generateAarq", "generate_aarq")
 
@@ -482,13 +425,10 @@ class _GXAPDU:
     def get_conformance(cls, value, xml):
         """Return the current conformance value."""
         tmp = 1
-        if (
-            _api_value(xml, "output_type", "outputType")
-            == TranslatorOutputType.SIMPLE_XML
-        ):
+        if xml.output_type == TranslatorOutputType.SIMPLE_XML:
             for it in range(0, 24):
                 if (tmp & value) != 0:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.CONFORMANCE_BIT,
                         "Name",
                         TranslatorSimpleTags.conformanceto_string(tmp),
@@ -513,33 +453,25 @@ class _GXAPDU:
     )
     def parse_user_information(cls, settings, cipher, data, xml):
         """Parse User Information from PDU."""
-        len_ = _api_value(data, "get_uint8", "getUInt8")()
+        len_ = data.get_uint8()
         if len(data) - data.position < len_:
             if xml is None:
                 raise GXDLMSInsufficientDataException(len_, data.available())
-            _api_value(xml, "append_comment", "appendComment")(
-                "Error: Invalid data size."
-            )
+            xml.append_comment("Error: Invalid data size.")
         #  Encoding the choice for user information
-        tag = _api_value(data, "get_uint8", "getUInt8")()
+        tag = data.get_uint8()
         if tag != 0x4:
             raise ValueError("Invalid tag.")
-        len_ = _api_value(data, "get_uint8", "getUInt8")()
+        len_ = data.get_uint8()
         if len(data) - data.position < len_:
             if not xml:
                 raise GXDLMSInsufficientDataException(len_, data.available())
-            _api_value(xml, "append_comment", "appendComment")(
-                "Error: Invalid data size."
-            )
-        if (
-            xml
-            and _api_value(xml, "output_type", "outputType")
-            == TranslatorOutputType.STANDARD_XML
-        ):
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_comment("Error: Invalid data size.")
+        if xml and xml.output_type == TranslatorOutputType.STANDARD_XML:
+            xml.append_line(
                 TranslatorGeneralTags.USER_INFORMATION,
                 None,
-                _api_value(data, "to_hex", "toHex")(False, data.position, len_),
+                data.to_hex(False, data.position, len_),
             )
             data.position = data.position + len_
             return
@@ -549,252 +481,196 @@ class _GXAPDU:
         parse_user_information, "parseUserInformation", "parse_user_information"
     )
 
-    # pylint: disable=too-many-arguments,too-many-locals,unused-argument
+    # pylint: disable=too-many-arguments,too-many-locals,unused-argument,too-many-positional-arguments
     @classmethod
     @_keyword_aliases({"initiateRequest": "initiate_request"})
     def parse(cls, initiate_request, settings, cipher, data, xml, tag2):
         """Execute the parse operation using the supplied protocol state."""
         len_ = 0
         tmp2 = GXByteBuffer()
-        _api_value(tmp2, "set_uint8", "setUInt8")(0)
+        tmp2.set_uint8(0)
         response = tag2 == Command.INITIATE_RESPONSE
         if response:
             if xml:
                 #  <InitiateResponse>
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    Command.INITIATE_RESPONSE
-                )
+                xml.append_start_tag(Command.INITIATE_RESPONSE)
             #  Optional usage field of the negotiated quality of service
             #  component
-            tag = _api_value(data, "get_uint8", "getUInt8")()
+            tag = data.get_uint8()
             if tag != 0:
-                len_ = _api_value(data, "get_uint8", "getUInt8")()
+                len_ = data.get_uint8()
                 data.position = data.position + len_
                 if (
                     len_ == 0
                     and xml
-                    and _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
+                    and xml.output_type == TranslatorOutputType.SIMPLE_XML
                 ):
                     #  NegotiatedQualityOfService
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.NEGOTIATED_QUALITY_OF_SERVICE,
                         "Value",
                         "00",
                     )
         elif tag2 == Command.INITIATE_REQUEST:
             if xml:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    Command.INITIATE_REQUEST
-                )
+                xml.append_start_tag(Command.INITIATE_REQUEST)
             #  Optional usage field of the negotiated quality of service
             #  component
-            tag = _api_value(data, "get_uint8", "getUInt8")()
+            tag = data.get_uint8()
             if tag != 0:
-                len_ = _api_value(data, "get_uint8", "getUInt8")()
+                len_ = data.get_uint8()
                 tmp = bytearray(len_)
                 data.get(tmp)
-                if settings.is_server and (cipher is None or cipher.security==Security.NONE or len_ not in (16,32)):
-                    raise GXDLMSConfirmedServiceError(ConfirmedServiceError.INITIATE_ERROR,ServiceError.INITIATE,0)
-                if settings.cipher:
-                    _api_value(settings.cipher, "set_dedicated_key", "setDedicatedKey")(
-                        tmp
+                if settings.is_server and (
+                    cipher is None
+                    or cipher.security == Security.NONE
+                    or len_ not in (16, 32)
+                ):
+                    raise GXDLMSConfirmedServiceError(
+                        ConfirmedServiceError.INITIATE_ERROR, ServiceError.INITIATE, 0
                     )
+                if settings.cipher:
+                    settings.cipher.set_dedicated_key(tmp)
                 if xml:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.DEDICATED_KEY,
                         None,
                         GXByteBuffer.hex(tmp, False),
                     )
             elif settings.cipher:
-                _api_slot(settings.cipher, "dedicated_key", "dedicatedKey").value = None
+                settings.cipher.dedicated_key = None
             #  Optional usage field of the negotiated quality of service
             #  component
-            tag = _api_value(data, "get_uint8", "getUInt8")()
+            tag = data.get_uint8()
             if tag != 0:
-                len_ = _api_value(data, "get_uint8", "getUInt8")()
+                len_ = data.get_uint8()
                 if xml and (
                     initiate_request
-                    or _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
+                    or xml.output_type == TranslatorOutputType.SIMPLE_XML
                 ):
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.PROPOSED_QUALITY_OF_SERVICE,
                         None,
                         str(len_),
                     )
             else:
-                if (
-                    xml
-                    and _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.STANDARD_XML
-                ):
-                    _api_value(xml, "append_line", "appendLine")(
-                        TranslatorTags.RESPONSE_ALLOWED, None, "true"
-                    )
+                if xml and xml.output_type == TranslatorOutputType.STANDARD_XML:
+                    xml.append_line(TranslatorTags.RESPONSE_ALLOWED, None, "true")
             #  Optional usage field of the proposed quality of service
             #  component
-            tag = _api_value(data, "get_uint8", "getUInt8")()
+            tag = data.get_uint8()
             #  Skip if used.
-            settings.quality_of_service=data.get_int8() if tag else 0
+            settings.quality_of_service = data.get_int8() if tag else 0
         elif tag2 == Command.CONFIRMED_SERVICE_ERROR:
             if xml:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    Command.CONFIRMED_SERVICE_ERROR
-                )
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.STANDARD_XML
-                ):
-                    _api_value(data, "get_uint8", "getUInt8")()
-                    _api_value(xml, "append_start_tag", "appendStartTag")(
-                        TranslatorTags.INITIATE_ERROR
-                    )
-                    type_ = ServiceError(_api_value(data, "get_uint8", "getUInt8")())
+                xml.append_start_tag(Command.CONFIRMED_SERVICE_ERROR)
+                if xml.output_type == TranslatorOutputType.STANDARD_XML:
+                    data.get_uint8()
+                    xml.append_start_tag(TranslatorTags.INITIATE_ERROR)
+                    type_ = ServiceError(data.get_uint8())
                     str_ = TranslatorStandardTags.service_error_to_string(type_)
                     value = TranslatorStandardTags.get_service_error_value(
-                        type_, int(_api_value(data, "get_uint8", "getUInt8")())
+                        type_, int(data.get_uint8())
                     )
-                    _api_value(xml, "append_line", "appendLine")(
-                        "x:" + str_, None, value
-                    )
-                    _api_value(xml, "append_end_tag", "appendEndTag")(
-                        TranslatorTags.INITIATE_ERROR
-                    )
+                    xml.append_line("x:" + str_, None, value)
+                    xml.append_end_tag(TranslatorTags.INITIATE_ERROR)
                 else:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorTags.SERVICE,
                         "Value",
-                        _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(data, "get_uint8", "getUInt8")(), 2
-                        ),
+                        xml.integer_to_hex(data.get_uint8(), 2),
                     )
-                    type_ = ServiceError(_api_value(data, "get_uint8", "getUInt8")())
-                    _api_value(xml, "append_start_tag", "appendStartTag")(
-                        TranslatorTags.SERVICE_ERROR
-                    )
-                    _api_value(xml, "append_line", "appendLine")(
+                    type_ = ServiceError(data.get_uint8())
+                    xml.append_start_tag(TranslatorTags.SERVICE_ERROR)
+                    xml.append_line(
                         TranslatorSimpleTags.service_error_to_string(type_),
                         "Value",
                         TranslatorSimpleTags.get_service_error_value(
-                            type_, int(_api_value(data, "get_uint8", "getUInt8")())
+                            type_, int(data.get_uint8())
                         ),
                     )
-                    _api_value(xml, "append_end_tag", "appendEndTag")(
-                        TranslatorTags.SERVICE_ERROR
-                    )
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    Command.CONFIRMED_SERVICE_ERROR
-                )
+                    xml.append_end_tag(TranslatorTags.SERVICE_ERROR)
+                xml.append_end_tag(Command.CONFIRMED_SERVICE_ERROR)
                 return
             raise GXDLMSConfirmedServiceError(
-                ConfirmedServiceError(_api_value(data, "get_uint8", "getUInt8")()),
-                ServiceError(_api_value(data, "get_uint8", "getUInt8")()),
-                _api_value(data, "get_uint8", "getUInt8")(),
+                ConfirmedServiceError(data.get_uint8()),
+                ServiceError(data.get_uint8()),
+                data.get_uint8(),
             )
         else:
             if xml:
-                _api_value(xml, "append_comment", "appendComment")(
-                    "Error: Failed to descypt data."
-                )
+                xml.append_comment("Error: Failed to descypt data.")
                 data.position = len(data)
                 return
             raise ValueError("Invalid tag.")
         #  Get DLMS version number.
         if not response:
-            _api_slot(settings, "dlms_version", "dlmsVersion").value = _api_value(
-                data, "get_uint8", "getUInt8"
-            )()
-            if _api_value(settings, "dlms_version", "dlmsVersion") != 6:
-                if not _api_value(settings, "is_server", "isServer"):
+            settings.dlms_version = data.get_uint8()
+            if settings.dlms_version != 6:
+                if not settings.is_server:
                     raise ValueError("Invalid DLMS version number.")
             #  ProposedDlmsVersionNumber
             if xml and (
-                initiate_request
-                or _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.SIMPLE_XML
+                initiate_request or xml.output_type == TranslatorOutputType.SIMPLE_XML
             ):
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     TranslatorGeneralTags.PROPOSED_DLMS_VERSION_NUMBER,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(
-                        _api_value(settings, "dlms_version", "dlmsVersion"), 2
-                    ),
+                    xml.integer_to_hex(settings.dlms_version, 2),
                 )
         else:
-            if _api_value(data, "get_uint8", "getUInt8")() != 6:
+            if data.get_uint8() != 6:
                 raise ValueError("Invalid DLMS version number.")
             if xml and (
-                initiate_request
-                or _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.SIMPLE_XML
+                initiate_request or xml.output_type == TranslatorOutputType.SIMPLE_XML
             ):
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     TranslatorGeneralTags.NEGOTIATED_DLMS_VERSION_NUMBER,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(
-                        _api_value(settings, "dlms_version", "dlmsVersion"), 2
-                    ),
+                    xml.integer_to_hex(settings.dlms_version, 2),
                 )
         #  Tag for conformance block
-        tag = _api_value(data, "get_uint8", "getUInt8")()
+        tag = data.get_uint8()
         if tag != 0x5F:
             raise ValueError("Invalid tag.")
         #  Old Way...
-        if _api_value(data, "get_uint8", "getUInt8")(data.position) == 0x1F:
-            _api_value(data, "get_uint8", "getUInt8")()
-        len_ = _api_value(data, "get_uint8", "getUInt8")()
+        if data.get_uint8(data.position) == 0x1F:
+            data.get_uint8()
+        len_ = data.get_uint8()
         #  The number of unused bits in the bit string.
-        tag = _api_value(data, "get_uint8", "getUInt8")()
+        tag = data.get_uint8()
         v = cls.get_conformance_to_array(data)
-        if _api_value(settings, "is_server", "isServer"):
-            _api_slot(
-                settings, "negotiated_conformance", "negotiatedConformance"
-            ).value = v & _api_value(
-                settings, "proposed_conformance", "proposedConformance"
-            )
+        if settings.is_server:
+            settings.negotiated_conformance = v & settings.proposed_conformance
             if xml:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorGeneralTags.PROPOSED_CONFORMANCE
-                )
+                xml.append_start_tag(TranslatorGeneralTags.PROPOSED_CONFORMANCE)
                 cls.get_conformance(v, xml)
         else:
             if xml:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorGeneralTags.NEGOTIATED_CONFORMANCE
-                )
+                xml.append_start_tag(TranslatorGeneralTags.NEGOTIATED_CONFORMANCE)
                 cls.get_conformance(v, xml)
-            _api_slot(
-                settings, "negotiated_conformance", "negotiatedConformance"
-            ).value = v
+            settings.negotiated_conformance = v
         if not response:
             #  Proposed max PDU size.
-            pdu = _api_value(data, "get_uint16", "getUInt16")()
-            _api_slot(settings, "max_pdu_size", "maxPduSize").value = pdu
+            pdu = data.get_uint16()
+            settings.max_pdu_size = pdu
             if xml:
                 #  ProposedConformance closing
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(xml, "append_end_tag", "appendEndTag")(
-                        TranslatorGeneralTags.PROPOSED_CONFORMANCE
-                    )
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
+                    xml.append_end_tag(TranslatorGeneralTags.PROPOSED_CONFORMANCE)
                 elif initiate_request:
                     xml.append(TranslatorGeneralTags.PROPOSED_CONFORMANCE, False)
                 #  ProposedMaxPduSize
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     TranslatorGeneralTags.PROPOSED_MAX_PDU_SIZE,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(pdu, 4),
+                    xml.integer_to_hex(pdu, 4),
                 )
             #  If client asks too high PDU.
-            if pdu > _api_value(settings, "max_server_pdu_size", "maxServerPDUSize"):
-                settings.setMaxPduSize = _api_value(
-                    settings, "max_server_pdu_size", "maxServerPDUSize"
-                )
+            if pdu > settings.max_server_pdu_size:
+                settings.setMaxPduSize = settings.max_server_pdu_size
         else:
-            pdu = _api_value(data, "get_uint16", "getUInt16")()
+            pdu = data.get_uint16()
             if xml is None and pdu < 64:
                 raise GXDLMSConfirmedServiceError(
                     ConfirmedServiceError.INITIATE_ERROR,
@@ -802,83 +678,54 @@ class _GXAPDU:
                     Service.PDU_SIZE,
                 )
             #  Max PDU size.
-            _api_slot(settings, "max_pdu_size", "maxPduSize").value = pdu
+            settings.max_pdu_size = pdu
             if xml:
                 #  NegotiatedConformance closing
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(xml, "append_end_tag", "appendEndTag")(
-                        TranslatorGeneralTags.NEGOTIATED_CONFORMANCE
-                    )
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
+                    xml.append_end_tag(TranslatorGeneralTags.NEGOTIATED_CONFORMANCE)
                 elif initiate_request:
                     xml.append(TranslatorGeneralTags.NEGOTIATED_CONFORMANCE, False)
                 #  NegotiatedMaxPduSize
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     TranslatorGeneralTags.NEGOTIATED_MAX_PDU_SIZE,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(
-                        _api_value(settings, "max_pdu_size", "maxPduSize"), 4
-                    ),
+                    xml.integer_to_hex(settings.max_pdu_size, 4),
                 )
         if response:
             #  VAA Name
-            tag = _api_value(data, "get_uint16", "getUInt16")()
+            tag = data.get_uint16()
             if xml:
                 if (
                     initiate_request
-                    or _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
+                    or xml.output_type == TranslatorOutputType.SIMPLE_XML
                 ):
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.VAA_NAME,
                         "Value",
-                        _api_value(xml, "integer_to_hex", "integerToHex")(tag, 4),
+                        xml.integer_to_hex(tag, 4),
                     )
             if tag == 0x0007:
                 if initiate_request:
-                    _api_value(
-                        settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(True)
+                    settings.set_use_logical_name_referencing(True)
                 else:
                     #  If LN
-                    if (
-                        not _api_value(
-                            settings,
-                            "get_use_logical_name_referencing",
-                            "getUseLogicalNameReferencing",
-                        )()
-                        and xml is None
-                    ):
+                    if not settings.get_use_logical_name_referencing() and xml is None:
                         raise ValueError("Invalid VAA.")
             elif tag == 0xFA00:
                 #  If SN
                 if initiate_request:
-                    _api_value(
-                        settings,
-                        "set_use_logical_name_referencing",
-                        "setUseLogicalNameReferencing",
-                    )(False)
+                    settings.set_use_logical_name_referencing(False)
                 else:
-                    if _api_value(
-                        settings,
-                        "get_use_logical_name_referencing",
-                        "getUseLogicalNameReferencing",
-                    )():
+                    if settings.get_use_logical_name_referencing():
                         raise ValueError("Invalid VAA.")
             else:
                 #  Unknown VAA.
                 raise ValueError("Invalid VAA.")
             if xml:
                 #  <InitiateResponse>
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    Command.INITIATE_RESPONSE
-                )
+                xml.append_end_tag(Command.INITIATE_RESPONSE)
         elif xml:
-            _api_value(xml, "append_end_tag", "appendEndTag")(Command.INITIATE_REQUEST)
+            xml.append_end_tag(Command.INITIATE_REQUEST)
 
     # pylint: disable=too-many-function-args, broad-except, too-many-arguments,
     # too-many-locals
@@ -893,7 +740,7 @@ class _GXAPDU:
     def parse_initiate(cls, initiate_request, settings, cipher, data, xml):
         #  Tag for xDLMS-Initate.response
         """Execute the parse initiate operation using the supplied protocol state."""
-        tag = _api_value(data, "get_uint8", "getUInt8")()
+        tag = data.get_uint8()
         originalPos = 0
         if tag in (
             Command.GLO_INITIATE_RESPONSE,
@@ -917,78 +764,59 @@ class _GXAPDU:
                         Command.GLO_INITIATE_REQUEST,
                         Command.DED_INITIATE_REQUEST,
                     ):
-                        st = _api_value(settings.cipher, "system_title", "systemTitle")
+                        st = settings.cipher.system_title
                     else:
-                        st = _api_value(
-                            settings, "source_system_title", "sourceSystemTitle"
-                        )
+                        st = settings.source_system_title
                 cnt = _GXCommon.get_object_count(data)
                 encrypted = bytearray(cnt)
                 data.get(encrypted)
                 if (
                     st
                     and cipher
-                    and _api_value(cipher, "block_cipher_key", "blockCipherKey")
-                    and _api_value(cipher, "authentication_key", "authenticationKey")
+                    and cipher.block_cipher_key
+                    and cipher.authentication_key
                     and xml.comments
                 ):
-                    pos = _api_value(xml, "get_xml_length", "getXmlLength")()
+                    pos = xml.get_xml_length()
                     try:
                         data.position = originalPos - 1
                         p = AesGcmParameter(
                             0,
                             st,
-                            _api_value(
-                                settings.cipher, "block_cipher_key", "blockCipherKey"
-                            ),
-                            _api_value(
-                                settings.cipher,
-                                "authentication_key",
-                                "authenticationKey",
-                            ),
+                            settings.cipher.block_cipher_key,
+                            settings.cipher.authentication_key,
                         )
                         p.xml = xml
                         tmp = GXCiphering.decrypt(settings, p, data)
                         data.clear()
                         data.set(tmp)
-                        _api_value(cipher, "set_security", "setSecurity")(p.security)
-                        tag1 = _api_value(data, "get_uint8", "getUInt8")()
-                        _api_value(xml, "start_comment", "startComment")(
-                            "Decrypted data:"
-                        )
-                        _api_value(xml, "append_line", "appendLine")(
-                            "Security: " + str(Security(p.security))
-                        )
-                        _api_value(xml, "append_line", "appendLine")(
-                            "Invocation Counter: "
-                            + str(
-                                _api_value(p, "invocation_counter", "invocationCounter")
-                            )
+                        cipher.set_security(p.security)
+                        tag1 = data.get_uint8()
+                        xml.start_comment("Decrypted data:")
+                        xml.append_line("Security: " + str(Security(p.security)))
+                        xml.append_line(
+                            "Invocation Counter: " + str(p.invocation_counter)
                         )
                         cls.parse(initiate_request, settings, cipher, data, xml, tag1)
-                        _api_value(xml, "end_comment", "endComment")()
+                        xml.end_comment()
                     except Exception:
                         #  It's OK if this fails.
-                        _api_value(xml, "set_xml_length", "setXmlLength")(pos)
-                _api_value(xml, "append_line", "appendLine")(
-                    tag, None, GXByteBuffer.hex(encrypted, False)
-                )
+                        xml.set_xml_length(pos)
+                xml.append_line(tag, None, GXByteBuffer.hex(encrypted, False))
                 return
             data.position = data.position - 1
             p = AesGcmParameter(
                 0,
-                _api_value(settings, "source_system_title", "sourceSystemTitle"),
-                _api_value(settings.cipher, "block_cipher_key", "blockCipherKey"),
-                _api_value(settings.cipher, "authentication_key", "authenticationKey"),
+                settings.source_system_title,
+                settings.cipher.block_cipher_key,
+                settings.cipher.authentication_key,
             )
             tmp = GXCiphering.decrypt(settings, p, data)
             data.size = 0
             data.set(tmp)
             cipher.security = p.security
-            _api_slot(cipher, "security_suite", "securitySuite").value = _api_value(
-                p, "security_suite", "securitySuite"
-            )
-            tag = _api_value(data, "get_uint8", "getUInt8")()
+            cipher.security_suite = p.security_suite
+            tag = data.get_uint8()
         _GXAPDU.parse(initiate_request, settings, cipher, data, xml, tag)
 
     parseInitiate = _deprecated_method(
@@ -1015,101 +843,73 @@ class _GXAPDU:
     def parse_application_context_name(cls, settings, buff, xml):
         # Get length.
         """Parse application context name. DLMS settings. Received data."""
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
+        len_ = buff.get_uint8()
         if len(buff) - buff.position < len_:
             raise GXDLMSInsufficientDataException(len_, buff.available())
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x6:
+        if buff.get_uint8() != 0x6:
             raise ValueError("Encoding failed. Not an Object ID.")
-        if _api_value(settings, "is_server", "isServer") and settings.cipher:
-            _api_value(settings.cipher, "set_security", "setSecurity")(Security.NONE)
+        if settings.is_server and settings.cipher:
+            settings.cipher.set_security(Security.NONE)
         #  Object ID length.
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
+        len_ = buff.get_uint8()
         tmp = bytearray(len_)
         buff.get(tmp)
-        if len(tmp)!=7 or bytes(tmp[:6])!=bytes.fromhex('608574050801'):
+        if len(tmp) != 7 or bytes(tmp[:6]) != bytes.fromhex('608574050801'):
             if xml:
                 return False
-            raise GXDLMSException(AssociationResult.PERMANENT_REJECTED,SourceDiagnostic.NOT_SUPPORTED)
+            raise GXDLMSException(
+                AssociationResult.PERMANENT_REJECTED, SourceDiagnostic.NOT_SUPPORTED
+            )
         name = tmp[6]
         if xml:
             if name == 1:
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(xml, "append_line", "appendLine")(
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME, "Value", "LN"
                     )
                 else:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME, None, "1"
                     )
-                _api_value(
-                    settings,
-                    "set_use_logical_name_referencing",
-                    "setUseLogicalNameReferencing",
-                )(True)
+                settings.set_use_logical_name_referencing(True)
             elif name == 3:
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(xml, "append_line", "appendLine")(
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME,
                         "Value",
                         "LN_WITH_CIPHERING",
                     )
                 else:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME, None, "3"
                     )
-                _api_value(
-                    settings,
-                    "set_use_logical_name_referencing",
-                    "setUseLogicalNameReferencing",
-                )(True)
+                settings.set_use_logical_name_referencing(True)
             elif name == 2:
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(xml, "append_line", "appendLine")(
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME, "Value", "SN"
                     )
                 else:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME, None, "2"
                     )
-                _api_value(
-                    settings,
-                    "set_use_logical_name_referencing",
-                    "setUseLogicalNameReferencing",
-                )(False)
+                settings.set_use_logical_name_referencing(False)
             elif name == 4:
-                if (
-                    _api_value(xml, "output_type", "outputType")
-                    == TranslatorOutputType.SIMPLE_XML
-                ):
-                    _api_value(xml, "append_line", "appendLine")(
+                if xml.output_type == TranslatorOutputType.SIMPLE_XML:
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME,
                         "Value",
                         "SN_WITH_CIPHERING",
                     )
                 else:
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.APPLICATION_CONTEXT_NAME, None, "4"
                     )
-                _api_value(
-                    settings,
-                    "set_use_logical_name_referencing",
-                    "setUseLogicalNameReferencing",
-                )(False)
+                settings.set_use_logical_name_referencing(False)
             else:
                 return False
             return True
-        if _api_value(
-            settings, "get_use_logical_name_referencing", "getUseLogicalNameReferencing"
-        )():
+        if settings.get_use_logical_name_referencing():
             if name == 1:
                 return True
             #  If ciphering is used.
@@ -1129,8 +929,8 @@ class _GXAPDU:
     @_canonical_api("validateAare", "validate_aare", "class", {}, "method")
     def validate_aare(cls, settings, buff):
         """Execute the validate aare operation using the supplied protocol state."""
-        tag = _api_value(buff, "get_uint8", "getUInt8")()
-        if _api_value(settings, "is_server", "isServer"):
+        tag = buff.get_uint8()
+        if settings.is_server:
             if tag != (
                 BerType.APPLICATION | BerType.CONSTRUCTED | PduType.PROTOCOL_VERSION
             ):
@@ -1159,22 +959,20 @@ class _GXAPDU:
         if len_ > size:
             if xml is None:
                 raise GXDLMSInsufficientDataException(len_, buff.available())
-            _api_value(xml, "append_comment", "appendComment")(
-                "Error: Invalid data size."
-            )
+            xml.append_comment("Error: Invalid data size.")
         #  Opening tags
         if xml:
-            if _api_value(settings, "is_server", "isServer"):
-                _api_value(xml, "append_start_tag", "appendStartTag")(Command.AARQ)
+            if settings.is_server:
+                xml.append_start_tag(Command.AARQ)
             else:
-                _api_value(xml, "append_start_tag", "appendStartTag")(Command.AARE)
+                xml.append_start_tag(Command.AARE)
         ret = _GXAPDU.parse_pdu2(settings, cipher, buff, xml)
         #  Closing tags
         if xml:
-            if _api_value(settings, "is_server", "isServer"):
-                _api_value(xml, "append_end_tag", "appendEndTag")(Command.AARQ)
+            if settings.is_server:
+                xml.append_end_tag(Command.AARQ)
             else:
-                _api_value(xml, "append_end_tag", "appendEndTag")(Command.AARE)
+                xml.append_end_tag(Command.AARE)
         return ret
 
     parsePDU = _deprecated_method(parse_pdu, "parsePDU", "parse_pdu")
@@ -1186,9 +984,9 @@ class _GXAPDU:
     def parse_protocol_version(cls, settings, buff, xml):
         #  Get count.
         """Execute the parse protocol version operation using the supplied protocol state."""
-        _api_value(buff, "get_uint8", "getUInt8")()
-        unusedBits = _api_value(buff, "get_uint8", "getUInt8")()
-        value = _api_value(buff, "get_uint8", "getUInt8")()
+        buff.get_uint8()
+        unusedBits = buff.get_uint8()
+        value = buff.get_uint8()
         sb = _GXCommon.to_bit_string(value, 8 - unusedBits)
         if settings.is_server and xml is None:
             if not value & 0x80:
@@ -1196,13 +994,13 @@ class _GXAPDU:
                     AssociationResult.PERMANENT_REJECTED,
                     AcseServiceProvider.NO_COMMON_ACSE_VERSION,
                 )
-            sb='1'
-        _api_slot(settings, "protocol_version", "protocolVersion").value = sb
+            sb = '1'
+        settings.protocol_version = sb
         if xml:
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_line(
                 TranslatorTags.PROTOCOL_VERSION,
                 "Value",
-                _api_value(settings, "protocol_version", "protocolVersion"),
+                settings.protocol_version,
             )
 
     parseProtocolVersion = _deprecated_method(
@@ -1221,10 +1019,10 @@ class _GXAPDU:
         len_ = 0
         tag = 0
         while buff.position < len(buff):
-            tag = _api_value(buff, "get_uint8", "getUInt8")()
-            if settings.is_server and tag in (0xA2,0xA3,0xA4,0xA5,0xA8,0xA9):
-                field_length=_GXCommon.get_object_count(buff)
-                buff.position+=field_length
+            tag = buff.get_uint8()
+            if settings.is_server and tag in (0xA2, 0xA3, 0xA4, 0xA5, 0xA8, 0xA9):
+                field_length = _GXCommon.get_object_count(buff)
+                buff.position += field_length
                 continue
             if (
                 tag
@@ -1240,67 +1038,52 @@ class _GXAPDU:
             elif tag == BerType.CONTEXT | BerType.CONSTRUCTED | PduType.CALLED_AP_TITLE:
                 #  0xA2
                 #  Get length.
-                if _api_value(buff, "get_uint8", "getUInt8")() != 3:
+                if buff.get_uint8() != 3:
                     raise ValueError("Invalid tag.")
-                if _api_value(settings, "is_server", "isServer"):
+                if settings.is_server:
                     #  Choice for result (INTEGER, universal)
-                    if (
-                        _api_value(buff, "get_uint8", "getUInt8")()
-                        != BerType.OCTET_STRING
-                    ):
+                    if buff.get_uint8() != BerType.OCTET_STRING:
                         raise ValueError("Invalid tag.")
-                    len_ = _api_value(buff, "get_uint8", "getUInt8")()
+                    len_ = buff.get_uint8()
                     tmp = bytearray(len_)
                     buff.get(tmp)
                     try:
-                        _api_slot(
-                            settings, "source_system_title", "sourceSystemTitle"
-                        ).value = tmp
+                        settings.source_system_title = tmp
                     except Exception as ex:
                         if xml is None:
                             raise ex
                     if xml:
                         #  RespondingAPTitle
                         if xml.comments:
-                            _api_value(xml, "append_comment", "appendComment")(
+                            xml.append_comment(
                                 _GXCommon.system_title_to_string(
                                     settings.standard,
-                                    _api_value(
-                                        settings,
-                                        "source_system_title",
-                                        "sourceSystemTitle",
-                                    ),
+                                    settings.source_system_title,
                                     True,
                                 )
                             )
-                        _api_value(xml, "append_line", "appendLine")(
+                        xml.append_line(
                             TranslatorTags.CALLED_AP_TITLE,
                             "Value",
                             GXByteBuffer.hex(tmp, False),
                         )
                 else:
                     #  Choice for result (INTEGER, universal)
-                    if _api_value(buff, "get_uint8", "getUInt8")() != BerType.INTEGER:
+                    if buff.get_uint8() != BerType.INTEGER:
                         raise ValueError("Invalid tag.")
                     #  Get length.
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 1:
+                    if buff.get_uint8() != 1:
                         raise ValueError("Invalid tag.")
-                    resultComponent = AssociationResult(
-                        _api_value(buff, "get_uint8", "getUInt8")()
-                    )
+                    resultComponent = AssociationResult(buff.get_uint8())
                     if xml:
                         if resultComponent != AssociationResult.ACCEPTED:
-                            _api_value(xml, "append_comment", "appendComment")(
-                                str(resultComponent)
-                            )
-                        _api_value(xml, "append_line", "appendLine")(
+                            xml.append_comment(str(resultComponent))
+                        xml.append_line(
                             TranslatorGeneralTags.ASSOCIATION_RESULT,
                             "Value",
-                            _api_value(xml, "integer_to_hex", "integerToHex")(
-                                resultComponent, 2
-                            ),
+                            xml.integer_to_hex(resultComponent, 2),
                         )
-                        _api_value(xml, "append_start_tag", "appendStartTag")(
+                        xml.append_start_tag(
                             TranslatorGeneralTags.RESULT_SOURCE_DIAGNOSTIC
                         )
             elif (
@@ -1323,21 +1106,27 @@ class _GXAPDU:
                 tag == BerType.CONTEXT | BerType.CONSTRUCTED | PduType.CALLING_AP_TITLE
             ):
                 #  0xA6
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                tag = _api_value(buff, "get_uint8", "getUInt8")()
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
+                len_ = buff.get_uint8()
+                tag = buff.get_uint8()
+                len_ = buff.get_uint8()
                 tmp = bytearray(len_)
                 buff.get(tmp)
                 try:
-                    _api_value(
-                        settings, "set_source_system_title", "setSourceSystemTitle"
-                    )(tmp)
+                    settings.set_source_system_title(tmp)
                 except Exception as ex:
                     if xml is None:
                         raise ex
-                expected=getattr(settings,'expected_client_system_title',None)
-                if settings.is_server and xml is None and expected and bytes(tmp)!=bytes(expected):
-                    raise GXDLMSException(AssociationResult.PERMANENT_REJECTED,SourceDiagnostic.AUTHENTICATION_FAILURE)
+                expected = getattr(settings, 'expected_client_system_title', None)
+                if (
+                    settings.is_server
+                    and xml is None
+                    and expected
+                    and bytes(tmp) != bytes(expected)
+                ):
+                    raise GXDLMSException(
+                        AssociationResult.PERMANENT_REJECTED,
+                        SourceDiagnostic.AUTHENTICATION_FAILURE,
+                    )
                 _GXAPDU.append_client_system_title_to_xml(settings, xml)
             elif (
                 tag
@@ -1346,12 +1135,12 @@ class _GXAPDU:
                 | PduType.SENDER_ACSE_REQUIREMENTS
             ):
                 #  0xAA
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                tag = _api_value(buff, "get_uint8", "getUInt8")()
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
+                len_ = buff.get_uint8()
+                tag = buff.get_uint8()
+                len_ = buff.get_uint8()
                 tmp = bytearray(len_)
                 buff.get(tmp)
-                _api_value(settings, "set_server_to_client_challenge", "setStoCChallenge")(tmp)
+                settings.set_server_to_client_challenge(tmp)
                 _GXAPDU.append_server_system_title_to_xml(settings, xml, tag)
             elif (
                 tag
@@ -1360,20 +1149,16 @@ class _GXAPDU:
                 | PduType.CALLING_AE_INVOCATION_ID
             ):
                 #  0xA9
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                tag = _api_value(buff, "get_uint8", "getUInt8")()
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                _api_slot(settings, "user_id", "userId").value = _api_value(
-                    buff, "get_uint8", "getUInt8"
-                )()
+                len_ = buff.get_uint8()
+                tag = buff.get_uint8()
+                len_ = buff.get_uint8()
+                settings.user_id = buff.get_uint8()
                 if xml:
                     #  CallingAPTitle
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.CALLING_AE_INVOCATION_ID,
                         "Value",
-                        _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "user_id", "userId"), 2
-                        ),
+                        xml.integer_to_hex(settings.user_id, 2),
                     )
             elif (
                 tag
@@ -1382,37 +1167,29 @@ class _GXAPDU:
                 | PduType.CALLED_AE_INVOCATION_ID
             ):
                 #  0xA5
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                tag = _api_value(buff, "get_uint8", "getUInt8")()
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                _api_slot(settings, "user_id", "userId").value = _api_value(
-                    buff, "get_uint8", "getUInt8"
-                )()
+                len_ = buff.get_uint8()
+                tag = buff.get_uint8()
+                len_ = buff.get_uint8()
+                settings.user_id = buff.get_uint8()
                 if xml:
                     #  CallingAPTitle
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.CALLED_AE_INVOCATION_ID,
                         "Value",
-                        _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "get_user_id", "getUserId")(), 2
-                        ),
+                        xml.integer_to_hex(settings.get_user_id(), 2),
                     )
             elif tag == BerType.CONTEXT | BerType.CONSTRUCTED | 7:
                 #  0xA7
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                tag = _api_value(buff, "get_uint8", "getUInt8")()
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
-                _api_slot(settings, "user_id", "userId").value = _api_value(
-                    buff, "get_uint8", "getUInt8"
-                )()
+                len_ = buff.get_uint8()
+                tag = buff.get_uint8()
+                len_ = buff.get_uint8()
+                settings.user_id = buff.get_uint8()
                 if xml:
                     #  CallingAPTitle
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorGeneralTags.RESPONDING_AE_INVOCATION_ID,
                         "Value",
-                        _api_value(xml, "integer_to_hex", "integerToHex")(
-                            _api_value(settings, "user_id", "userId"), 2
-                        ),
+                        xml.integer_to_hex(settings.user_id, 2),
                     )
             elif (
                 tag
@@ -1421,20 +1198,20 @@ class _GXAPDU:
                 | PduType.CALLING_AP_INVOCATION_ID
             ):
                 #  0xA8
-                if _api_value(buff, "get_uint8", "getUInt8")() != 3:
+                if buff.get_uint8() != 3:
                     raise ValueError("Invalid tag.")
-                if _api_value(buff, "get_uint8", "getUInt8")() != 2:
+                if buff.get_uint8() != 2:
                     raise ValueError("Invalid length.")
-                if _api_value(buff, "get_uint8", "getUInt8")() != 1:
+                if buff.get_uint8() != 1:
                     raise ValueError("Invalid tag length.")
                 #  Get value.
-                len_ = _api_value(buff, "get_uint8", "getUInt8")()
+                len_ = buff.get_uint8()
                 if xml:
                     #  CallingApInvocationId
-                    _api_value(xml, "append_line", "appendLine")(
+                    xml.append_line(
                         TranslatorTags.CALLING_AP_INVOCATION_ID,
                         "Value",
-                        _api_value(xml, "integer_to_hex", "integerToHex")(len_, 2),
+                        xml.integer_to_hex(len_, 2),
                     )
             elif tag in (
                 BerType.CONTEXT | PduType.SENDER_ACSE_REQUIREMENTS,
@@ -1442,18 +1219,15 @@ class _GXAPDU:
             ):
                 #  0x88
                 #  Get sender ACSE-requirements field component.
-                if _api_value(buff, "get_uint8", "getUInt8")() != 2:
+                if buff.get_uint8() != 2:
                     raise ValueError("Invalid tag.")
-                if (
-                    _api_value(buff, "get_uint8", "getUInt8")()
-                    != BerType.OBJECT_DESCRIPTOR
-                ):
+                if buff.get_uint8() != BerType.OBJECT_DESCRIPTOR:
                     raise ValueError("Invalid tag.")
                 #  Get only value because client application is
                 #  sending system title with LOW authentication.
-                _api_value(buff, "get_uint8", "getUInt8")()
+                buff.get_uint8()
                 if xml:
-                    _api_value(xml, "append_line", "appendLine")(tag, "Value", "1")
+                    xml.append_line(tag, "Value", "1")
             elif tag in (
                 BerType.CONTEXT | PduType.MECHANISM_NAME,
                 BerType.CONTEXT | PduType.CALLING_AE_INVOCATION_ID,
@@ -1461,16 +1235,11 @@ class _GXAPDU:
                 #  0x89
                 _GXAPDU.update_authentication(settings, buff)
                 if xml:
-                    if (
-                        _api_value(xml, "output_type", "outputType")
-                        == TranslatorOutputType.SIMPLE_XML
-                    ):
+                    if xml.output_type == TranslatorOutputType.SIMPLE_XML:
                         str_ = Authentication.to_string(settings.authentication)
-                        _api_value(xml, "append_line", "appendLine")(tag, "Value", str_)
+                        xml.append_line(tag, "Value", str_)
                     else:
-                        _api_value(xml, "append_line", "appendLine")(
-                            tag, "Value", str(settings.authentication)
-                        )
+                        xml.append_line(tag, "Value", str(settings.authentication))
             elif (
                 tag
                 == BerType.CONTEXT
@@ -1519,7 +1288,7 @@ class _GXAPDU:
                 #  Unknown tags.
                 print("Unknown tag: " + str(tag) + ".")
                 if buff.position < len(buff):
-                    len_ = _api_value(buff, "get_uint8", "getUInt8")()
+                    len_ = buff.get_uint8()
                     buff.position = buff.position + len_
         #  All meters don't send user-information if connection is failed.
         #  For this reason result component is check again.
@@ -1538,37 +1307,37 @@ class _GXAPDU:
     @_canonical_api("parseResult", "parse_result", "class", {}, "method")
     def parse_result(cls, settings, buff, xml):
         """Execute the parse result operation using the supplied protocol state."""
-        if _api_value(settings, "is_server", "isServer"):
+        if settings.is_server:
             #  Get len.
-            if _api_value(buff, "get_uint8", "getUInt8")() != 3:
+            if buff.get_uint8() != 3:
                 raise ValueError("Invalid tag.")
             #  Choice for result (Universal, Octetstring type)
-            if _api_value(buff, "get_uint8", "getUInt8")() != BerType.INTEGER:
+            if buff.get_uint8() != BerType.INTEGER:
                 raise ValueError("Invalid tag.")
-            if _api_value(buff, "get_uint8", "getUInt8")() != 1:
+            if buff.get_uint8() != 1:
                 raise ValueError("Invalid tag length.")
             #  Get value.
-            len_ = _api_value(buff, "get_uint8", "getUInt8")()
+            len_ = buff.get_uint8()
             if xml:
                 #  RespondingAPTitle
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     TranslatorTags.CALLED_AP_INVOCATION_ID,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(len_, 2),
+                    xml.integer_to_hex(len_, 2),
                 )
         else:
             #  Get length.
-            if _api_value(buff, "get_uint8", "getUInt8")() != 0xA:
+            if buff.get_uint8() != 0xA:
                 raise ValueError("Invalid tag.")
             #  Choice for result (Universal, Octet string type)
-            if _api_value(buff, "get_uint8", "getUInt8")() != BerType.OCTET_STRING:
+            if buff.get_uint8() != BerType.OCTET_STRING:
                 raise ValueError("Invalid tag.")
             #  responding-AP-title-field
             #  Get length.
-            len_ = _api_value(buff, "get_uint8", "getUInt8")()
+            len_ = buff.get_uint8()
             tmp = bytearray(len_)
             buff.get(tmp)
-            _api_value(settings, "set_source_system_title", "setSourceSystemTitle")(tmp)
+            settings.set_source_system_title(tmp)
             cls.append_result_to_xml(settings, xml)
 
     parseResult = _deprecated_method(parse_result, "parseResult", "parse_result")
@@ -1581,45 +1350,37 @@ class _GXAPDU:
         """Execute the parse source diagnostic operation using the supplied protocol state."""
         tag = int()
         resultDiagnosticValue = SourceDiagnostic.NONE
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
+        len_ = buff.get_uint8()
         #  ACSE service user tag.
-        tag = _api_value(buff, "get_uint8", "getUInt8")()
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
-        if _api_value(settings, "is_server", "isServer"):
+        tag = buff.get_uint8()
+        len_ = buff.get_uint8()
+        if settings.is_server:
             calledAEQualifier = bytearray(len_)
             buff.get(calledAEQualifier)
             if xml:
-                _api_value(xml, "append_line", "appendLine")(
+                xml.append_line(
                     TranslatorTags.CALLED_AE_QUALIFIER,
                     "Value",
                     GXByteBuffer.hex(calledAEQualifier, False),
                 )
         else:
             #  Result source diagnostic component.
-            tag = _api_value(buff, "get_uint8", "getUInt8")()
+            tag = buff.get_uint8()
             if tag != BerType.INTEGER:
                 raise ValueError("Invalid tag.")
-            len_ = _api_value(buff, "get_uint8", "getUInt8")()
+            len_ = buff.get_uint8()
             if len_ != 1:
                 raise ValueError("Invalid tag.")
-            resultDiagnosticValue = SourceDiagnostic(
-                _api_value(buff, "get_uint8", "getUInt8")()
-            )
+            resultDiagnosticValue = SourceDiagnostic(buff.get_uint8())
             if xml:
                 if resultDiagnosticValue != SourceDiagnostic.NONE:
-                    _api_value(xml, "append_comment", "appendComment")(
-                        str(resultDiagnosticValue)
-                    )
-                _api_value(xml, "append_line", "appendLine")(
+                    xml.append_comment(str(resultDiagnosticValue))
+                xml.append_line(
                     TranslatorGeneralTags.ACSE_SERVICE_USER,
                     "Value",
-                    _api_value(xml, "integer_to_hex", "integerToHex")(
-                        resultDiagnosticValue, 2
-                    ),
+                    xml.integer_to_hex(resultDiagnosticValue, 2),
                 )
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorGeneralTags.RESULT_SOURCE_DIAGNOSTIC
-                )
+                xml.append_end_tag(TranslatorGeneralTags.RESULT_SOURCE_DIAGNOSTIC)
         return resultDiagnosticValue
 
     parseSourceDiagnostic = _deprecated_method(
@@ -1638,17 +1399,12 @@ class _GXAPDU:
         """Execute the append server system title to xml operation using the supplied protocol state."""
         if xml:
             #  RespondingAuthentication
-            if (
-                _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.SIMPLE_XML
-            ):
-                _api_value(xml, "append_line", "appendLine")(
+            if xml.output_type == TranslatorOutputType.SIMPLE_XML:
+                xml.append_line(
                     tag,
                     None,
                     GXByteBuffer.hex(
-                        _api_value(
-                            settings, "get_server_to_client_challenge", "getStoCChallenge"
-                        )(),
+                        settings.get_server_to_client_challenge(),
                         False,
                     ),
                 )
@@ -1657,9 +1413,7 @@ class _GXAPDU:
                 xml.append(TranslatorGeneralTags.CHAR_STRING, True)
                 xml.append(
                     GXByteBuffer.hex(
-                        _api_value(
-                            settings, "get_server_to_client_challenge", "getStoCChallenge"
-                        )(),
+                        settings.get_server_to_client_challenge(),
                         False,
                     )
                 )
@@ -1685,11 +1439,11 @@ class _GXAPDU:
         """Execute the append client system title to xml operation using the supplied protocol state."""
         if xml:
             #  CallingAPTitle
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_line(
                 TranslatorGeneralTags.CALLING_AP_TITLE,
                 "Value",
                 GXByteBuffer.hex(
-                    _api_value(settings, "source_system_title", "sourceSystemTitle"),
+                    settings.source_system_title,
                     False,
                 ),
             )
@@ -1706,11 +1460,11 @@ class _GXAPDU:
         """Execute the append result to xml operation using the supplied protocol state."""
         if xml:
             #  RespondingAPTitle
-            _api_value(xml, "append_line", "appendLine")(
+            xml.append_line(
                 TranslatorGeneralTags.RESPONDING_AP_TITLE,
                 "Value",
                 GXByteBuffer.hex(
-                    _api_value(settings, "source_system_title", "sourceSystemTitle"),
+                    settings.source_system_title,
                     False,
                 ),
             )
@@ -1724,53 +1478,40 @@ class _GXAPDU:
     def update_password(cls, settings, buff, xml):
         """Execute the update password operation using the supplied protocol state."""
         tmp = []
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
+        len_ = buff.get_uint8()
         #  Get authentication information.
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x80:
+        if buff.get_uint8() != 0x80:
             raise ValueError("Invalid tag.")
-        len_ = _api_value(buff, "get_uint8", "getUInt8")()
+        len_ = buff.get_uint8()
         tmp = bytearray(len_)
         buff.get(tmp)
         if settings.authentication == Authentication.LOW:
             settings.password = tmp
         else:
-            _api_slot(settings, "client_to_server_challenge", "ctoSChallenge").value = tmp
+            settings.client_to_server_challenge = tmp
         if xml:
-            if (
-                _api_value(xml, "output_type", "outputType")
-                == TranslatorOutputType.SIMPLE_XML
-            ):
+            if xml.output_type == TranslatorOutputType.SIMPLE_XML:
                 if GXByteBuffer.is_ascii_string(tmp):
-                    _api_value(xml, "append_comment", "appendComment")(
-                        tmp.decode("utf-8")
-                    )
-                _api_value(xml, "append_line", "appendLine")(
+                    xml.append_comment(tmp.decode("utf-8"))
+                xml.append_line(
                     TranslatorGeneralTags.CALLING_AUTHENTICATION,
                     "Value",
                     GXByteBuffer.hex(tmp, False),
                 )
             else:
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorGeneralTags.CALLING_AUTHENTICATION
-                )
-                _api_value(xml, "append_start_tag", "appendStartTag")(
-                    TranslatorGeneralTags.CHAR_STRING
-                )
+                xml.append_start_tag(TranslatorGeneralTags.CALLING_AUTHENTICATION)
+                xml.append_start_tag(TranslatorGeneralTags.CHAR_STRING)
                 if settings.authentication == Authentication.LOW:
                     xml.append(GXByteBuffer.hex(settings.password, False))
                 else:
                     xml.append(
                         GXByteBuffer.hex(
-                            _api_value(settings, "client_to_server_challenge", "ctoSChallenge"),
+                            settings.client_to_server_challenge,
                             False,
                         )
                     )
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorGeneralTags.CHAR_STRING
-                )
-                _api_value(xml, "append_end_tag", "appendEndTag")(
-                    TranslatorGeneralTags.CALLING_AUTHENTICATION
-                )
+                xml.append_end_tag(TranslatorGeneralTags.CHAR_STRING)
+                xml.append_end_tag(TranslatorGeneralTags.CALLING_AUTHENTICATION)
 
     updatePassword = _deprecated_method(
         update_password, "updatePassword", "update_password"
@@ -1782,20 +1523,20 @@ class _GXAPDU:
     )
     def update_authentication(cls, settings, buff):
         """Execute the update authentication operation using the supplied protocol state."""
-        ch = _api_value(buff, "get_uint8", "getUInt8")()
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x60:
+        ch = buff.get_uint8()
+        if buff.get_uint8() != 0x60:
             raise ValueError("Invalid tag.")
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x85:
+        if buff.get_uint8() != 0x85:
             raise ValueError("Invalid tag.")
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x74:
+        if buff.get_uint8() != 0x74:
             raise ValueError("Invalid tag.")
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x05:
+        if buff.get_uint8() != 0x05:
             raise ValueError("Invalid tag.")
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x08:
+        if buff.get_uint8() != 0x08:
             raise ValueError("Invalid tag.")
-        if _api_value(buff, "get_uint8", "getUInt8")() != 0x02:
+        if buff.get_uint8() != 0x02:
             raise ValueError("Invalid tag.")
-        ch = _api_value(buff, "get_uint8", "getUInt8")()
+        ch = buff.get_uint8()
         if ch < 0 or ch > 7:
             raise ValueError("Invalid tag.")
         settings.authentication = ch
@@ -1811,52 +1552,46 @@ class _GXAPDU:
         """Return the current user information value."""
         data = GXByteBuffer()
         #  Tag for xDLMS-Initiate response
-        _api_value(data, "set_uint8", "setUInt8")(Command.INITIATE_RESPONSE)
+        data.set_uint8(Command.INITIATE_RESPONSE)
         #  Usage field for the response allowed component (not used)
         data.set_uint8(1 if settings.quality_of_service else 0)
         if settings.quality_of_service:
             data.set_int8(settings.quality_of_service)
         #  DLMS Version Number
-        _api_value(data, "set_uint8", "setUInt8")(6)
-        _api_value(data, "set_uint8", "setUInt8")(0x5F)
-        _api_value(data, "set_uint8", "setUInt8")(0x1F)
+        data.set_uint8(6)
+        data.set_uint8(0x5F)
+        data.set_uint8(0x1F)
         #  length of the conformance block
-        _api_value(data, "set_uint8", "setUInt8")(0x04)
+        data.set_uint8(0x04)
         #  encoding the number of unused bits in the bit string
-        _api_value(data, "set_uint8", "setUInt8")(0x00)
+        data.set_uint8(0x00)
         cls.set_conformance_to_array(
-            _api_value(settings, "negotiated_conformance", "negotiatedConformance"),
+            settings.negotiated_conformance,
             data,
         )
-        _api_value(data, "set_uint16", "setUInt16")(
-            settings.max_server_pdu_size if settings.is_server else settings.max_pdu_size
+        data.set_uint16(
+            settings.max_server_pdu_size
+            if settings.is_server
+            else settings.max_pdu_size
         )
         #  VAA Name VAA name (0x0007 for LN referencing and 0xFA00 for SN)
-        if _api_value(
-            settings, "get_use_logical_name_referencing", "getUseLogicalNameReferencing"
-        )():
-            _api_value(data, "set_uint16", "setUInt16")(0x0007)
+        if settings.get_use_logical_name_referencing():
+            data.set_uint16(0x0007)
         else:
-            _api_value(data, "set_uint16", "setUInt16")(0xFA00)
-        if cipher and _api_value(cipher, "is_ciphered", "isCiphered")():
+            data.set_uint16(0xFA00)
+        if cipher and cipher.is_ciphered():
             p = AesGcmParameter(
                 Command.GLO_INITIATE_RESPONSE,
-                _api_value(cipher, "system_title", "systemTitle"),
-                _api_value(cipher, "block_cipher_key", "blockCipherKey"),
-                _api_value(cipher, "authentication_key", "authenticationKey"),
+                cipher.system_title,
+                cipher.block_cipher_key,
+                cipher.authentication_key,
             )
             p.security = cipher.security
-            _api_slot(p, "invocation_counter", "invocationCounter").value = _api_value(
-                cipher, "invocation_counter", "invocationCounter"
-            )
+            p.invocation_counter = cipher.invocation_counter
             cipher.invocation_counter += 1
             return GXCiphering.encrypt(p, data.array())
 
-        if _api_value(
-            settings,
-            "increase_invocation_counter_for_g_mac_authentication",
-            "increaseInvocationCounterForGMacAuthentication",
-        ):
+        if settings.increase_invocation_counter_for_g_mac_authentication:
             cipher.InvocationCounter += 1
         return data.array()
 
@@ -1875,101 +1610,92 @@ class _GXAPDU:
         {"errorData": "error_data", "encryptedData": "encrypted_data"},
         "method",
     )
+
+    # pylint: disable=too-many-positional-arguments
     def generate_aare(
         cls, settings, data, result, diagnostic, cipher, error_data, encrypted_data
     ):
         """Server generates AARE message."""
         offset = len(data)
         #  Set AARE tag and length 0x61
-        _api_value(data, "set_uint8", "setUInt8")(
+        data.set_uint8(
             BerType.APPLICATION | BerType.CONSTRUCTED | PduType.APPLICATION_CONTEXT_NAME
         )
         #  Length is updated later.
-        _api_value(data, "set_uint8", "setUInt8")(0)
+        data.set_uint8(0)
         cls.generate_application_context_name(settings, data, cipher)
         #  Result 0xA2
-        _api_value(data, "set_uint8", "setUInt8")(
-            BerType.CONTEXT | BerType.CONSTRUCTED | BerType.INTEGER
-        )
-        _api_value(data, "set_uint8", "setUInt8")(3)
+        data.set_uint8(BerType.CONTEXT | BerType.CONSTRUCTED | BerType.INTEGER)
+        data.set_uint8(3)
         #  len
-        _api_value(data, "set_uint8", "setUInt8")(BerType.INTEGER)
+        data.set_uint8(BerType.INTEGER)
         #  Tag
         #  Choice for result (INTEGER, universal)
-        _api_value(data, "set_uint8", "setUInt8")(1)
+        data.set_uint8(1)
         #  Len
-        _api_value(data, "set_uint8", "setUInt8")(result)
+        data.set_uint8(result)
         #  ResultValue
         #  SourceDiagnostic
-        _api_value(data, "set_uint8", "setUInt8")(0xA3)
-        _api_value(data, "set_uint8", "setUInt8")(5)
+        data.set_uint8(0xA3)
+        data.set_uint8(5)
         #  len
-        _api_value(data, "set_uint8", "setUInt8")(0xA2 if isinstance(diagnostic,AcseServiceProvider) else 0xA1)
+        data.set_uint8(0xA2 if isinstance(diagnostic, AcseServiceProvider) else 0xA1)
         #  Tag
-        _api_value(data, "set_uint8", "setUInt8")(3)
+        data.set_uint8(3)
         #  len
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(2)
         #  Tag
         #  Choice for result (INTEGER, universal)
-        _api_value(data, "set_uint8", "setUInt8")(1)
+        data.set_uint8(1)
         #  Len
         #  diagnostic
-        _api_value(data, "set_uint8", "setUInt8")(diagnostic)
+        data.set_uint8(diagnostic)
         #  SystemTitle
         if cipher and (
-            settings.authentication == Authentication.HIGH_GMAC
-            or _api_value(cipher, "is_ciphered", "isCiphered")()
+            settings.authentication == Authentication.HIGH_GMAC or cipher.is_ciphered()
         ):
-            _api_value(data, "set_uint8", "setUInt8")(
+            data.set_uint8(
                 BerType.CONTEXT | BerType.CONSTRUCTED | PduType.CALLED_AP_INVOCATION_ID
             )
-            _api_value(data, "set_uint8", "setUInt8")(
-                (2 + len(_api_value(cipher, "system_title", "systemTitle")))
-            )
-            _api_value(data, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
-            _api_value(data, "set_uint8", "setUInt8")(len(cipher.system_title))
-            data.set(_api_value(cipher, "system_title", "systemTitle"))
+            data.set_uint8((2 + len(cipher.system_title)))
+            data.set_uint8(BerType.OCTET_STRING)
+            data.set_uint8(len(cipher.system_title))
+            data.set(cipher.system_title)
         #  Add CalledAEInvocationId.
-        if _api_value(settings, "user_id", "userId") != -1:
-            _api_value(data, "set_uint8", "setUInt8")(
+        if settings.user_id != -1:
+            data.set_uint8(
                 BerType.CONTEXT | BerType.CONSTRUCTED | PduType.CALLED_AE_INVOCATION_ID
             )
             #  LEN
-            _api_value(data, "set_uint8", "setUInt8")(3)
-            _api_value(data, "set_uint8", "setUInt8")(BerType.INTEGER)
+            data.set_uint8(3)
+            data.set_uint8(BerType.INTEGER)
             #  LEN
-            _api_value(data, "set_uint8", "setUInt8")(1)
-            _api_value(data, "set_uint8", "setUInt8")(
-                _api_value(settings, "user_id", "userId")
-            )
+            data.set_uint8(1)
+            data.set_uint8(settings.user_id)
         if settings.authentication > Authentication.LOW:
             #  Add server ACSE-requirenents field component.
-            _api_value(data, "set_uint8", "setUInt8")(0x88)
-            _api_value(data, "set_uint8", "setUInt8")(0x02)
+            data.set_uint8(0x88)
+            data.set_uint8(0x02)
             #  Len.
-            _api_value(data, "set_uint16", "setUInt16")(0x0780)
+            data.set_uint16(0x0780)
             #  Add tag.
-            _api_value(data, "set_uint8", "setUInt8")(0x89)
-            _api_value(data, "set_uint8", "setUInt8")(0x07)
+            data.set_uint8(0x89)
+            data.set_uint8(0x07)
             #  Len
-            _api_value(data, "set_uint8", "setUInt8")(0x60)
-            _api_value(data, "set_uint8", "setUInt8")(0x85)
-            _api_value(data, "set_uint8", "setUInt8")(0x74)
-            _api_value(data, "set_uint8", "setUInt8")(0x05)
-            _api_value(data, "set_uint8", "setUInt8")(0x08)
-            _api_value(data, "set_uint8", "setUInt8")(0x02)
-            _api_value(data, "set_uint8", "setUInt8")(settings.authentication)
+            data.set_uint8(0x60)
+            data.set_uint8(0x85)
+            data.set_uint8(0x74)
+            data.set_uint8(0x05)
+            data.set_uint8(0x08)
+            data.set_uint8(0x02)
+            data.set_uint8(settings.authentication)
             #  Add tag.
-            _api_value(data, "set_uint8", "setUInt8")(0xAA)
-            _api_value(data, "set_uint8", "setUInt8")(
-                (2 + len(_api_value(settings, "server_to_client_challenge", "stoCChallenge")))
-            )
+            data.set_uint8(0xAA)
+            data.set_uint8((2 + len(settings.server_to_client_challenge)))
             #  Len
-            _api_value(data, "set_uint8", "setUInt8")(BerType.CONTEXT)
-            _api_value(data, "set_uint8", "setUInt8")(
-                len(_api_value(settings, "server_to_client_challenge", "stoCChallenge"))
-            )
-            data.set(_api_value(settings, "server_to_client_challenge", "stoCChallenge"))
+            data.set_uint8(BerType.CONTEXT)
+            data.set_uint8(len(settings.server_to_client_challenge))
+            data.set(settings.server_to_client_challenge)
         if (
             result == AssociationResult.ACCEPTED
             or not cipher
@@ -1977,12 +1703,12 @@ class _GXAPDU:
         ):
             #  Add User Information
             #  Tag 0xBE
-            _api_value(data, "set_uint8", "setUInt8")(
+            data.set_uint8(
                 BerType.CONTEXT | BerType.CONSTRUCTED | PduType.USER_INFORMATION
             )
             if encrypted_data:
                 tmp2 = GXByteBuffer(2 + len(encrypted_data))
-                _api_value(tmp2, "set_uint8", "setUInt8")(Command.GLO_INITIATE_RESPONSE)
+                tmp2.set_uint8(Command.GLO_INITIATE_RESPONSE)
                 _GXCommon.set_object_count(len(encrypted_data), tmp2)
                 tmp2.set(encrypted_data)
                 tmp = tmp2.array()
@@ -1991,14 +1717,12 @@ class _GXAPDU:
                     tmp = error_data
                 else:
                     tmp = cls.get_user_information(settings, cipher)
-            _api_value(data, "set_uint8", "setUInt8")(2 + (len(tmp)))
+            data.set_uint8(2 + (len(tmp)))
             #  Coding the choice for user-information (Octet STRING, universal)
-            _api_value(data, "set_uint8", "setUInt8")(BerType.OCTET_STRING)
+            data.set_uint8(BerType.OCTET_STRING)
             #  Length
-            _api_value(data, "set_uint8", "setUInt8")(len(tmp))
+            data.set_uint8(len(tmp))
             data.set(tmp)
-        _api_value(data, "set_uint8", "setUInt8")(
-            (len(data) - offset - 2), (offset + 1)
-        )
+        data.set_uint8((len(data) - offset - 2), (offset + 1))
 
     generateAARE = _deprecated_method(generate_aare, "generateAARE", "generate_aare")

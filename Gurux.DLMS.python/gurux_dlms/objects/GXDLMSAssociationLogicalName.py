@@ -26,8 +26,10 @@
 # --------------------------------------------------------------------------
 """Public protocol APIs for GXDLMSAssociationLogicalName; obsolete spellings remain compatible."""
 
+from copy import copy, deepcopy
+
+from ..GXDLMSConverter import GXDLMSConverter
 from .._api_migration import (
-    _api_slot,
     _api_value,
     _canonical_api,
     _deprecated_method,
@@ -43,6 +45,7 @@ from ..GXByteBuffer import GXByteBuffer
 from ..enums import DataType, ObjectType, Authentication
 from .enums import AssociationStatus
 from .GXDLMSObjectCollection import GXDLMSObjectCollection
+from . import _xml_access_rights
 from .GXApplicationContextName import GXApplicationContextName
 from .GXxDLMSContextType import GXxDLMSContextType
 from .GXAuthenticationMechanismName import GXAuthenticationMechanismName
@@ -96,26 +99,11 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("updateSecret", "update_secret", "instance", {}, "method")
     def update_secret(self, client):
         """Updates secret. DLMS client. Action bytes."""
-        if (
-            _api_value(
-                self.authentication_mechanism_name, "mechanism_id", "mechanismId"
-            )
-            == Authentication.NONE
-        ):
+        if self.authentication_mechanism_name.mechanism_id == Authentication.NONE:
             raise ValueError("Invalid authentication level in MechanismId.")
-        if (
-            _api_value(
-                self.authentication_mechanism_name, "mechanism_id", "mechanismId"
-            )
-            == Authentication.HIGH_GMAC
-        ):
+        if self.authentication_mechanism_name.mechanism_id == Authentication.HIGH_GMAC:
             raise ValueError("HighGMAC secret is updated using Security setup.")
-        if (
-            _api_value(
-                self.authentication_mechanism_name, "mechanism_id", "mechanismId"
-            )
-            == Authentication.LOW
-        ):
+        if self.authentication_mechanism_name.mechanism_id == Authentication.LOW:
             return client.write(self, 7)
         #  Action is used to update High authentication password.
         return client.method(self, 2, self.secret, DataType.OCTET_STRING)
@@ -137,9 +125,9 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
     def add_user(self, client, id_, name):
         """Add user to user list. DLMS client. User ID. User name. Action bytes."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        data.set_uint8(DataType.STRUCTURE)
         #  Add structure size.
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT8, id_)
         _GXCommon.set_data(None, data, DataType.STRING, name)
         return client.method(self, 5, data.array(), DataType.STRUCTURE)
@@ -161,9 +149,9 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
     def remove_user(self, client, id_, name):
         """Remove user from user list. DLMS client. User ID. User name. Action bytes."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        data.set_uint8(DataType.STRUCTURE)
         #  Add structure size.
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(2)
         _GXCommon.set_data(None, data, DataType.UINT8, id_)
         _GXCommon.set_data(None, data, DataType.STRING, name)
         return client.method(self, 6, data.array(), DataType.STRUCTURE)
@@ -202,19 +190,17 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
             if settings.authentication == Authentication.HIGH_ECDSA:
                 raise ValueError("ECDSA is not implemented.")
             if settings.authentication == Authentication.HIGH_GMAC:
-                readSecret = _api_value(
-                    settings, "source_system_title", "sourceSystemTitle"
-                )
+                readSecret = settings.source_system_title
                 bb = GXByteBuffer(e.parameters)
-                _api_value(bb, "get_uint8", "getUInt8")()
-                ic = _api_value(bb, "get_uint32", "getUInt32")()
+                bb.get_uint8()
+                ic = bb.get_uint32()
             else:
                 readSecret = self.secret
             serverChallenge = GXSecure.secure(
                 settings,
                 settings.cipher,
                 ic,
-                _api_value(settings, "server_to_client_challenge", "stoCChallenge"),
+                settings.server_to_client_challenge,
                 readSecret,
             )
             clientChallenge = e.parameters
@@ -224,12 +210,8 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                     Authentication.HIGH_GMAC,
                     Authentication.HIGH_ECDSA,
                 ):
-                    readSecret = _api_value(
-                        settings.cipher, "get_system_title", "getSystemTitle"
-                    )()
-                    ic = _api_value(
-                        settings.cipher, "invocation_counter", "invocationCounter"
-                    )
+                    readSecret = settings.cipher.get_system_title()
+                    ic = settings.cipher.invocation_counter
                     settings.cipher.invocation_counter += 1
                 else:
                     readSecret = self.secret
@@ -237,7 +219,7 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                     settings,
                     settings.cipher,
                     ic,
-                    _api_value(settings, "get_client_to_server_challenge", "getCtoSChallenge")(),
+                    settings.get_client_to_server_challenge(),
                     readSecret,
                 )
                 self.association_status = AssociationStatus.ASSOCIATED
@@ -341,36 +323,32 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
         """Return the current objects value."""
         data = GXByteBuffer()
         if settings.index == 0:
-            _api_value(settings, "set_count", "setCount")(len(self.object_list))
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            settings.set_count(len(self.object_list))
+            data.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(len(self.object_list), data)
         pos = 0
         for it in self.object_list:
             pos += 1
             if not pos <= settings.index:
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(4)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(4)
                 _GXCommon.set_data(
                     settings,
                     data,
                     DataType.UINT16,
-                    _api_value(it, "object_type", "objectType"),
+                    it.object_type,
                 )
                 _GXCommon.set_data(settings, data, DataType.UINT8, it.version)
                 _GXCommon.set_data(
                     settings,
                     data,
                     DataType.OCTET_STRING,
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(it, "logical_name", "logicalName")
-                    ),
+                    _GXCommon.logical_name_to_bytes(it.logical_name),
                 )
                 self.__getAccessRights(settings, it, e.server, data)
                 settings.index = settings.index + 1
-                if _api_value(settings, "is_server", "isServer"):
-                    if not e.skip_max_pdu_size and len(data) >= _api_value(
-                        settings, "max_pdu_size", "maxPduSize"
-                    ):
+                if settings.is_server:
+                    if not e.skip_max_pdu_size and len(data) >= settings.max_pdu_size:
                         break
         return data
 
@@ -378,17 +356,17 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
 
     def __getAccessRights(self, settings, item, server, data):
         """Return the protocol representation of access rights."""
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(2)
         if server is None:
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-            _api_value(data, "set_uint8", "setUInt8")(0)
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-            _api_value(data, "set_uint8", "setUInt8")(0)
+            data.set_uint8(DataType.ARRAY)
+            data.set_uint8(0)
+            data.set_uint8(DataType.ARRAY)
+            data.set_uint8(0)
         else:
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-            cnt = _api_value(item, "get_attribute_count", "getAttributeCount")()
-            _api_value(data, "set_uint8", "setUInt8")(cnt)
+            data.set_uint8(DataType.ARRAY)
+            cnt = item.get_attribute_count()
+            data.set_uint8(cnt)
             e = ValueEventArgs(server, item, 0, 0, None)
             pos = 0
             while pos != cnt:
@@ -396,20 +374,20 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 m = _api_value(
                     server, "on_get_attribute_access", "onGetAttributeAccess"
                 )(e)
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(3)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(3)
                 _GXCommon.set_data(settings, data, DataType.INT8, pos + 1)
                 _GXCommon.set_data(settings, data, DataType.ENUM, m)
                 _GXCommon.set_data(settings, data, DataType.NONE, None)
                 pos += 1
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
-            cnt = _api_value(item, "get_method_count", "getMethodCount")()
-            _api_value(data, "set_uint8", "setUInt8")(cnt)
+            data.set_uint8(DataType.ARRAY)
+            cnt = item.get_method_count()
+            data.set_uint8(cnt)
             pos = 0
             while pos != cnt:
                 e.index = pos + 1
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(2)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(2)
                 _GXCommon.set_data(settings, data, DataType.INT8, pos + 1)
                 m = _api_value(server, "on_get_method_access", "onGetMethodAccess")(e)
                 if self.version == 0:
@@ -428,9 +406,9 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 id_ = attributeAccess[0]
                 tmp = attributeAccess[1]
                 if self.version < 3:
-                    _api_value(obj, "set_access", "setAccess")(id_, AccessMode(tmp))
+                    obj.set_access(id_, AccessMode(tmp))
                 else:
-                    _api_value(obj, "set_access", "setAccess")(id_, AccessMode3(tmp))
+                    obj.set_access(id_, AccessMode3(tmp))
 
             for methodAccess in buff[1]:
                 id_ = methodAccess[0]
@@ -443,13 +421,9 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 else:
                     tmp = methodAccess[1]
                 if self.version < 3:
-                    _api_value(obj, "set_method_access", "setMethodAccess")(
-                        id_, MethodAccessMode(tmp)
-                    )
+                    obj.set_method_access(id_, MethodAccessMode(tmp))
                 else:
-                    _api_value(obj, "set_method_access3", "setMethodAccess3")(
-                        id_, MethodAccessMode3(tmp)
-                    )
+                    obj.set_method_access3(id_, MethodAccessMode3(tmp))
 
     updateAccessRights = _deprecated_method(
         update_access_rights, "updateAccessRights", "update_access_rights"
@@ -460,16 +434,16 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
         """Return the current user list value."""
         data = GXByteBuffer()
         if settings.index == 0:
-            _api_value(settings, "set_count", "setCount")(len(self.user_list))
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            settings.set_count(len(self.user_list))
+            data.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(len(self.user_list), data)
         pos = 0
         for k, v in self.user_list:
             pos += 1
             if not pos <= settings.index:
                 settings.index = settings.index + 1
-                _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(data, "set_uint8", "setUInt8")(2)
+                data.set_uint8(DataType.STRUCTURE)
+                data.set_uint8(2)
                 _GXCommon.set_data(settings, data, DataType.UINT8, k)
                 _GXCommon.set_data(settings, data, DataType.STRING, v)
         return data
@@ -549,24 +523,22 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
             ret = self.get_objects(settings, e)
         elif e.index == 3:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
-            _api_value(data, "set_uint8", "setUInt8")(DataType.INT8)
-            _api_value(data, "set_uint8", "setUInt8")(self.client_sap)
-            _api_value(data, "set_uint8", "setUInt8")(DataType.UINT16)
-            _api_value(data, "set_uint16", "setUInt16")(self.server_sap)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
+            data.set_uint8(DataType.INT8)
+            data.set_uint8(self.client_sap)
+            data.set_uint8(DataType.UINT16)
+            data.set_uint16(self.server_sap)
             ret = data
         elif e.index == 4:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(0x7)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(0x7)
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.application_context_name, "joint_iso_ctt", "jointIsoCtt"
-                ),
+                self.application_context_name.joint_iso_ctt,
             )
             _GXCommon.set_data(
                 settings, data, DataType.UINT8, self.application_context_name.country
@@ -575,47 +547,37 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(
-                    self.application_context_name, "country_name", "countryName"
-                ),
+                self.application_context_name.country_name,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.application_context_name,
-                    "identified_organization",
-                    "identifiedOrganization",
-                ),
+                self.application_context_name.identified_organization,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(self.application_context_name, "dlms_ua", "dlmsUA"),
+                self.application_context_name.dlms_ua,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.application_context_name,
-                    "application_context",
-                    "applicationContext",
-                ),
+                self.application_context_name.application_context,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(self.application_context_name, "context_id", "contextId"),
+                self.application_context_name.context_id,
             )
             ret = data
         elif e.index == 5:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(6)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(6)
             _GXCommon.set_data(
                 settings,
                 data,
@@ -626,54 +588,42 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(
-                    self.x_dlms_context_info,
-                    "max_receive_pdu_size",
-                    "maxReceivePduSize",
-                ),
+                self.x_dlms_context_info.max_receive_pdu_size,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(
-                    self.x_dlms_context_info, "max_send_pdu_size", "maxSendPduSize"
-                ),
+                self.x_dlms_context_info.max_send_pdu_size,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.x_dlms_context_info, "dlms_version_number", "dlmsVersionNumber"
-                ),
+                self.x_dlms_context_info.dlms_version_number,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.INT8,
-                _api_value(
-                    self.x_dlms_context_info, "quality_of_service", "qualityOfService"
-                ),
+                self.x_dlms_context_info.quality_of_service,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.OCTET_STRING,
-                _api_value(self.x_dlms_context_info, "cyphering_info", "cypheringInfo"),
+                self.x_dlms_context_info.cyphering_info,
             )
             ret = data
         elif e.index == 6:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(0x7)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(0x7)
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.authentication_mechanism_name, "joint_iso_ctt", "jointIsoCtt"
-                ),
+                self.authentication_mechanism_name.joint_iso_ctt,
             )
             _GXCommon.set_data(
                 settings,
@@ -685,43 +635,31 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 settings,
                 data,
                 DataType.UINT16,
-                _api_value(
-                    self.authentication_mechanism_name, "country_name", "countryName"
-                ),
+                self.authentication_mechanism_name.country_name,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.authentication_mechanism_name,
-                    "identified_organization",
-                    "identifiedOrganization",
-                ),
+                self.authentication_mechanism_name.identified_organization,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(self.authentication_mechanism_name, "dlms_ua", "dlmsUA"),
+                self.authentication_mechanism_name.dlms_ua,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.authentication_mechanism_name,
-                    "authentication_mechanism_name",
-                    "authenticationMechanismName",
-                ),
+                self.authentication_mechanism_name.authentication_mechanism_name,
             )
             _GXCommon.set_data(
                 settings,
                 data,
                 DataType.UINT8,
-                _api_value(
-                    self.authentication_mechanism_name, "mechanism_id", "mechanismId"
-                ),
+                self.authentication_mechanism_name.mechanism_id,
             )
             ret = data
         elif e.index == 7:
@@ -734,8 +672,8 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
             ret = self.get_user_list(settings)
         elif e.index == 11:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-            _api_value(data, "set_uint8", "setUInt8")(2)
+            data.set_uint8(DataType.STRUCTURE)
+            data.set_uint8(2)
             if self.current_user is None:
                 _GXCommon.set_data(settings, data, DataType.UINT8, 0)
                 _GXCommon.set_data(settings, data, DataType.STRING, None)
@@ -764,10 +702,10 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
                 type_ = item[0]
                 version = item[1]
                 ln = _GXCommon.to_logical_name(item[2])
-                obj = _api_value(settings.objects, "find_by_ln", "findByLN")(type_, ln)
+                obj = settings.objects.find_by_ln(type_, ln)
                 if obj is None:
                     obj = _GXObjectFactory.create_object(type_)
-                    _api_slot(obj, "logical_name", "logicalName").value = ln
+                    obj.logical_name = ln
                     obj.version = version
                 if type(obj) != GXDLMSObject:
                     self.update_access_rights(obj, item[3])
@@ -788,101 +726,48 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
         """Execute the update application context name operation using the supplied protocol state."""
         if isinstance(value, bytearray):
             buff = GXByteBuffer(value)
-            if _api_value(buff, "get_uint8", "getUInt8")(0) == 0x60:
-                _api_slot(
-                    self.application_context_name, "joint_iso_ctt", "jointIsoCtt"
-                ).value = 0
+            if buff.get_uint8(0) == 0x60:
+                self.application_context_name.joint_iso_ctt = 0
                 self.application_context_name.country = 0
-                _api_slot(
-                    self.application_context_name, "country_name", "countryName"
-                ).value = 0
+                self.application_context_name.country_name = 0
                 buff.position = buff.position + 3
-                _api_slot(
-                    self.application_context_name,
-                    "identified_organization",
-                    "identifiedOrganization",
-                ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                _api_slot(self.application_context_name, "dlms_ua", "dlmsUA").value = (
-                    _api_value(buff, "get_uint8", "getUInt8")()
-                )
-                _api_slot(
-                    self.application_context_name,
-                    "application_context",
-                    "applicationContext",
-                ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                _api_slot(
-                    self.application_context_name, "context_id", "contextId"
-                ).value = _api_value(buff, "get_uint8", "getUInt8")()
+                self.application_context_name.identified_organization = buff.get_uint8()
+                self.application_context_name.dlms_ua = buff.get_uint8()
+                self.application_context_name.application_context = buff.get_uint8()
+                self.application_context_name.context_id = buff.get_uint8()
             else:
-                if (
-                    _api_value(buff, "get_uint8", "getUInt8")() != 2
-                    and _api_value(buff, "get_uint8", "getUInt8")() != 7
-                ):
+                if buff.get_uint8() != 2 and buff.get_uint8() != 7:
                     raise ValueError()
-                if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                if buff.get_uint8() != 0x11:
                     raise ValueError()
-                _api_slot(
-                    self.application_context_name, "joint_iso_ctt", "jointIsoCtt"
-                ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                self.application_context_name.joint_iso_ctt = buff.get_uint8()
+                if buff.get_uint8() != 0x11:
                     raise ValueError()
-                self.application_context_name.country = _api_value(
-                    buff, "get_uint8", "getUInt8"
-                )()
-                if _api_value(buff, "get_uint8", "getUInt8")() != 0x12:
+                self.application_context_name.country = buff.get_uint8()
+                if buff.get_uint8() != 0x12:
                     raise ValueError()
-                _api_slot(
-                    self.application_context_name, "country_name", "countryName"
-                ).value = _api_value(buff, "get_uint16", "getUInt16")()
-                if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                self.application_context_name.country_name = buff.get_uint16()
+                if buff.get_uint8() != 0x11:
                     raise ValueError()
-                _api_slot(
-                    self.application_context_name,
-                    "identified_organization",
-                    "identifiedOrganization",
-                ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                self.application_context_name.identified_organization = buff.get_uint8()
+                if buff.get_uint8() != 0x11:
                     raise ValueError()
-                _api_slot(self.application_context_name, "dlms_ua", "dlmsUA").value = (
-                    _api_value(buff, "get_uint8", "getUInt8")()
-                )
-                if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                self.application_context_name.dlms_ua = buff.get_uint8()
+                if buff.get_uint8() != 0x11:
                     raise ValueError()
-                _api_slot(
-                    self.application_context_name,
-                    "application_context",
-                    "applicationContext",
-                ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                self.application_context_name.application_context = buff.get_uint8()
+                if buff.get_uint8() != 0x11:
                     raise ValueError()
-                _api_slot(
-                    self.application_context_name, "context_id", "contextId"
-                ).value = _api_value(buff, "get_uint8", "getUInt8")()
+                self.application_context_name.context_id = buff.get_uint8()
         else:
             if value:
-                _api_slot(
-                    self.application_context_name, "joint_iso_ctt", "jointIsoCtt"
-                ).value = value[0]
+                self.application_context_name.joint_iso_ctt = value[0]
                 self.application_context_name.country = value[1]
-                _api_slot(
-                    self.application_context_name, "country_name", "countryName"
-                ).value = value[2]
-                _api_slot(
-                    self.application_context_name,
-                    "identified_organization",
-                    "identifiedOrganization",
-                ).value = value[3]
-                _api_slot(self.application_context_name, "dlms_ua", "dlmsUA").value = (
-                    value[4]
-                )
-                _api_slot(
-                    self.application_context_name,
-                    "application_context",
-                    "applicationContext",
-                ).value = value[5]
-                _api_slot(
-                    self.application_context_name, "context_id", "contextId"
-                ).value = value[6]
+                self.application_context_name.country_name = value[2]
+                self.application_context_name.identified_organization = value[3]
+                self.application_context_name.dlms_ua = value[4]
+                self.application_context_name.application_context = value[5]
+                self.application_context_name.context_id = value[6]
 
     updateApplicationContextName = _deprecated_method(
         update_application_context_name,
@@ -902,119 +787,60 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
         if value:
             if isinstance(value, bytearray):
                 buff = GXByteBuffer(value)
-                if _api_value(buff, "get_uint8", "getUInt8")(0) == 0x60:
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "joint_iso_ctt",
-                        "jointIsoCtt",
-                    ).value = 0
+                if buff.get_uint8(0) == 0x60:
+                    self.authentication_mechanism_name.joint_iso_ctt = 0
                     self.authentication_mechanism_name.country = 0
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "country_name",
-                        "countryName",
-                    ).value = 0
+                    self.authentication_mechanism_name.country_name = 0
                     buff.position = buff.position + 3
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "identified_organization",
-                        "identifiedOrganization",
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                    _api_slot(
-                        self.authentication_mechanism_name, "dlms_ua", "dlmsUA"
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "authentication_mechanism_name",
-                        "authenticationMechanismName",
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "mechanism_id",
-                        "mechanismId",
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
+                    self.authentication_mechanism_name.identified_organization = (
+                        buff.get_uint8()
+                    )
+                    self.authentication_mechanism_name.dlms_ua = buff.get_uint8()
+                    self.authentication_mechanism_name.authentication_mechanism_name = (
+                        buff.get_uint8()
+                    )
+                    self.authentication_mechanism_name.mechanism_id = buff.get_uint8()
                 else:
-                    if (
-                        _api_value(buff, "get_uint8", "getUInt8")() != 2
-                        and _api_value(buff, "get_uint8", "getUInt8")() != 7
-                    ):
+                    if buff.get_uint8() != 2 and buff.get_uint8() != 7:
                         raise ValueError()
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                    if buff.get_uint8() != 0x11:
                         raise ValueError()
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "joint_iso_ctt",
-                        "jointIsoCtt",
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                    self.authentication_mechanism_name.joint_iso_ctt = buff.get_uint8()
+                    if buff.get_uint8() != 0x11:
                         raise ValueError()
-                    self.authentication_mechanism_name.country = _api_value(
-                        buff, "get_uint8", "getUInt8"
-                    )()
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 0x12:
+                    self.authentication_mechanism_name.country = buff.get_uint8()
+                    if buff.get_uint8() != 0x12:
                         raise ValueError()
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "country_name",
-                        "countryName",
-                    ).value = _api_value(buff, "get_uint16", "getUInt16")()
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                    self.authentication_mechanism_name.country_name = buff.get_uint16()
+                    if buff.get_uint8() != 0x11:
                         raise ValueError()
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "identified_organization",
-                        "identifiedOrganization",
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                    self.authentication_mechanism_name.identified_organization = (
+                        buff.get_uint8()
+                    )
+                    if buff.get_uint8() != 0x11:
                         raise ValueError()
-                    _api_slot(
-                        self.authentication_mechanism_name, "dlms_ua", "dlmsUA"
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                    self.authentication_mechanism_name.dlms_ua = buff.get_uint8()
+                    if buff.get_uint8() != 0x11:
                         raise ValueError()
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "authentication_mechanism_name",
-                        "authenticationMechanismName",
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
-                    if _api_value(buff, "get_uint8", "getUInt8")() != 0x11:
+                    self.authentication_mechanism_name.authentication_mechanism_name = (
+                        buff.get_uint8()
+                    )
+                    if buff.get_uint8() != 0x11:
                         raise ValueError()
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "mechanism_id",
-                        "mechanismId",
-                    ).value = _api_value(buff, "get_uint8", "getUInt8")()
+                    self.authentication_mechanism_name.mechanism_id = buff.get_uint8()
             else:
                 if value:
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "joint_iso_ctt",
-                        "jointIsoCtt",
-                    ).value = value[0]
+                    self.authentication_mechanism_name.joint_iso_ctt = value[0]
                     self.authentication_mechanism_name.country = value[1]
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "country_name",
-                        "countryName",
-                    ).value = value[2]
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "identified_organization",
-                        "identifiedOrganization",
-                    ).value = value[3]
-                    _api_slot(
-                        self.authentication_mechanism_name, "dlms_ua", "dlmsUA"
-                    ).value = value[4]
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "authentication_mechanism_name",
-                        "authenticationMechanismName",
-                    ).value = value[5]
-                    _api_slot(
-                        self.authentication_mechanism_name,
-                        "mechanism_id",
-                        "mechanismId",
-                    ).value = value[6]
+                    self.authentication_mechanism_name.country_name = value[2]
+                    self.authentication_mechanism_name.identified_organization = value[
+                        3
+                    ]
+                    self.authentication_mechanism_name.dlms_ua = value[4]
+                    self.authentication_mechanism_name.authentication_mechanism_name = (
+                        value[5]
+                    )
+                    self.authentication_mechanism_name.mechanism_id = value[6]
 
     updateAuthenticationMechanismName = _deprecated_method(
         update_authentication_mechanism_name,
@@ -1038,25 +864,13 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
         elif e.index == 5:
             if e.value:
                 self.x_dlms_context_info.conformance = Conformance(
-                    _api_value(e.value[0], "to_integer", "toInteger")()
+                    e.value[0].to_integer()
                 )
-                _api_slot(
-                    self.x_dlms_context_info,
-                    "max_receive_pdu_size",
-                    "maxReceivePduSize",
-                ).value = e.value[1]
-                _api_slot(
-                    self.x_dlms_context_info, "max_send_pdu_size", "maxSendPduSize"
-                ).value = e.value[2]
-                _api_slot(
-                    self.x_dlms_context_info, "dlms_version_number", "dlmsVersionNumber"
-                ).value = e.value[3]
-                _api_slot(
-                    self.x_dlms_context_info, "quality_of_service", "qualityOfService"
-                ).value = e.value[4]
-                _api_slot(
-                    self.x_dlms_context_info, "cyphering_info", "cypheringInfo"
-                ).value = e.value[5]
+                self.x_dlms_context_info.max_receive_pdu_size = e.value[1]
+                self.x_dlms_context_info.max_send_pdu_size = e.value[2]
+                self.x_dlms_context_info.dlms_version_number = e.value[3]
+                self.x_dlms_context_info.quality_of_service = e.value[4]
+                self.x_dlms_context_info.cyphering_info = e.value[5]
         elif e.index == 6:
             self.update_authentication_mechanism_name(e.value)
         elif e.index == 7:
@@ -1088,336 +902,234 @@ class GXDLMSAssociationLogicalName(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        # Association access entries belong to this association only.
-        self._xml_object_list = None
+        # pylint: disable=import-outside-toplevel
+        from .._GXObjectFactory import _GXObjectFactory
+
+        self.object_list.clear()
         if reader.name() == "ObjectList":
-            self._xml_object_list = reader.current_element
-            for _ in self._xml_object_list.iter():
+            entries = reader.current_element
+            for node in entries:
+                if not node.tag.startswith("GXDLMS") or not node.findtext("LN"):
+                    raise ValueError("Invalid association object reference.")
+                kind = GXDLMSConverter.value_of_object_type(node.tag[6:])
+                obj = _GXObjectFactory.create_object(kind)
+                obj.logical_name = node.findtext("LN")
+                obj.version = int(node.findtext("Version", "0"))
+                for field in _xml_access_rights.ACCESS_FIELDS:
+                    text = node.findtext(field)
+                    if text:
+                        _xml_access_rights.read_access_rights(obj, field, text)
+                self.object_list.append(obj)
+            for _ in entries.iter():
                 if reader.is_eof():
                     return
                 reader.get_next()
-        self.client_sap = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ClientSAP")
-        self.server_sap = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ServerSAP")
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "ApplicationContextName", True
-        ):
-            _api_slot(
-                self.application_context_name, "joint_iso_ctt", "jointIsoCtt"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "JointIsoCtt"
+        self.client_sap = reader.read_element_content_as_int("ClientSAP")
+        self.server_sap = reader.read_element_content_as_int("ServerSAP")
+        if reader.is_start_element("ApplicationContextName", True):
+            self.application_context_name.joint_iso_ctt = (
+                reader.read_element_content_as_int("JointIsoCtt")
             )
-            self.application_context_name.country = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Country")
-            _api_slot(
-                self.application_context_name, "country_name", "countryName"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "CountryName"
+            self.application_context_name.country = reader.read_element_content_as_int(
+                "Country"
             )
-            _api_slot(
-                self.application_context_name,
-                "identified_organization",
-                "identifiedOrganization",
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "IdentifiedOrganization"
+            self.application_context_name.country_name = (
+                reader.read_element_content_as_int("CountryName")
             )
-            _api_slot(self.application_context_name, "dlms_ua", "dlmsUA").value = (
-                _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("DlmsUA")
+            self.application_context_name.identified_organization = (
+                reader.read_element_content_as_int("IdentifiedOrganization")
             )
-            _api_slot(
-                self.application_context_name,
-                "application_context",
-                "applicationContext",
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "ApplicationContext"
+            self.application_context_name.dlms_ua = reader.read_element_content_as_int(
+                "DlmsUA"
             )
-            _api_slot(
-                self.application_context_name, "context_id", "contextId"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "ContextId"
+            self.application_context_name.application_context = (
+                reader.read_element_content_as_int("ApplicationContext")
             )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "ApplicationContextName"
+            self.application_context_name.context_id = (
+                reader.read_element_content_as_int("ContextId")
             )
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "XDLMSContextInfo", True
-        ):
+            reader.read_end_element("ApplicationContextName")
+        if reader.is_start_element("XDLMSContextInfo", True):
             self.x_dlms_context_info.conformance = Conformance(
-                _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Conformance")
+                reader.read_element_content_as_int("Conformance")
             )
-            _api_slot(
-                self.x_dlms_context_info, "max_receive_pdu_size", "maxReceivePduSize"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "MaxReceivePduSize"
+            self.x_dlms_context_info.max_receive_pdu_size = (
+                reader.read_element_content_as_int("MaxReceivePduSize")
             )
-            _api_slot(
-                self.x_dlms_context_info, "max_send_pdu_size", "maxSendPduSize"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "MaxSendPduSize"
+            self.x_dlms_context_info.max_send_pdu_size = (
+                reader.read_element_content_as_int("MaxSendPduSize")
             )
-            _api_slot(
-                self.x_dlms_context_info, "dlms_version_number", "dlmsVersionNumber"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "DlmsVersionNumber"
+            self.x_dlms_context_info.dlms_version_number = (
+                reader.read_element_content_as_int("DlmsVersionNumber")
             )
-            _api_slot(
-                self.x_dlms_context_info, "quality_of_service", "qualityOfService"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "QualityOfService"
+            self.x_dlms_context_info.quality_of_service = (
+                reader.read_element_content_as_int("QualityOfService")
             )
-            _api_slot(
-                self.x_dlms_context_info, "cyphering_info", "cypheringInfo"
-            ).value = GXByteBuffer.hex_to_bytes(
-                _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("CypheringInfo")
+            self.x_dlms_context_info.cyphering_info = GXByteBuffer.hex_to_bytes(
+                reader.read_element_content_as_string("CypheringInfo")
             )
-            _api_value(reader, "read_end_element", "readEndElement")("XDLMSContextInfo")
-        if _api_value(reader, "is_start_element", "isStartElement")(
-            "AuthenticationMechanismName", True
-        ):
-            self.authentication_mechanism_name.joint_iso_ctt = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("JointIsoCtt")
-            self.authentication_mechanism_name.country = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )("Country")
-            _api_slot(
-                self.authentication_mechanism_name, "country_name", "countryName"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "CountryName"
+            reader.read_end_element("XDLMSContextInfo")
+        if reader.is_start_element("AuthenticationMechanismName", True):
+            self.authentication_mechanism_name.joint_iso_ctt = (
+                reader.read_element_content_as_int("JointIsoCtt")
             )
-            _api_slot(
-                self.authentication_mechanism_name,
-                "identified_organization",
-                "identifiedOrganization",
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "IdentifiedOrganization"
+            self.authentication_mechanism_name.country = (
+                reader.read_element_content_as_int("Country")
             )
-            _api_slot(self.authentication_mechanism_name, "dlms_ua", "dlmsUA").value = (
-                _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("DlmsUA")
+            self.authentication_mechanism_name.country_name = (
+                reader.read_element_content_as_int("CountryName")
             )
-            _api_slot(
-                self.authentication_mechanism_name,
-                "authentication_mechanism_name",
-                "authenticationMechanismName",
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "AuthenticationMechanismName"
+            self.authentication_mechanism_name.identified_organization = (
+                reader.read_element_content_as_int("IdentifiedOrganization")
             )
-            _api_slot(
-                self.authentication_mechanism_name, "mechanism_id", "mechanismId"
-            ).value = _api_value(
-                reader, "read_element_content_as_int", "readElementContentAsInt"
-            )(
-                "MechanismId"
+            self.authentication_mechanism_name.dlms_ua = (
+                reader.read_element_content_as_int("DlmsUA")
             )
-            _api_value(reader, "read_end_element", "readEndElement")(
-                "AuthenticationMechanismName"
+            self.authentication_mechanism_name.authentication_mechanism_name = (
+                reader.read_element_content_as_int("AuthenticationMechanismName")
             )
-        str_ = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Secret")
+            self.authentication_mechanism_name.mechanism_id = (
+                reader.read_element_content_as_int("MechanismId")
+            )
+            reader.read_end_element("AuthenticationMechanismName")
+        str_ = reader.read_element_content_as_string("Secret")
         if str_ is None:
             self.secret = None
         else:
             self.secret = GXByteBuffer.hex_to_bytes(str_)
-        self.association_status = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("AssociationStatus")
-        self.security_setup_reference = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("SecuritySetupReference")
+        self.association_status = reader.read_element_content_as_int(
+            "AssociationStatus"
+        )
+        self.security_setup_reference = reader.read_element_content_as_string(
+            "SecuritySetupReference"
+        )
+
+    def post_load(self, reader):
+        """Resolve forward references without changing another association's rights."""
+        for index, entry in enumerate(self.object_list):
+            target = reader.objects.find_by_ln(entry.object_type, entry.logical_name)
+            if target is None:
+                continue
+            if target is self:
+                self.object_list[index] = self
+                continue
+            obj = copy(target)
+            obj.parent = self.object_list
+            obj.attributes = deepcopy(target.attributes)
+            obj.method_attributes = deepcopy(target.method_attributes)
+            for attr in entry.attributes:
+                obj.set_access(attr.index, attr.access)
+                obj.set_access3(attr.index, attr.access3)
+            for method in entry.method_attributes:
+                obj.set_method_access(method.index, method.method_access)
+                obj.set_method_access3(method.index, method.method_access3)
+            self.object_list[index] = obj
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        if getattr(self, "_xml_object_list", None) is not None:
-            writer.get_target().append(self._xml_object_list)
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ClientSAP", self.client_sap
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ServerSAP", self.server_sap
-        )
+        if self.object_list:
+            writer.write_start_element("ObjectList")
+            for obj in self.object_list:
+                writer.write_start_element(
+                    "GXDLMS" + GXDLMSConverter.object_type_to_string(obj.object_type)
+                )
+                writer.write_element_string("LN", obj.logical_name)
+                if obj is not self:
+                    if obj.version:
+                        writer.write_element_string("Version", obj.version)
+                    _xml_access_rights.write_access_rights(
+                        writer.get_target(), obj, self.version
+                    )
+                writer.write_end_element()
+            writer.write_end_element()
+        writer.write_element_string("ClientSAP", self.client_sap)
+        writer.write_element_string("ServerSAP", self.server_sap)
         if self.application_context_name:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "ApplicationContextName"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("ApplicationContextName")
+            writer.write_element_string(
                 "JointIsoCtt",
-                _api_value(
-                    self.application_context_name, "joint_iso_ctt", "jointIsoCtt"
-                ),
+                self.application_context_name.joint_iso_ctt,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "Country", self.application_context_name.country
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "CountryName",
-                _api_value(
-                    self.application_context_name, "country_name", "countryName"
-                ),
+                self.application_context_name.country_name,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "IdentifiedOrganization",
-                _api_value(
-                    self.application_context_name,
-                    "identified_organization",
-                    "identifiedOrganization",
-                ),
+                self.application_context_name.identified_organization,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
-                "DlmsUA", _api_value(self.application_context_name, "dlms_ua", "dlmsUA")
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string("DlmsUA", self.application_context_name.dlms_ua)
+            writer.write_element_string(
                 "ApplicationContext",
-                _api_value(
-                    self.application_context_name,
-                    "application_context",
-                    "applicationContext",
-                ),
+                self.application_context_name.application_context,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "ContextId",
-                int(
-                    _api_value(self.application_context_name, "context_id", "contextId")
-                ),
+                int(self.application_context_name.context_id),
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_end_element()
         if self.x_dlms_context_info:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "XDLMSContextInfo"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("XDLMSContextInfo")
+            writer.write_element_string(
                 "Conformance", int(self.x_dlms_context_info.conformance)
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "MaxReceivePduSize",
-                _api_value(
-                    self.x_dlms_context_info,
-                    "max_receive_pdu_size",
-                    "maxReceivePduSize",
-                ),
+                self.x_dlms_context_info.max_receive_pdu_size,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "MaxSendPduSize",
-                _api_value(
-                    self.x_dlms_context_info, "max_send_pdu_size", "maxSendPduSize"
-                ),
+                self.x_dlms_context_info.max_send_pdu_size,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "DlmsVersionNumber",
-                _api_value(
-                    self.x_dlms_context_info, "dlms_version_number", "dlmsVersionNumber"
-                ),
+                self.x_dlms_context_info.dlms_version_number,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "QualityOfService",
-                _api_value(
-                    self.x_dlms_context_info, "quality_of_service", "qualityOfService"
-                ),
+                self.x_dlms_context_info.quality_of_service,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "CypheringInfo",
-                GXByteBuffer.hex(
-                    _api_value(
-                        self.x_dlms_context_info, "cyphering_info", "cypheringInfo"
-                    )
-                ),
+                GXByteBuffer.hex(self.x_dlms_context_info.cyphering_info),
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
+            writer.write_end_element()
         if self.authentication_mechanism_name:
-            _api_value(writer, "write_start_element", "writeStartElement")(
-                "AuthenticationMechanismName"
-            )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_start_element("AuthenticationMechanismName")
+            writer.write_element_string(
                 "JointIsoCtt",
-                _api_value(
-                    self.authentication_mechanism_name, "joint_iso_ctt", "jointIsoCtt"
-                ),
+                self.authentication_mechanism_name.joint_iso_ctt,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "Country", self.authentication_mechanism_name.country
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "CountryName",
-                _api_value(
-                    self.authentication_mechanism_name, "country_name", "countryName"
-                ),
+                self.authentication_mechanism_name.country_name,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "IdentifiedOrganization",
-                _api_value(
-                    self.authentication_mechanism_name,
-                    "identified_organization",
-                    "identifiedOrganization",
-                ),
+                self.authentication_mechanism_name.identified_organization,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "DlmsUA",
-                _api_value(self.authentication_mechanism_name, "dlms_ua", "dlmsUA"),
+                self.authentication_mechanism_name.dlms_ua,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "AuthenticationMechanismName",
-                _api_value(
-                    self.authentication_mechanism_name,
-                    "authentication_mechanism_name",
-                    "authenticationMechanismName",
-                ),
+                self.authentication_mechanism_name.authentication_mechanism_name,
             )
-            _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_element_string(
                 "MechanismId",
-                int(
-                    _api_value(
-                        self.authentication_mechanism_name,
-                        "mechanism_id",
-                        "mechanismId",
-                    )
-                ),
+                int(self.authentication_mechanism_name.mechanism_id),
             )
-            _api_value(writer, "write_end_element", "writeEndElement")()
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Secret", GXByteBuffer.hex(self.secret)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "AssociationStatus", int(self.association_status)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+            writer.write_end_element()
+        writer.write_element_string("Secret", GXByteBuffer.hex(self.secret))
+        writer.write_element_string("AssociationStatus", int(self.association_status))
+        writer.write_element_string(
             "SecuritySetupReference", self.security_setup_reference
         )
 

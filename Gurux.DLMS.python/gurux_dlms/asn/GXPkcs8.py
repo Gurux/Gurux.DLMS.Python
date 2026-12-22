@@ -29,7 +29,6 @@
 import os
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -154,10 +153,10 @@ class GXPkcs8:
         d.append(d1)
         d2 = GXAsn1Sequence()
         d2.append(GXInt8(1))
-        d2.append(_api_value(self.private_key, "raw_value", "rawValue"))
+        d2.append(self.private_key.raw_value)
         d3 = GXAsn1Context()
         d3.index = 1
-        d3.append(GXBitString(_api_value(self.public_key, "raw_value", "rawValue"), 0))
+        d3.append(GXBitString(self.public_key.raw_value, 0))
         d2.append(d3)
         d.append(GXAsn1Converter.to_byte_array(d2))
         self.__rawData = GXAsn1Converter.to_byte_array(d)
@@ -316,6 +315,7 @@ class GXPkcs8:
                 "Invalid Certificate. This looks more like a private key, not PKCS 8."
             )
 
+        # pylint: disable-next=protected-access
         scheme = GXAsn1Converter._ec_scheme(seq[1])
         self.__algorithm = X9ObjectIdentifier.ID_EC_PUBLIC_KEY
         inner = seq[2]
@@ -328,25 +328,31 @@ class GXPkcs8:
             raise GXDLMSCertificateException("Invalid EC private key.")
         self.__privateKey = GXPrivateKey.from_raw_bytes(inner[1])
         if self.__privateKey.scheme != scheme:
-            raise GXDLMSCertificateException("Private key does not match the named curve.")
+            raise GXDLMSCertificateException(
+                "Private key does not match the named curve."
+            )
 
         # The optional [1] public point may follow a [0] curve identifier.
-        if len(inner) > 2 and isinstance(inner[-1], GXAsn1Context) and inner[-1].index == 1:
+        if (
+            len(inner) > 2
+            and isinstance(inner[-1], GXAsn1Context)
+            and inner[-1].index == 1
+        ):
             self.__publicKey = GXPublicKey.from_raw_bytes(inner[-1][0].value)
             if self.__publicKey.scheme != scheme:
-                raise GXDLMSCertificateException("Public key does not match the named curve.")
+                raise GXDLMSCertificateException(
+                    "Public key does not match the named curve."
+                )
             GXEcdsa.validate(self.__publicKey)
         else:
-            self.__publicKey = _api_value(
-                self.__privateKey, "get_public_key", "getPublicKey"
-            )()
+            self.__publicKey = self.__privateKey.get_public_key()
 
     def __str__(self):
         """Return the existing textual representation of this protocol value."""
         bb = "PKCS #8:"
         bb += "Version: " + str(self.version) + "\n"
         bb += "Algorithm: " + str(self.algorithm) + "\n"
-        bb += "PrivateKey: " + _api_value(self.private_key, "to_hex", "toHex")() + "\n"
+        bb += "PrivateKey: " + self.private_key.to_hex() + "\n"
         bb += "PublicKey: " + str(self.public_key)
         return bb
 
@@ -406,6 +412,4 @@ class GXPkcs8:
 
     def __eq__(self, other):
         """Compare protocol values using the established equality rules."""
-        return isinstance(other, GXPkcs8) and self.private_key == _api_value(
-            other, "private_key", "privateKey"
-        )
+        return isinstance(other, GXPkcs8) and self.private_key == other.private_key

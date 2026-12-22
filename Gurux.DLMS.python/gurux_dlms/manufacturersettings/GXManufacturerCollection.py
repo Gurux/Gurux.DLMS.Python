@@ -36,7 +36,7 @@ from os import listdir
 from os.path import isfile, join
 import os.path
 
-from .._api_migration import _api_slot, _api_value, _canonical_api, _deprecated_method
+from .._api_migration import _canonical_api, _deprecated_method
 
 from .GXManufacturer import GXManufacturer
 from .GXObisCode import GXObisCode
@@ -116,7 +116,9 @@ class GXManufacturerCollection(list):
                         it.attrib["Modified"], "%d-%m-%Y"
                     )
 
-            with urllib.request.urlopen("https://www.gurux.fi/obis/files.xml") as response:
+            with urllib.request.urlopen(
+                "https://www.gurux.fi/obis/files.xml"
+            ) as response:
                 remote = ET.parse(response)
             for it in remote.iter():
                 if it.tag == "File":
@@ -209,15 +211,13 @@ class GXManufacturerCollection(list):
                 man = GXManufacturer()
             elif it.tag == "GXObisCode":
                 obisCode = GXObisCode()
-                _api_value(man, "obis_codes", "obisCodes").append(obisCode)
+                man.obis_codes.append(obisCode)
             elif it.tag == "GXAuthentication":
                 authentication = GXAuthentication()
                 man.settings.append(authentication)
             elif it.tag == "GXServerAddress":
                 serveraddress = GXServerAddress()
-                _api_value(man, "server_settings", "serverSettings").append(
-                    serveraddress
-                )
+                man.server_settings.append(serveraddress)
             elif it.tag == "GXDLMSAttributeSettings":
                 att = GXDLMSAttribute()
                 obisCode.attributes.append(att)
@@ -226,41 +226,29 @@ class GXManufacturerCollection(list):
             elif it.tag == "Name":
                 man.name = it.text
             elif it.tag == "UseLN":
-                _api_slot(
-                    man, "use_logical_name_referencing", "useLogicalNameReferencing"
-                ).value = bool(it.text)
+                man.use_logical_name_referencing = bool(it.text)
             elif it.tag == "UseIEC47":
-                _api_slot(man, "use_iec47", "useIEC47").value = bool(it.text)
+                man.use_iec47 = bool(it.text)
             elif it.tag == "ClientAddress":
                 if authentication:
-                    _api_slot(
-                        authentication, "client_address", "clientAddress"
-                    ).value = int(it.text)
+                    authentication.client_address = int(it.text)
             elif it.tag == "PhysicalAddress":
                 if serveraddress:
-                    _api_slot(
-                        serveraddress, "physical_address", "physicalAddress"
-                    ).value = int(it.text)
+                    serveraddress.physical_address = int(it.text)
             elif it.tag == "LogicalAddress":
                 if serveraddress:
-                    _api_slot(
-                        serveraddress, "logical_address", "logicalAddress"
-                    ).value = int(it.text)
+                    serveraddress.logical_address = int(it.text)
             elif it.tag == "Formula":
                 if serveraddress:
                     serveraddress.formula = it.text
             elif it.tag == "HDLCAddress":
                 if serveraddress:
-                    _api_slot(serveraddress, "hdlc_address", "HDLCAddress").value = (
-                        HDLCAddressType(int(it.text))
-                    )
+                    serveraddress.hdlc_address = HDLCAddressType(int(it.text))
             elif it.tag == "Selected":
                 #  Old functionality.
                 continue
             elif it.tag == "InactivityMode":
-                _api_slot(man, "inactivity_mode", "inactivityMode").value = (
-                    InactivityMode[it.text.upper()]
-                )
+                man.inactivity_mode = InactivityMode[it.text.upper()]
             elif it.tag == "Type":
                 if authentication:
                     str_ = it.text.upper().replace("HIGH", "HIGH_")
@@ -276,34 +264,28 @@ class GXManufacturerCollection(list):
                         att.type_ = DataType[it.text.upper()]
             elif it.tag == "UIType":
                 if it.text == "BinaryCodedDesimal":
-                    _api_slot(att, "ui_type", "uiType").value = DataType.BCD
+                    att.ui_type = DataType.BCD
                 elif it.text == "OctetString":
-                    _api_slot(att, "ui_type", "uiType").value = DataType.OCTET_STRING
+                    att.ui_type = DataType.OCTET_STRING
                 else:
-                    _api_slot(att, "ui_type", "uiType").value = DataType[
-                        it.text.upper()
-                    ]
+                    att.ui_type = DataType[it.text.upper()]
             elif it.tag == "GXAuthentication":
                 authentication = None
             elif it.tag == "LogicalName":
-                _api_slot(obisCode, "logical_name", "logicalName").value = it.text
+                obisCode.logical_name = it.text
             elif it.tag == "Description":
                 obisCode.description = it.text
             elif it.tag == "ObjectType":
-                _api_slot(obisCode, "object_type", "objectType").value = ObjectType(
-                    int(it.text)
-                )
+                obisCode.object_type = ObjectType(int(it.text))
             elif it.tag == "Interface":
                 #  Old way.  ObjectType is used now.
                 continue
             elif it.tag == "Index":
                 att.index = int(it.text)
             elif it.tag == "StartProtocol":
-                _api_slot(man, "start_protocol", "startProtocol").value = (
-                    StartProtocolType[it.text]
-                )
+                man.start_protocol = StartProtocolType[it.text]
             elif it.tag == "WebAddress":
-                _api_slot(man, "web_address", "webAddress").value = it.text
+                man.web_address = it.text
             elif it.tag == "Info":
                 man.info = it.text
         return man

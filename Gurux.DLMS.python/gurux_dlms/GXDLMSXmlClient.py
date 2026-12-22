@@ -29,8 +29,6 @@
 import xml.etree.ElementTree as ET
 
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _keyword_aliases,
@@ -145,9 +143,7 @@ class GXDLMSXmlClient(GXDLMSSecureClient):
                                     DataType.OCTET_STRING,
                                     load_settings.start,
                                 )
-                                node2.attrib["Value"] = _api_value(
-                                    bb, "to_hex", "toHex"
-                                )(False, 2)
+                                node2.attrib["Value"] = bb.to_hex(False, 2)
                                 start = False
                             else:
                                 _GXCommon.set_data(
@@ -156,56 +152,28 @@ class GXDLMSXmlClient(GXDLMSSecureClient):
                                     DataType.OCTET_STRING,
                                     load_settings.end,
                                 )
-                                node2.attrib["Value"] = _api_value(
-                                    bb, "to_hex", "toHex"
-                                )(False, 2)
+                                node2.attrib["Value"] = bb.to_hex(False, 2)
 
             s = GXDLMSXmlSettings(
-                _api_value(self.translator, "output_type", "outputType"),
+                self.translator.output_type,
                 self.translator.hex,
-                _api_value(self.translator, "show_string_as_hex", "showStringAsHex"),
-                _api_value(self.translator, "tags_by_name", "tagsByName"),
+                self.translator.show_string_as_hex,
+                self.translator.tags_by_name,
             )
-            _api_slot(s.settings, "client_address", "clientAddress").value = _api_value(
-                self.settings, "client_address", "clientAddress"
-            )
-            _api_slot(s.settings, "server_address", "serverAddress").value = _api_value(
-                self.settings, "server_address", "serverAddress"
-            )
+            s.settings.client_address = self.settings.client_address
+            s.settings.server_address = self.settings.server_address
             reply = []
-            reply = _api_value(self.translator, "xml_to_pdu", "xmlToPdu")(
-                GXDLMSXmlPdu.get_outer_xml(node), s
-            )
-            if s.command == Command.SNRM and not _api_value(
-                s.settings, "is_server", "isServer"
-            ):
-                _api_slot(self.settings.hdlc, "max_info_tx", "maxInfoTX").value = (
-                    _api_value(s.settings.hdlc, "max_info_tx", "maxInfoTX")
-                )
-                _api_slot(self.settings.hdlc, "max_info_rx", "maxInfoRX").value = (
-                    _api_value(s.settings.hdlc, "max_info_rx", "maxInfoRX")
-                )
-                _api_slot(
-                    self.settings.hdlc, "window_size_rx", "windowSizeRX"
-                ).value = _api_value(s.settings.hdlc, "window_size_rx", "windowSizeRX")
-                _api_slot(
-                    self.settings.hdlc, "window_size_tx", "windowSizeTX"
-                ).value = _api_value(s.settings.hdlc, "window_size_tx", "windowSizeTX")
-            elif s.command == Command.UA and _api_value(
-                s.settings, "is_server", "isServer"
-            ):
-                _api_slot(self.settings.hdlc, "max_info_tx", "maxInfoTX").value = (
-                    _api_value(s.settings.hdlc, "max_info_tx", "maxInfoTX")
-                )
-                _api_slot(self.settings.hdlc, "max_info_rx", "maxInfoRX").value = (
-                    _api_value(s.settings.hdlc, "max_info_rx", "maxInfoRX")
-                )
-                _api_slot(
-                    self.settings.hdlc, "window_size_rx", "windowSizeRX"
-                ).value = _api_value(s.settings.hdlc, "window_size_rx", "windowSizeRX")
-                _api_slot(
-                    self.settings.hdlc, "window_size_tx", "windowSizeTX"
-                ).value = _api_value(s.settings.hdlc, "window_size_tx", "windowSizeTX")
+            reply = self.translator.xml_to_pdu(GXDLMSXmlPdu.get_outer_xml(node), s)
+            if s.command == Command.SNRM and not s.settings.is_server:
+                self.settings.hdlc.max_info_tx = s.settings.hdlc.max_info_tx
+                self.settings.hdlc.max_info_rx = s.settings.hdlc.max_info_rx
+                self.settings.hdlc.window_size_rx = s.settings.hdlc.window_size_rx
+                self.settings.hdlc.window_size_tx = s.settings.hdlc.window_size_tx
+            elif s.command == Command.UA and s.settings.is_server:
+                self.settings.hdlc.max_info_tx = s.settings.hdlc.max_info_tx
+                self.settings.hdlc.max_info_rx = s.settings.hdlc.max_info_rx
+                self.settings.hdlc.window_size_rx = s.settings.hdlc.window_size_rx
+                self.settings.hdlc.window_size_tx = s.settings.hdlc.window_size_tx
             if s.template:
                 reply = None
             p = GXDLMSXmlPdu(s.command, node, reply)
@@ -214,7 +182,7 @@ class GXDLMSXmlClient(GXDLMSSecureClient):
             if error:
                 p.error = error
             if errorUrl:
-                _api_slot(p, "error_url", "errorUrl").value = errorUrl
+                p.error_url = errorUrl
             if sleep:
                 p.sleep = int(sleep)
             actions.append(p)
@@ -239,10 +207,7 @@ class GXDLMSXmlClient(GXDLMSSecureClient):
             )
         else:
             reply = None
-            if (
-                _api_value(self.settings, "interface_type", "interfaceType")
-                == InterfaceType.WRAPPER
-            ):
+            if self.settings.interface_type == InterfaceType.WRAPPER:
                 if self.ciphering.security != Security.NONE:
                     p = GXDLMSLNParameters(
                         self.settings, 0, pdu.command, 0x0, None, None, 0xFF
@@ -265,14 +230,11 @@ class GXDLMSXmlClient(GXDLMSSecureClient):
                     reply.set(pdu.data)
             frame_ = 0
             while reply.position != len(reply):
-                if (
-                    _api_value(self.settings, "interface_type", "interfaceType")
-                    == InterfaceType.WRAPPER
-                ):
+                if self.settings.interface_type == InterfaceType.WRAPPER:
                     messages.append(
                         GXDLMS.get_wrapper_frame(self.settings, pdu.command, reply)
                     )
-                elif _api_value(self.settings, "interface_type", "interfaceType") in (
+                elif self.settings.interface_type in (
                     InterfaceType.HDLC,
                     InterfaceType.HDLC_WITH_MODE_E,
                 ):
@@ -284,13 +246,8 @@ class GXDLMSXmlClient(GXDLMSSecureClient):
                         frame_ = 0x13
                     messages.append(GXDLMS.get_hdlc_frame(self.settings, frame_, reply))
                     if reply.position != len(reply):
-                        frame_ = _api_value(
-                            self.settings, "get_next_send", "getNextSend"
-                        )(False)
-                elif (
-                    _api_value(self.settings, "interface_type", "interfaceType")
-                    == InterfaceType.PDU
-                ):
+                        frame_ = self.settings.get_next_send(False)
+                elif self.settings.interface_type == InterfaceType.PDU:
                     messages.append(reply.array())
                     break
                 else:

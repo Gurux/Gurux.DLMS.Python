@@ -29,8 +29,6 @@
 from __future__ import print_function
 
 from ._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -107,6 +105,7 @@ class GXDLMSClient(object):
             "interfaceType": "interface_type",
         }
     )
+    # pylint: disable=too-many-positional-arguments
     def __init__(
         self,
         use_logical_name_referencing=True,
@@ -120,11 +119,7 @@ class GXDLMSClient(object):
         """Initialize GXDLMSClient with the supplied configuration."""
         self.settings = GXDLMSSettings(False, self)
         self.manufacturer_id = None
-        _api_value(
-            self.settings,
-            "set_use_logical_name_referencing",
-            "setUseLogicalNameReferencing",
-        )(use_logical_name_referencing)
+        self.settings.set_use_logical_name_referencing(use_logical_name_referencing)
         self.client_address = client_address
         self.server_address = server_address
         self.authentication = for_authentication
@@ -181,9 +176,7 @@ class GXDLMSClient(object):
     )
     def set_starting_packet_index(self, value):
         """Set starting packet index.  Default is One based, but some meters use Zero based value.  Usually this is not used. value Zero based starting index."""
-        _api_value(
-            self.settings, "set_starting_packet_index", "setStartingPacketIndex"
-        )(value)
+        self.settings.set_starting_packet_index(value)
 
     setStartingPacketIndex = _deprecated_method(
         set_starting_packet_index, "setStartingPacketIndex", "set_starting_packet_index"
@@ -192,7 +185,7 @@ class GXDLMSClient(object):
     @_canonical_api("getUserId", "get_user_id", "instance", {}, "method")
     def get_user_id(self):
         """Return the current user id value."""
-        return _api_value(self.settings, "user_id", "userId")
+        return self.settings.user_id
 
     getUserId = _deprecated_method(get_user_id, "getUserId", "get_user_id")
 
@@ -201,7 +194,7 @@ class GXDLMSClient(object):
         """Update the configured user id value."""
         if value < -1 or value > 255:
             raise ValueError("Invalid user Id.")
-        _api_slot(self.settings, "user_id", "userId").value = value
+        self.settings.user_id = value
 
     setUserId = _deprecated_method(set_user_id, "setUserId", "set_user_id")
 
@@ -215,7 +208,7 @@ class GXDLMSClient(object):
     @_canonical_api("getClientAddress", "get_client_address", "instance", {}, "method")
     def get_client_address(self):
         """Return the current client address value."""
-        return _api_value(self.settings, "client_address", "clientAddress")
+        return self.settings.client_address
 
     getClientAddress = _deprecated_method(
         get_client_address, "getClientAddress", "get_client_address"
@@ -224,7 +217,7 @@ class GXDLMSClient(object):
     @_canonical_api("setClientAddress", "set_client_address", "instance", {}, "method")
     def set_client_address(self, value):
         """Update the configured client address value."""
-        _api_slot(self.settings, "client_address", "clientAddress").value = value
+        self.settings.client_address = value
 
     setClientAddress = _deprecated_method(
         set_client_address, "setClientAddress", "set_client_address"
@@ -242,11 +235,11 @@ class GXDLMSClient(object):
     def __getServerAddress(self):
         # pylint: disable=unused-private-member
         """Return the protocol representation of server address."""
-        return _api_value(self.settings, "server_address", "serverAddress")
+        return self.settings.server_address
 
     def __setServerAddress(self, value):
         # pylint: disable=unused-private-member
-        _api_slot(self.settings, "server_address", "serverAddress").value = value
+        self.settings.server_address = value
 
     #
     # Server Address.
@@ -261,16 +254,14 @@ class GXDLMSClient(object):
     @_canonical_api("compressionOptions", "compression_options", "instance", {}, "fget")
     def compression_options(self):
         """Gets the compression options used for data transmission."""
-        return _api_value(self.settings, "compression_options", "compressionOptions")
+        return self.settings.compression_options
 
     @compression_options.setter
     @_canonical_api("compressionOptions", "compression_options", "instance", {}, "fset")
     def compression_options(self, value):
         if value is None:
             raise ValueError("Compression options are required.")
-        _api_slot(self.settings, "compression_options", "compressionOptions").value = (
-            value
-        )
+        self.settings.compression_options = value
 
     compressionOptions = _deprecated_property(
         compression_options, "compressionOptions", "compression_options"
@@ -281,7 +272,7 @@ class GXDLMSClient(object):
     )
     def get_server_address_size(self):
         """Return the current server address size value."""
-        return _api_value(self.settings, "server_address_size", "serverAddressSize")
+        return self.settings.server_address_size
 
     getServerAddressSize = _deprecated_method(
         get_server_address_size, "getServerAddressSize", "get_server_address_size"
@@ -292,9 +283,7 @@ class GXDLMSClient(object):
     )
     def set_server_address_size(self, value):
         """Update the configured server address size value."""
-        _api_slot(self.settings, "server_address_size", "serverAddressSize").value = (
-            value
-        )
+        self.settings.server_address_size = value
 
     setServerAddressSize = _deprecated_method(
         set_server_address_size, "setServerAddressSize", "set_server_address_size"
@@ -315,7 +304,7 @@ class GXDLMSClient(object):
     )
     def get_source_system_title(self):
         """Return the current source system title value."""
-        return _api_value(self.settings, "source_system_title", "sourceSystemTitle")
+        return self.settings.source_system_title
 
     getSourceSystemTitle = _deprecated_method(
         get_source_system_title, "getSourceSystemTitle", "get_source_system_title"
@@ -335,7 +324,7 @@ class GXDLMSClient(object):
     @_canonical_api("getGbtWindowSize", "get_gbt_window_size", "instance", {}, "method")
     def get_gbt_window_size(self):
         """Return the current gbt window size value."""
-        return _api_value(self.settings, "gbt_window_size", "gbtWindowSize")
+        return self.settings.gbt_window_size
 
     getGbtWindowSize = _deprecated_method(
         get_gbt_window_size, "getGbtWindowSize", "get_gbt_window_size"
@@ -344,7 +333,7 @@ class GXDLMSClient(object):
     @_canonical_api("setGbtWindowSize", "set_gbt_window_size", "instance", {}, "method")
     def set_gbt_window_size(self, value):
         """Update the configured gbt window size value."""
-        _api_slot(self.settings, "gbt_window_size", "gbtWindowSize").value = value
+        self.settings.gbt_window_size = value
 
     setGbtWindowSize = _deprecated_method(
         set_gbt_window_size, "setGbtWindowSize", "set_gbt_window_size"
@@ -364,7 +353,7 @@ class GXDLMSClient(object):
     )
     def get_max_receive_pdu_size(self):
         """Return the current max receive pdusize value."""
-        return _api_value(self.settings, "max_pdu_size", "maxPduSize")
+        return self.settings.max_pdu_size
 
     getMaxReceivePDUSize = _deprecated_method(
         get_max_receive_pdu_size, "getMaxReceivePDUSize", "get_max_receive_pdu_size"
@@ -375,7 +364,7 @@ class GXDLMSClient(object):
     )
     def set_max_receive_pdu_size(self, value):
         """Update the configured max receive pdusize value."""
-        _api_slot(self.settings, "max_pdu_size", "maxPduSize").value = value
+        self.settings.max_pdu_size = value
 
     setMaxReceivePDUSize = _deprecated_method(
         set_max_receive_pdu_size, "setMaxReceivePDUSize", "set_max_receive_pdu_size"
@@ -408,11 +397,7 @@ class GXDLMSClient(object):
     )
     def get_use_logical_name_referencing(self):
         """Return the current use logical name referencing value."""
-        return _api_value(
-            self.settings,
-            "get_use_logical_name_referencing",
-            "getUseLogicalNameReferencing",
-        )()
+        return self.settings.get_use_logical_name_referencing()
 
     getUseLogicalNameReferencing = _deprecated_method(
         get_use_logical_name_referencing,
@@ -429,11 +414,7 @@ class GXDLMSClient(object):
     )
     def set_use_logical_name_referencing(self, value):
         """Update the configured use logical name referencing value."""
-        _api_value(
-            self.settings,
-            "set_use_logical_name_referencing",
-            "setUseLogicalNameReferencing",
-        )(value)
+        self.settings.set_use_logical_name_referencing(value)
 
     setUseLogicalNameReferencing = _deprecated_method(
         set_use_logical_name_referencing,
@@ -463,31 +444,41 @@ class GXDLMSClient(object):
         "use_logical_name_referencing",
     )
 
-    @_canonical_api("getCtoSChallenge", "get_client_to_server_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "getCtoSChallenge", "get_client_to_server_challenge", "instance", {}, "method"
+    )
     def get_client_to_server_challenge(self):
         """Return the current client-to-server challenge value."""
-        return _api_value(self.settings, "client_to_server_challenge", "ctoSChallenge")
+        return self.settings.client_to_server_challenge
 
     getCtoSChallenge = _deprecated_method(
-        get_client_to_server_challenge, "getCtoSChallenge", "get_client_to_server_challenge"
+        get_client_to_server_challenge,
+        "getCtoSChallenge",
+        "get_client_to_server_challenge",
     )
     get_cto_s_challenge = _deprecated_method(
-        get_client_to_server_challenge, "get_cto_s_challenge", "get_client_to_server_challenge"
+        get_client_to_server_challenge,
+        "get_cto_s_challenge",
+        "get_client_to_server_challenge",
     )
 
-    @_canonical_api("setCtoSChallenge", "set_client_to_server_challenge", "instance", {}, "method")
+    @_canonical_api(
+        "setCtoSChallenge", "set_client_to_server_challenge", "instance", {}, "method"
+    )
     def set_client_to_server_challenge(self, value):
         """Update the configured client-to-server challenge value."""
-        _api_slot(self.settings, "use_custom_challenge", "useCustomChallenge").value = (
-            value is not None
-        )
-        _api_slot(self.settings, "client_to_server_challenge", "ctoSChallenge").value = value
+        self.settings.use_custom_challenge = value is not None
+        self.settings.client_to_server_challenge = value
 
     setCtoSChallenge = _deprecated_method(
-        set_client_to_server_challenge, "setCtoSChallenge", "set_client_to_server_challenge"
+        set_client_to_server_challenge,
+        "setCtoSChallenge",
+        "set_client_to_server_challenge",
     )
     set_cto_s_challenge = _deprecated_method(
-        set_client_to_server_challenge, "set_cto_s_challenge", "set_client_to_server_challenge"
+        set_client_to_server_challenge,
+        "set_cto_s_challenge",
+        "set_client_to_server_challenge",
     )
 
     #
@@ -499,7 +490,9 @@ class GXDLMSClient(object):
     #
     # Client to Server custom challenge.
     #
-    client_to_server_challenge = property(get_client_to_server_challenge, set_client_to_server_challenge)
+    client_to_server_challenge = property(
+        get_client_to_server_challenge, set_client_to_server_challenge
+    )
 
     ctoSChallenge = _deprecated_property(
         client_to_server_challenge, "ctoSChallenge", "client_to_server_challenge"
@@ -513,7 +506,7 @@ class GXDLMSClient(object):
     )
     def get_use_utc2_normal_time(self):
         """Return the current use utc2 normal time value."""
-        return _api_value(self.settings, "use_utc2_normal_time", "useUtc2NormalTime")
+        return self.settings.use_utc2_normal_time
 
     getUseUtc2NormalTime = _deprecated_method(
         get_use_utc2_normal_time, "getUseUtc2NormalTime", "get_use_utc2_normal_time"
@@ -524,9 +517,7 @@ class GXDLMSClient(object):
     )
     def set_use_utc2_normal_time(self, value):
         """Update the configured use utc2 normal time value."""
-        _api_slot(self.settings, "use_utc2_normal_time", "useUtc2NormalTime").value = (
-            value
-        )
+        self.settings.use_utc2_normal_time = value
 
     setUseUtc2NormalTime = _deprecated_method(
         set_use_utc2_normal_time, "setUseUtc2NormalTime", "set_use_utc2_normal_time"
@@ -554,11 +545,7 @@ class GXDLMSClient(object):
     )
     def get_increase_invocation_counter_for_g_mac_authentication(self):
         """Return the current increase invocation counter for gmac authentication value."""
-        return _api_value(
-            self.settings,
-            "increase_invocation_counter_for_g_mac_authentication",
-            "increaseInvocationCounterForGMacAuthentication",
-        )
+        return self.settings.increase_invocation_counter_for_g_mac_authentication
 
     getIncreaseInvocationCounterForGMacAuthentication = _deprecated_method(
         get_increase_invocation_counter_for_g_mac_authentication,
@@ -575,11 +562,7 @@ class GXDLMSClient(object):
     )
     def set_increase_invocation_counter_for_g_mac_authentication(self, value):
         """Update the configured increase invocation counter for gmac authentication value."""
-        _api_slot(
-            self.settings,
-            "increase_invocation_counter_for_g_mac_authentication",
-            "increaseInvocationCounterForGMacAuthentication",
-        ).value = value
+        self.settings.increase_invocation_counter_for_g_mac_authentication = value
 
     setIncreaseInvocationCounterForGMacAuthentication = _deprecated_method(
         set_increase_invocation_counter_for_g_mac_authentication,
@@ -602,7 +585,7 @@ class GXDLMSClient(object):
     @_canonical_api("getDateTimeSkips", "get_date_time_skips", "instance", {}, "method")
     def get_date_time_skips(self):
         """Return the current date time skips value."""
-        return _api_value(self.settings, "date_time_skips", "dateTimeSkips")
+        return self.settings.date_time_skips
 
     getDateTimeSkips = _deprecated_method(
         get_date_time_skips, "getDateTimeSkips", "get_date_time_skips"
@@ -611,7 +594,7 @@ class GXDLMSClient(object):
     @_canonical_api("setDateTimeSkips", "set_date_time_skips", "instance", {}, "method")
     def set_date_time_skips(self, value):
         """Update the configured date time skips value."""
-        _api_slot(self.settings, "date_time_skips", "dateTimeSkips").value = value
+        self.settings.date_time_skips = value
 
     setDateTimeSkips = _deprecated_method(
         set_date_time_skips, "setDateTimeSkips", "set_date_time_skips"
@@ -676,9 +659,7 @@ class GXDLMSClient(object):
     )
     def get_negotiated_conformance(self):
         """Return the current negotiated conformance value."""
-        return _api_value(
-            self.settings, "negotiated_conformance", "negotiatedConformance"
-        )
+        return self.settings.negotiated_conformance
 
     getNegotiatedConformance = _deprecated_method(
         get_negotiated_conformance,
@@ -695,9 +676,7 @@ class GXDLMSClient(object):
     )
     def set_negotiated_conformance(self, value):
         """Update the configured negotiated conformance value."""
-        _api_slot(
-            self.settings, "negotiated_conformance", "negotiatedConformance"
-        ).value = value
+        self.settings.negotiated_conformance = value
 
     setNegotiatedConformance = _deprecated_method(
         set_negotiated_conformance,
@@ -721,7 +700,7 @@ class GXDLMSClient(object):
     )
     def get_proposed_conformance(self):
         """Return the current proposed conformance value."""
-        return _api_value(self.settings, "proposed_conformance", "proposedConformance")
+        return self.settings.proposed_conformance
 
     getProposedConformance = _deprecated_method(
         get_proposed_conformance, "getProposedConformance", "get_proposed_conformance"
@@ -732,9 +711,7 @@ class GXDLMSClient(object):
     )
     def set_proposed_conformance(self, value):
         """Update the configured proposed conformance value."""
-        _api_slot(
-            self.settings, "proposed_conformance", "proposedConformance"
-        ).value = value
+        self.settings.proposed_conformance = value
 
     setProposedConformance = _deprecated_method(
         set_proposed_conformance, "setProposedConformance", "set_proposed_conformance"
@@ -803,7 +780,7 @@ class GXDLMSClient(object):
     @_canonical_api("getServiceClass", "get_service_class", "instance", {}, "method")
     def get_service_class(self):
         """Return the current service class value."""
-        return _api_value(self.settings, "service_class", "serviceClass")
+        return self.settings.service_class
 
     getServiceClass = _deprecated_method(
         get_service_class, "getServiceClass", "get_service_class"
@@ -812,7 +789,7 @@ class GXDLMSClient(object):
     @_canonical_api("setServiceClass", "set_service_class", "instance", {}, "method")
     def set_service_class(self, value):
         """Update the configured service class value."""
-        _api_slot(self.settings, "service_class", "serviceClass").value = value
+        self.settings.service_class = value
 
     setServiceClass = _deprecated_method(
         set_service_class, "setServiceClass", "set_service_class"
@@ -828,14 +805,14 @@ class GXDLMSClient(object):
     @_canonical_api("getInvokeID", "get_invoke_id", "instance", {}, "method")
     def get_invoke_id(self):
         """Return the current invoke id value."""
-        return _api_value(self.settings, "invoke_id", "invokeId")
+        return self.settings.invoke_id
 
     getInvokeID = _deprecated_method(get_invoke_id, "getInvokeID", "get_invoke_id")
 
     @_canonical_api("setInvokeID", "set_invoke_id", "instance", {}, "method")
     def set_invoke_id(self, value):
         """Update the configured invoke id value."""
-        _api_slot(self.settings, "invoke_id", "invokeID").value = value
+        self.settings.invoke_id_legacy = value
 
     setInvokeID = _deprecated_method(set_invoke_id, "setInvokeID", "set_invoke_id")
 
@@ -849,7 +826,7 @@ class GXDLMSClient(object):
     @_canonical_api("getInterfaceType", "get_interface_type", "instance", {}, "method")
     def get_interface_type(self):
         """Return the current interface type value."""
-        return _api_value(self.settings, "interface_type", "interfaceType")
+        return self.settings.interface_type
 
     getInterfaceType = _deprecated_method(
         get_interface_type, "getInterfaceType", "get_interface_type"
@@ -858,7 +835,7 @@ class GXDLMSClient(object):
     @_canonical_api("setInterfaceType", "set_interface_type", "instance", {}, "method")
     def set_interface_type(self, value):
         """Update the configured interface type value."""
-        _api_slot(self.settings, "interface_type", "interfaceType").value = value
+        self.settings.interface_type = value
 
     setInterfaceType = _deprecated_method(
         set_interface_type, "setInterfaceType", "set_interface_type"
@@ -918,7 +895,7 @@ class GXDLMSClient(object):
     )
     def get_protocol_version(self):
         """Return the current protocol version value."""
-        return _api_value(self.settings, "protocol_version", "protocolVersion")
+        return self.settings.protocol_version
 
     getProtocolVersion = _deprecated_method(
         get_protocol_version, "getProtocolVersion", "get_protocol_version"
@@ -929,7 +906,7 @@ class GXDLMSClient(object):
     )
     def set_protocol_version(self, value):
         """Update the configured protocol version value."""
-        _api_slot(self.settings, "protocol_version", "protocolVersion").value = value
+        self.settings.protocol_version = value
 
     setProtocolVersion = _deprecated_method(
         set_protocol_version, "setProtocolVersion", "set_protocol_version"
@@ -966,64 +943,40 @@ class GXDLMSClient(object):
     def snrm_request(self):
         # Save default values.
         """Generates SNRM request.  his method is used to generate send SNRMRequest. Before the SNRM request can be generated, at least the following properties must be set: <ul> <li>ClientAddress</li> <li>ServerAddress</li> </ul> <b>Note!  </b>According to IEC 62056-47: when communicating using TCP/IP, the SNRM request is not send. SNRM request as byte array."""
-        self.initialize_max_info_tx = _api_value(
-            self.hdlc_settings, "max_info_tx", "maxInfoTX"
-        )
-        self.initialize_max_info_rx = _api_value(
-            self.hdlc_settings, "max_info_rx", "maxInfoRX"
-        )
-        self.initialize_window_size_tx = _api_value(
-            self.hdlc_settings, "window_size_tx", "windowSizeTX"
-        )
-        self.initialize_window_size_rx = _api_value(
-            self.hdlc_settings, "window_size_rx", "windowSizeRX"
-        )
+        self.initialize_max_info_tx = self.hdlc_settings.max_info_tx
+        self.initialize_max_info_rx = self.hdlc_settings.max_info_rx
+        self.initialize_window_size_tx = self.hdlc_settings.window_size_tx
+        self.initialize_window_size_rx = self.hdlc_settings.window_size_rx
         self.settings.connected = ConnectionState.NONE
         self.is_authentication_required = False
         #  SNRM request is not used in network connections.
         if self.interface_type == InterfaceType.WRAPPER:
             return None
         data = GXByteBuffer(25)
-        _api_value(data, "set_uint8", "setUInt8")(0x81)
+        data.set_uint8(0x81)
         #  FromatID
-        _api_value(data, "set_uint8", "setUInt8")(0x80)
+        data.set_uint8(0x80)
         #  GroupID
-        _api_value(data, "set_uint8", "setUInt8")(0)
+        data.set_uint8(0)
         #  Length.
         #  If custom HDLC parameters are used.
-        if GXHdlcSettings.DEFAULT_MAX_INFO_TX != _api_value(
-            self.hdlc_settings, "max_info_tx", "maxInfoTX"
-        ):
-            _api_value(data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_TX)
-            GXDLMS.append_hdlc_parameter(
-                data, _api_value(self.hdlc_settings, "max_info_tx", "maxInfoTX")
-            )
-        if GXHdlcSettings.DEFAULT_MAX_INFO_RX != _api_value(
-            self.hdlc_settings, "max_info_rx", "maxInfoRX"
-        ):
-            _api_value(data, "set_uint8", "setUInt8")(_HDLCInfo.MAX_INFO_RX)
-            GXDLMS.append_hdlc_parameter(
-                data, _api_value(self.hdlc_settings, "max_info_rx", "maxInfoRX")
-            )
-        if GXHdlcSettings.DEFAULT_WINDOWS_SIZE_TX != _api_value(
-            self.hdlc_settings, "window_size_tx", "windowSizeTX"
-        ):
-            _api_value(data, "set_uint8", "setUInt8")(_HDLCInfo.WINDOW_SIZE_TX)
-            _api_value(data, "set_uint8", "setUInt8")(4)
-            _api_value(data, "set_uint32", "setUInt32")(
-                _api_value(self.hdlc_settings, "window_size_tx", "windowSizeTX")
-            )
-        if GXHdlcSettings.DEFAULT_WINDOWS_SIZE_RX != _api_value(
-            self.hdlc_settings, "window_size_rx", "windowSizeRX"
-        ):
-            _api_value(data, "set_uint8", "setUInt8")(_HDLCInfo.WINDOW_SIZE_RX)
-            _api_value(data, "set_uint8", "setUInt8")(4)
-            _api_value(data, "set_uint32", "setUInt32")(
-                _api_value(self.hdlc_settings, "window_size_rx", "windowSizeRX")
-            )
+        if GXHdlcSettings.DEFAULT_MAX_INFO_TX != self.hdlc_settings.max_info_tx:
+            data.set_uint8(_HDLCInfo.MAX_INFO_TX)
+            GXDLMS.append_hdlc_parameter(data, self.hdlc_settings.max_info_tx)
+        if GXHdlcSettings.DEFAULT_MAX_INFO_RX != self.hdlc_settings.max_info_rx:
+            data.set_uint8(_HDLCInfo.MAX_INFO_RX)
+            GXDLMS.append_hdlc_parameter(data, self.hdlc_settings.max_info_rx)
+        if GXHdlcSettings.DEFAULT_WINDOWS_SIZE_TX != self.hdlc_settings.window_size_tx:
+            data.set_uint8(_HDLCInfo.WINDOW_SIZE_TX)
+            data.set_uint8(4)
+            data.set_uint32(self.hdlc_settings.window_size_tx)
+        if GXHdlcSettings.DEFAULT_WINDOWS_SIZE_RX != self.hdlc_settings.window_size_rx:
+            data.set_uint8(_HDLCInfo.WINDOW_SIZE_RX)
+            data.set_uint8(4)
+            data.set_uint32(self.hdlc_settings.window_size_rx)
         #  If default HDLC parameters are not used.
         if data.size != 3:
-            _api_value(data, "set_uint8", "setUInt8")(len(data) - 3, 2)
+            data.set_uint8(len(data) - 3, 2)
         else:
             data = None
         return GXDLMS.get_hdlc_frame(self.settings, Command.SNRM, data)
@@ -1065,35 +1018,25 @@ class GXDLMSClient(object):
         # Save default values.
         """Generate AARQ request.  Because all_ meters can't read all_ data in one packet, the packet must be split first, by using SplitDataToPackets method. AARQ request as byte array."""
         self.initialize_pdu_size = self.max_receive_pdu_size
-        self.initialize_challenge = _api_value(
-            self.settings, "get_server_to_client_challenge", "getStoCChallenge"
-        )()
+        self.initialize_challenge = self.settings.get_server_to_client_challenge()
         self.settings.connected = self.settings.connected & ~ConnectionState.DLMS
         buff = GXByteBuffer(20)
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         GXDLMS.check_init(self.settings)
-        _api_value(self.settings, "set_server_to_client_challenge", "setStoCChallenge")(None)
+        self.settings.set_server_to_client_challenge(None)
         if self.auto_increase_invoke_id:
-            _api_value(self.settings, "set_invoke_id", "setInvokeID")(0)
+            self.settings.set_invoke_id(0)
         else:
-            _api_value(self.settings, "set_invoke_id", "setInvokeID")(1)
+            self.settings.set_invoke_id(1)
         #  If authentication or ciphering is used.
         if self.authentication > Authentication.LOW:
-            if not _api_value(
-                self.settings, "use_custom_challenge", "useCustomChallenge"
-            ):
-                _api_slot(self.settings, "client_to_server_challenge", "ctoSChallenge").value = (
-                    GXSecure.generate_challenge()
-                )
+            if not self.settings.use_custom_challenge:
+                self.settings.client_to_server_challenge = GXSecure.generate_challenge()
         else:
-            _api_value(self.settings, "set_client_to_server_challenge", "setCtoSChallenge")(None)
+            self.settings.set_client_to_server_challenge(None)
         _GXAPDU.generate_aarq(self.settings, self.settings.cipher, None, buff)
         reply = None
-        if _api_value(
-            self.settings,
-            "get_use_logical_name_referencing",
-            "getUseLogicalNameReferencing",
-        )():
+        if self.settings.get_use_logical_name_referencing():
             p = GXDLMSLNParameters(self.settings, 0, Command.AARQ, 0, buff, None, 0xFF)
             reply = GXDLMS.get_ln_messages(p)
         else:
@@ -1132,7 +1075,7 @@ class GXDLMSClient(object):
             _GXAPDU.parse_pdu(self.settings, self.settings.cipher, reply, None)
             == SourceDiagnostic.AUTHENTICATION_REQUIRED
         )
-        if _api_value(self.settings, "dlms_version", "dlmsVersion") != 6:
+        if self.settings.dlms_version != 6:
             raise ValueError("Invalid DLMS version number.")
         if not self.is_authentication_required:
             self.settings.connected = self.settings.connected | ConnectionState.DLMS
@@ -1179,7 +1122,7 @@ class GXDLMSClient(object):
             and not self.settings.password
         ):
             raise ValueError("Password is invalid.")
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         # Count challenge for Landis+Gyr.  L+G is using custom way to count the
         # challenge.
         if (
@@ -1188,7 +1131,7 @@ class GXDLMSClient(object):
         ):
             challenge = self.encrypt_landis_gyr_high_level_authentication(
                 self.settings.password,
-                _api_value(self.settings, "server_to_client_challenge", "stoCChallenge"),
+                self.settings.server_to_client_challenge,
             )
             if self.use_logical_name_referencing:
                 return self.__method(
@@ -1207,38 +1150,32 @@ class GXDLMSClient(object):
             )
 
         if self.settings.authentication == Authentication.HIGH_GMAC:
-            pw = _api_value(self.settings.cipher, "system_title", "systemTitle")
+            pw = self.settings.cipher.system_title
         elif self.settings.authentication == Authentication.HIGH_SHA256:
             tmp = GXByteBuffer()
             tmp.set(self.settings.password)
-            tmp.set(_api_value(self.settings.cipher, "system_title", "systemTitle"))
-            tmp.set(
-                _api_value(self.settings, "source_system_title", "sourceSystemTitle")
-            )
-            tmp.set(_api_value(self.settings, "server_to_client_challenge", "stoCChallenge"))
-            tmp.set(_api_value(self.settings, "client_to_server_challenge", "ctoSChallenge"))
+            tmp.set(self.settings.cipher.system_title)
+            tmp.set(self.settings.source_system_title)
+            tmp.set(self.settings.server_to_client_challenge)
+            tmp.set(self.settings.client_to_server_challenge)
             pw = tmp.array()
         elif self.settings.authentication == Authentication.HIGH_ECDSA:
             tmp = GXByteBuffer()
-            tmp.set(_api_value(self.settings.cipher, "system_title", "systemTitle"))
-            tmp.set(
-                _api_value(self.settings, "source_system_title", "sourceSystemTitle")
-            )
-            tmp.set(_api_value(self.settings, "server_to_client_challenge", "stoCChallenge"))
-            tmp.set(_api_value(self.settings, "client_to_server_challenge", "ctoSChallenge"))
+            tmp.set(self.settings.cipher.system_title)
+            tmp.set(self.settings.source_system_title)
+            tmp.set(self.settings.server_to_client_challenge)
+            tmp.set(self.settings.client_to_server_challenge)
             pw = tmp.array()
         else:
             pw = self.settings.password
         challenge = GXSecure.secure(
             self.settings,
             self.settings.cipher,
-            _api_value(self.settings.cipher, "invocation_counter", "invocationCounter"),
-            _api_value(self.settings, "get_server_to_client_challenge", "getStoCChallenge")(),
+            self.settings.cipher.invocation_counter,
+            self.settings.get_server_to_client_challenge(),
             pw,
         )
-        _api_slot(
-            self.settings.cipher, "invocation_counter", "invocationCounter"
-        ).value += 1
+        self.settings.cipher.invocation_counter += 1
         if self.use_logical_name_referencing:
             return self.__method(
                 "0.0.40.0.0.255",
@@ -1289,64 +1226,28 @@ class GXDLMSClient(object):
             value = _GXCommon.get_data(self.settings, reply, info)
             if value:
                 if self.settings.authentication == Authentication.HIGH_ECDSA:
-                    if not _api_value(
-                        self.settings.cipher, "signing_key_pair", "signingKeyPair"
-                    ):
+                    if not self.settings.cipher.signing_key_pair:
                         raise ValueError("SigningKeyPair is empty.")
                     tmp2 = GXByteBuffer()
-                    tmp2.set(
-                        _api_value(
-                            self.settings, "source_system_title", "sourceSystemTitle"
-                        )
-                    )
-                    tmp2.set(
-                        _api_value(self.settings.cipher, "system_title", "systemTitle")
-                    )
-                    tmp2.set(
-                        _api_value(self.settings, "client_to_server_challenge", "ctoSChallenge")
-                    )
-                    tmp2.set(
-                        _api_value(self.settings, "server_to_client_challenge", "stoCChallenge")
-                    )
-                    sig = GXEcdsa(
-                        _api_value(
-                            self.settings.cipher, "signing_key_pair", "signingKeyPair"
-                        )[0]
-                    )
+                    tmp2.set(self.settings.source_system_title)
+                    tmp2.set(self.settings.cipher.system_title)
+                    tmp2.set(self.settings.client_to_server_challenge)
+                    tmp2.set(self.settings.server_to_client_challenge)
+                    sig = GXEcdsa(self.settings.cipher.signing_key_pair[0])
                     equals = sig.verify(value, tmp2.array())
                 else:
                     if self.settings.authentication == Authentication.HIGH_GMAC:
-                        secret = _api_value(
-                            self.settings, "source_system_title", "sourceSystemTitle"
-                        )
+                        secret = self.settings.source_system_title
                         bb = GXByteBuffer(value)
-                        _api_value(bb, "get_uint8", "getUInt8")()
-                        ic = _api_value(bb, "get_uint32", "getUInt32")()
+                        bb.get_uint8()
+                        ic = bb.get_uint32()
                     elif self.settings.authentication == Authentication.HIGH_SHA256:
                         tmp2 = GXByteBuffer()
                         tmp2.set(self.settings.password)
-                        tmp2.set(
-                            _api_value(
-                                self.settings,
-                                "source_system_title",
-                                "sourceSystemTitle",
-                            )
-                        )
-                        tmp2.set(
-                            _api_value(
-                                self.settings.cipher, "system_title", "systemTitle"
-                            )
-                        )
-                        tmp2.set(
-                            _api_value(
-                                self.settings, "client_to_server_challenge", "ctoSChallenge"
-                            )
-                        )
-                        tmp2.set(
-                            _api_value(
-                                self.settings, "server_to_client_challenge", "stoCChallenge"
-                            )
-                        )
+                        tmp2.set(self.settings.source_system_title)
+                        tmp2.set(self.settings.cipher.system_title)
+                        tmp2.set(self.settings.client_to_server_challenge)
+                        tmp2.set(self.settings.server_to_client_challenge)
                         secret = tmp2.array()
                     else:
                         secret = self.settings.password
@@ -1354,9 +1255,7 @@ class GXDLMSClient(object):
                         self.settings,
                         self.settings.cipher,
                         ic,
-                        _api_value(
-                            self.settings, "get_client_to_server_challenge", "getCtoSChallenge"
-                        )(),
+                        self.settings.get_client_to_server_challenge(),
                         secret,
                     )
                     challenge = GXByteBuffer(tmp)
@@ -1391,35 +1290,26 @@ class GXDLMSClient(object):
         buff = GXByteBuffer()
         # Restore default values.
         self.max_receive_pdu_size = self.initialize_pdu_size
-        _api_value(self.settings, "set_client_to_server_challenge", "setCtoSChallenge")(
-            self.initialize_challenge
-        )
+        self.settings.set_client_to_server_challenge(self.initialize_challenge)
         if self.use_protected_release:
-            _api_value(buff, "set_uint8", "setUInt8")(0)
-            _api_value(buff, "set_uint8", "setUInt8")(0x80)
-            _api_value(buff, "set_uint8", "setUInt8")(1)
-            _api_value(buff, "set_uint8", "setUInt8")(0)
+            buff.set_uint8(0)
+            buff.set_uint8(0x80)
+            buff.set_uint8(1)
+            buff.set_uint8(0)
             # Increase IC.
-            if self.settings.cipher and _api_value(
-                self.settings.cipher, "is_ciphered", "isCiphered"
-            ):
-                _api_slot(
-                    self.settings.cipher, "invocation_counter", "invocationCounter"
-                ).value = (
-                    _api_value(
-                        self.settings.cipher, "invocation_counter", "invocationCounter"
-                    )
-                    + 1
+            if self.settings.cipher and self.settings.cipher.is_ciphered:
+                self.settings.cipher.invocation_counter = (
+                    self.settings.cipher.invocation_counter + 1
                 )
             _GXAPDU.generate_user_information(
                 self.settings, self.settings.cipher, None, buff
             )
-            _api_value(buff, "set_uint8", "setUInt8")(len(buff) - 1, 0)
+            buff.set_uint8(len(buff) - 1, 0)
         else:
-            _api_value(buff, "set_uint8", "setUInt8")(3)
-            _api_value(buff, "set_uint8", "setUInt8")(0x80)
-            _api_value(buff, "set_uint8", "setUInt8")(1)
-            _api_value(buff, "set_uint8", "setUInt8")(0)
+            buff.set_uint8(3)
+            buff.set_uint8(0x80)
+            buff.set_uint8(1)
+            buff.set_uint8(0)
 
         if self.use_logical_name_referencing:
             p = GXDLMSLNParameters(
@@ -1453,32 +1343,23 @@ class GXDLMSClient(object):
             reply = self.release_request()
             if reply:
                 reply = reply[0]
-        if GXDLMS.use_hdlc(
-            _api_value(self.settings, "interface_type", "interfaceType")
-        ):
+        if GXDLMS.use_hdlc(self.settings.interface_type):
             # Restore default HDLC values.
-            _api_slot(self.hdlc_settings, "max_info_tx", "maxInfoTX").value = (
-                self.initialize_max_info_tx
-            )
-            _api_slot(self.hdlc_settings, "max_info_rx", "maxInfoRX").value = (
-                self.initialize_max_info_rx
-            )
-            _api_slot(self.hdlc_settings, "window_size_tx", "windowSizeTX").value = (
-                self.initialize_window_size_tx
-            )
-            _api_slot(self.hdlc_settings, "window_size_rx", "windowSizeRX").value = (
-                self.initialize_window_size_rx
-            )
+            self.hdlc_settings.max_info_tx = self.initialize_max_info_tx
+            self.hdlc_settings.max_info_rx = self.initialize_max_info_rx
+            self.hdlc_settings.window_size_tx = self.initialize_window_size_tx
+            self.hdlc_settings.window_size_rx = self.initialize_window_size_rx
         # Restore default values.
         self.max_receive_pdu_size = self.initialize_pdu_size
         self.settings.connected = ConnectionState.NONE
-        _api_value(self.settings, "reset_frame_sequence", "resetFrameSequence")()
+        self.settings.reset_frame_sequence()
         return reply
 
     disconnectRequest = _deprecated_method(
         disconnect_request, "disconnectRequest", "disconnect_request"
     )
 
+    # pylint: disable=too-many-positional-arguments
     @classmethod
     def __createDLMSObject(
         cls, classID, version, baseName, ln, accessRights, lnVersion
@@ -1505,7 +1386,7 @@ class GXDLMSClient(object):
         # pylint: disable=unidiomatic-typecheck
         """Execute the parse snobjects operation using the supplied protocol state."""
         buff.position = 0
-        size = _api_value(buff, "get_uint8", "getUInt8")()
+        size = buff.get_uint8()
         if size != 0x01:
             raise Exception("Invalid response.")
         items = GXDLMSObjectCollection(self)
@@ -1527,11 +1408,7 @@ class GXDLMSClient(object):
                 classID, objects[2], baseName, objects[3], None, 2
             )
             if not only_known_objects or type(comp) != GXDLMSObject:
-                if (
-                    not ignore_inactive_objects
-                    or _api_value(comp, "logical_name", "logicalName")
-                    != "0.0.127.0.0.0"
-                ):
+                if not ignore_inactive_objects or comp.logical_name != "0.0.127.0.0.0":
                     items.append(comp)
             else:
                 print("Unknown object : " + str(classID) + " " + str(baseName))
@@ -1542,25 +1419,22 @@ class GXDLMSClient(object):
         parse_sn_objects, "parseSNObjects", "parse_sn_objects"
     )
 
+    # pylint: disable=too-many-positional-arguments
     @classmethod
     def __updateObjectData(
         cls, obj, objectType, version, baseName, logicalName, accessRights, lnVersion
     ):
         """Update an object using decoded protocol data and attribute metadata."""
-        _api_slot(obj, "object_type", "objectType").value = objectType
+        obj.object_type = objectType
         if accessRights:
             for attributeAccess in accessRights[0]:
                 id_ = attributeAccess[0]
                 if id_ > 0:
                     mode = attributeAccess[1]
                     if lnVersion < 3:
-                        _api_value(obj, "set_access", "setAccess")(
-                            id_, AccessMode(mode)
-                        )
+                        obj.set_access(id_, AccessMode(mode))
                     else:
-                        _api_value(obj, "set_access3", "setAccess3")(
-                            id_, AccessMode3(mode)
-                        )
+                        obj.set_access3(id_, AccessMode3(mode))
             for methodAccess in accessRights[1]:
                 id_ = methodAccess[0]
                 tmp = 0
@@ -1572,20 +1446,14 @@ class GXDLMSClient(object):
                 else:
                     tmp = methodAccess[1]
                 if lnVersion < 3:
-                    _api_value(obj, "set_method_access", "setMethodAccess")(
-                        id_, MethodAccessMode(tmp)
-                    )
+                    obj.set_method_access(id_, MethodAccessMode(tmp))
                 else:
-                    _api_value(obj, "set_method_access3", "setMethodAccess3")(
-                        id_, MethodAccessMode3(tmp)
-                    )
+                    obj.set_method_access3(id_, MethodAccessMode3(tmp))
         if baseName is not None:
-            _api_slot(obj, "short_name", "shortName").value = int(baseName)
+            obj.short_name = int(baseName)
         if version is not None:
             obj.version = int(version)
-        _api_slot(obj, "logical_name", "logicalName").value = _GXCommon.to_logical_name(
-            logicalName
-        )
+        obj.logical_name = _GXCommon.to_logical_name(logicalName)
 
     @_canonical_api(
         "parseObjects",
@@ -1615,9 +1483,7 @@ class GXDLMSClient(object):
         self.settings.objects = objects
 
         c = GXDLMSConverter(self.standard)
-        _api_value(c, "update_obis_code_information", "updateOBISCodeInformation")(
-            objects
-        )
+        c.update_obis_code_information(objects)
         return objects
 
     parseObjects = _deprecated_method(parse_objects, "parseObjects", "parse_objects")
@@ -1635,7 +1501,7 @@ class GXDLMSClient(object):
     def parse_ln_objects(self, buff, only_known_objects, ignore_inactive_objects):
         # pylint: disable=unidiomatic-typecheck
         """Execute the parse lnobjects operation using the supplied protocol state."""
-        size = _api_value(buff, "get_int8", "getInt8")()
+        size = buff.get_int8()
         if size != 0x01:
             raise Exception("Invalid response.")
         items = GXDLMSObjectCollection(self)
@@ -1682,8 +1548,7 @@ class GXDLMSClient(object):
                 if not only_known_objects or type(comp) != GXDLMSObject:
                     if (
                         not ignore_inactive_objects
-                        or _api_value(comp, "logical_name", "logicalName")
-                        != "0.0.127.0.0.0"
+                        or comp.logical_name != "0.0.127.0.0.0"
                     ):
                         items.append(comp)
                 else:
@@ -1709,36 +1574,24 @@ class GXDLMSClient(object):
     )
     def update_value(self, target, attribute_index, value, parameters=None):
         """Execute the update value operation using the supplied protocol state."""
-        if (
-            value
-            and _api_value(target, "get_data_type", "getDataType")(attribute_index)
-            == DataType.NONE
-        ):
-            _api_value(target, "set_data_type", "setDataType")(
-                attribute_index, _GXCommon.get_dlms_data_type(value)
-            )
+        if value and target.get_data_type(attribute_index) == DataType.NONE:
+            target.set_data_type(attribute_index, _GXCommon.get_dlms_data_type(value))
 
         if isinstance(value, (bytes, bytearray)):
-            type_ = _api_value(target, "get_ui_data_type", "getUIDataType")(
-                attribute_index
-            )
+            type_ = target.get_ui_data_type(attribute_index)
             if type_ == DataType.DATETIME and len(value) == 5:
                 type_ = DataType.DATE
-                _api_value(target, "set_ui_data_type", "setUIDataType")(
-                    attribute_index, type_
-                )
+                target.set_ui_data_type(attribute_index, type_)
             if type_ != DataType.NONE:
                 value = self.change_type(
                     value,
                     type_,
-                    _api_value(
-                        self.settings, "use_utc2_normal_time", "useUtc2NormalTime"
-                    ),
+                    self.settings.use_utc2_normal_time,
                 )
         e = ValueEventArgs(self.settings, target, attribute_index, 0, parameters)
         e.value = value
-        _api_value(target, "set_value", "setValue")(self.settings, e)
-        return _api_value(target, "get_values", "getValues")()[attribute_index - 1]
+        target.set_value(self.settings, e)
+        return target.get_values()[attribute_index - 1]
 
     updateValue = _deprecated_method(update_value, "updateValue", "update_value")
 
@@ -1747,7 +1600,7 @@ class GXDLMSClient(object):
     def get_value(cls, data, use_utc):
         """Read the requested COSEM attribute and report invalid access in the event."""
         settings = GXDLMSSettings(False, None)
-        _api_slot(settings, "use_utc2_normal_time", "useUtc2NormalTime").value = use_utc
+        settings.use_utc2_normal_time = use_utc
         info = _GXDataInfo()
         return _GXCommon.get_data(settings, data, info)
 
@@ -1760,7 +1613,7 @@ class GXDLMSClient(object):
         for k, v in list_:
             e = ValueEventArgs(self.settings, k, v, 0, None)
             e.value = values[pos]
-            _api_value(k, "set_value", "setValue")(self.settings, e)
+            k.set_value(self.settings, e)
             pos += 1
 
     updateValues = _deprecated_method(update_values, "updateValues", "update_values")
@@ -1772,7 +1625,7 @@ class GXDLMSClient(object):
     def change_type(cls, value, type_, use_utc=False):
         """Execute the change type operation using the supplied protocol state."""
         settings = GXDLMSSettings(False, None)
-        _api_slot(settings, "use_utc2_normal_time", "useUtc2NormalTime").value = use_utc
+        settings.use_utc2_normal_time = use_utc
         return _GXCommon.change_type(settings, value, type_)
 
     changeType = _deprecated_method(change_type, "changeType", "change_type")
@@ -1783,7 +1636,7 @@ class GXDLMSClient(object):
     def get_objects_request(self):
         # pylint: disable=bad-option-value,redefined-variable-type
         """Return the current objects request value."""
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         if self.use_logical_name_referencing:
             name = "0.0.40.0.0.255"
         else:
@@ -1796,9 +1649,7 @@ class GXDLMSClient(object):
 
     def method(self, item, index, data, type_):
         """Construct a DLMS action request using the supplied object and method arguments."""
-        return self.__method(
-            item.name, _api_value(item, "object_type", "objectType"), index, data, type_
-        )
+        return self.__method(item.name, item.object_type, index, data, type_)
 
     def __method(self, name, objectType, methodIndex, value, dataType=DataType.NONE):
         # pylint:
@@ -1806,11 +1657,9 @@ class GXDLMSClient(object):
         """Build the protocol representation of the requested object method."""
         if not name or methodIndex < 1:
             raise ValueError("Invalid parameter")
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         if self.auto_increase_invoke_id:
-            _api_value(self.settings, "set_invoke_id", "setInvokeID")(
-                int(((_api_value(self.settings, "invoke_id", "invokeId") + 1) & 0xF))
-            )
+            self.settings.set_invoke_id(int(((self.settings.invoke_id + 1) & 0xF)))
         index = methodIndex
         type_ = dataType
         if type_ == DataType.NONE:
@@ -1820,13 +1669,13 @@ class GXDLMSClient(object):
         attributeDescriptor = GXByteBuffer()
         _GXCommon.set_data(self.settings, data, type_, value)
         if self.use_logical_name_referencing:
-            _api_value(attributeDescriptor, "set_uint16", "setUInt16")(objectType)
+            attributeDescriptor.set_uint16(objectType)
             attributeDescriptor.set(_GXCommon.logical_name_to_bytes(str(name)))
-            _api_value(attributeDescriptor, "set_uint8", "setUInt8")(int(methodIndex))
+            attributeDescriptor.set_uint8(int(methodIndex))
             if type_ == DataType.NONE:
-                _api_value(attributeDescriptor, "set_uint8", "setUInt8")(0)
+                attributeDescriptor.set_uint8(0)
             else:
-                _api_value(attributeDescriptor, "set_uint8", "setUInt8")(1)
+                attributeDescriptor.set_uint8(1)
             p = GXDLMSLNParameters(
                 self.settings,
                 0,
@@ -1846,11 +1695,11 @@ class GXDLMSClient(object):
             sn = name
             index = ind[0] + (index - 1) * 0x8
             sn += index
-            _api_value(attributeDescriptor, "set_uint16", "setUInt16")(sn)
+            attributeDescriptor.set_uint16(sn)
             if type_ != DataType.NONE:
-                _api_value(attributeDescriptor, "set_uint8", "setUInt8")(1)
+                attributeDescriptor.set_uint8(1)
             else:
-                _api_value(attributeDescriptor, "set_uint8", "setUInt8")(0)
+                attributeDescriptor.set_uint8(0)
             p = GXDLMSSNParameters(
                 self.settings,
                 Command.WRITE_REQUEST,
@@ -1865,23 +1714,23 @@ class GXDLMSClient(object):
     def write(self, item, index):
         """Construct a DLMS write request for the supplied attribute data."""
         e = ValueEventArgs(self.settings, item, index, 0, None)
-        value = _api_value(item, "get_value", "getValue")(self.settings, e)
-        type_ = _api_value(item, "get_data_type", "getDataType")(index)
+        value = item.get_value(self.settings, e)
+        type_ = item.get_data_type(index)
         if type_ == DataType.OCTET_STRING and isinstance(value, (str,)):
-            ui = _api_value(item, "get_ui_data_type", "getUIDataType")(index)
+            ui = item.get_ui_data_type(index)
             if ui == DataType.STRING:
                 return self.__write(
                     item.name,
                     str(value).encode(),
                     type_,
-                    _api_value(item, "object_type", "objectType"),
+                    item.object_type,
                     index,
                 )
         return self.__write(
             item.name,
             value,
             type_,
-            _api_value(item, "object_type", "objectType"),
+            item.object_type,
             index,
         )
 
@@ -1890,11 +1739,9 @@ class GXDLMSClient(object):
         """Build the protocol representation of the requested attribute write."""
         if index < 1:
             raise Exception("Invalid parameter")
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         if self.auto_increase_invoke_id:
-            _api_value(self.settings, "set_invoke_id", "setInvokeID")(
-                int(((_api_value(self.settings, "invoke_id", "invokeId") + 1) & 0xF))
-            )
+            self.settings.set_invoke_id(int(((self.settings.invoke_id + 1) & 0xF)))
         type_ = dataType
         if value is not None and type_ == DataType.NONE:
             raise Exception("Invalid parameter. In python value type must give.")
@@ -1903,10 +1750,10 @@ class GXDLMSClient(object):
         attributeDescriptor = GXByteBuffer()
         _GXCommon.set_data(self.settings, data, type_, value)
         if self.use_logical_name_referencing:
-            _api_value(attributeDescriptor, "set_uint16", "setUInt16")(objectType)
+            attributeDescriptor.set_uint16(objectType)
             attributeDescriptor.set(_GXCommon.logical_name_to_bytes(str(name)))
-            _api_value(attributeDescriptor, "set_uint8", "setUInt8")(index)
-            _api_value(attributeDescriptor, "set_uint8", "setUInt8")(0)
+            attributeDescriptor.set_uint8(index)
+            attributeDescriptor.set_uint8(0)
             p = GXDLMSLNParameters(
                 self.settings,
                 0,
@@ -1916,19 +1763,15 @@ class GXDLMSClient(object):
                 data,
                 0xFF,
             )
-            _api_slot(p, "block_index", "blockIndex").value = _api_value(
-                self.settings, "block_index", "blockIndex"
-            )
-            _api_slot(p, "block_number_ack", "blockNumberAck").value = _api_value(
-                self.settings, "block_number_ack", "blockNumberAck"
-            )
+            p.block_index = self.settings.block_index
+            p.block_number_ack = self.settings.block_number_ack
             p.streaming = False
             reply = GXDLMS.get_ln_messages(p)
         else:
             sn = name
             sn += (index - 1) * 8
-            _api_value(attributeDescriptor, "set_uint16", "setUInt16")(sn)
-            _api_value(attributeDescriptor, "set_uint8", "setUInt8")(1)
+            attributeDescriptor.set_uint16(sn)
+            attributeDescriptor.set_uint8(1)
             p = GXDLMSSNParameters(
                 self.settings,
                 Command.WRITE_REQUEST,
@@ -1947,37 +1790,31 @@ class GXDLMSClient(object):
             raise ValueError("Invalid parameter.")
         value = None
         reply = None
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         data = GXByteBuffer()
         bb = GXByteBuffer()
         if self.use_logical_name_referencing:
-            _api_value(bb, "set_uint8", "setUInt8")(len(list_))
+            bb.set_uint8(len(list_))
             for it in list_:
-                _api_value(bb, "set_uint16", "setUInt16")(
-                    _api_value(it.target, "object_type", "objectType")
-                )
-                bb.set(
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(it.target, "logical_name", "logicalName")
-                    )
-                )
-                _api_value(bb, "set_uint8", "setUInt8")(it.index)
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint16(it.target.object_type)
+                bb.set(_GXCommon.logical_name_to_bytes(it.target.logical_name))
+                bb.set_uint8(it.index)
+                bb.set_uint8(0)
         else:
             for it in list_:
-                _api_value(bb, "set_uint8", "setUInt8")(2)
-                sn = _api_value(it.target, "short_name", "shortName")
+                bb.set_uint8(2)
+                sn = it.target.short_name
                 sn += (it.index - 1) * 8
-                _api_value(bb, "set_uint16", "setUInt16")(sn)
+                bb.set_uint16(sn)
         _GXCommon.set_object_count(len(list_), bb)
         for it in list_:
             e = ValueEventArgs(
                 self.settings, it.target, it.index, it.selector, it.parameters
             )
-            value = _api_value(it.target, "get_value", "getValue")(self.settings, e)
-            type_ = _api_value(it, "get_data_type", "getDataType")()
+            value = it.target.get_value(self.settings, e)
+            type_ = it.get_data_type()
             if (type_ is None or type_ == DataType.NONE) and value:
-                type_ = _api_value(it.target, "get_data_type", "getDataType")(it.index)
+                type_ = it.target.get_data_type(it.index)
                 if type_ == DataType.NONE:
                     raise Exception(
                         "Invalid parameter. In python value type must give."
@@ -2009,19 +1846,17 @@ class GXDLMSClient(object):
             raise ValueError("Invalid parameter")
         attributeDescriptor = GXByteBuffer()
         reply = None
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         if self.auto_increase_invoke_id:
-            _api_value(self.settings, "set_invoke_id", "setInvokeID")(
-                int(((_api_value(self.settings, "invoke_id", "invokeId") + 1) & 0xF))
-            )
+            self.settings.set_invoke_id(int(((self.settings.invoke_id + 1) & 0xF)))
         if self.use_logical_name_referencing:
-            _api_value(attributeDescriptor, "set_uint16", "setUInt16")(int(objectType))
+            attributeDescriptor.set_uint16(int(objectType))
             attributeDescriptor.set(_GXCommon.logical_name_to_bytes(str(name)))
-            _api_value(attributeDescriptor, "set_uint8", "setUInt8")(attributeOrdinal)
+            attributeDescriptor.set_uint8(attributeOrdinal)
             if not data:
-                _api_value(attributeDescriptor, "set_uint8", "setUInt8")(0)
+                attributeDescriptor.set_uint8(0)
             else:
-                _api_value(attributeDescriptor, "set_uint8", "setUInt8")(1)
+                attributeDescriptor.set_uint8(1)
             p = GXDLMSLNParameters(
                 self.settings,
                 0,
@@ -2036,7 +1871,7 @@ class GXDLMSClient(object):
             # pylint: disable=bad-option-value,redefined-variable-type
             sn = name
             sn += (attributeOrdinal - 1) * 8
-            _api_value(attributeDescriptor, "set_uint16", "setUInt16")(sn)
+            attributeDescriptor.set_uint16(sn)
             if data:
                 requestType = VariableAccessSpecification.PARAMETERISED_ACCESS
             else:
@@ -2055,9 +1890,7 @@ class GXDLMSClient(object):
     @_keyword_aliases({"attributeOrdinal": "attribute_ordinal"})
     def read(self, item, attribute_ordinal):
         """Execute the read operation using the supplied protocol state."""
-        return self._read(
-            item.name, _api_value(item, "object_type", "objectType"), attribute_ordinal
-        )
+        return self._read(item.name, item.object_type, attribute_ordinal)
 
     @_canonical_api("readList", "read_list", "instance", {}, "method")
     def read_list(self, list_):
@@ -2071,7 +1904,7 @@ class GXDLMSClient(object):
 
         messages = []
         data = GXByteBuffer()
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         if self.use_logical_name_referencing:
             p = GXDLMSLNParameters(
                 self.settings,
@@ -2083,20 +1916,14 @@ class GXDLMSClient(object):
                 0xFF,
             )
             pos = 0
-            capacity = (_api_value(self.settings, "max_pdu_size", "maxPduSize") - 12) // 10
+            capacity = (self.settings.max_pdu_size - 12) // 10
             count = min(len(list_), 10, max(1, capacity))
             _GXCommon.set_object_count(count, data)
             for k, v in list_:
-                _api_value(data, "set_uint16", "setUInt16")(
-                    _api_value(k, "object_type", "objectType")
-                )
-                data.set(
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(k, "logical_name", "logicalName")
-                    )
-                )
-                _api_value(data, "set_uint8", "setUInt8")(v)
-                _api_value(data, "set_uint8", "setUInt8")(0)
+                data.set_uint16(k.object_type)
+                data.set(_GXCommon.logical_name_to_bytes(k.logical_name))
+                data.set_uint8(v)
+                data.set_uint8(0)
                 pos += 1
                 if pos % count == 0 and len(list_) != pos:
                     messages.append(GXDLMS.get_ln_messages(p))
@@ -2111,12 +1938,10 @@ class GXDLMSClient(object):
                 self.settings, Command.READ_REQUEST, len(list_), 0xFF, data, None
             )
             for k, v in list_:
-                _api_value(data, "set_uint8", "setUInt8")(
-                    VariableAccessSpecification.VARIABLE_NAME
-                )
-                sn = _api_value(k, "short_name", "shortName")
+                data.set_uint8(VariableAccessSpecification.VARIABLE_NAME)
+                sn = k.short_name
                 sn += (v - 1) * 8
-                _api_value(data, "set_uint16", "setUInt16")(sn)
+                data.set_uint16(sn)
             messages.append(GXDLMS.get_sn_messages(p2))
         return messages
 
@@ -2129,7 +1954,7 @@ class GXDLMSClient(object):
             return None
         return GXDLMS.get_hdlc_frame(
             self.settings,
-            _api_value(self.settings, "get_receiver_ready", "getReceiverReady")(),
+            self.settings.get_receiver_ready(),
             None,
         )
 
@@ -2144,9 +1969,9 @@ class GXDLMSClient(object):
             raise ValueError("count")
         pg.buffer = []
         buff = GXByteBuffer(19)
-        _api_value(buff, "set_uint8", "setUInt8")(0x02)
-        _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(buff, "set_uint8", "setUInt8")(0x04)
+        buff.set_uint8(0x02)
+        buff.set_uint8(DataType.STRUCTURE)
+        buff.set_uint8(0x04)
         _GXCommon.set_data(self.settings, buff, DataType.UINT32, index)
         if count == 0:
             _GXCommon.set_data(self.settings, buff, DataType.UINT32, count)
@@ -2156,34 +1981,26 @@ class GXDLMSClient(object):
         columnCount = 0
         pos = 0
         if columns:
-            if not _api_value(pg, "capture_objects", "captureObjects"):
+            if not pg.capture_objects:
                 raise ValueError("Read capture objects first.")
-            columnIndex = len(_api_value(pg, "capture_objects", "captureObjects"))
+            columnIndex = len(pg.capture_objects)
             columnCount = 1
             for c in columns:
                 pos = 0
                 found = False
-                for k, v in _api_value(pg, "capture_objects", "captureObjects"):
+                for k, v in pg.capture_objects:
                     pos += 1
                     if (
-                        _api_value(k, "object_type", "objectType")
-                        == _api_value(k, "object_type", "objectType")
-                        and _api_value(k, "logical_name", "logicalName")
-                        == _api_value(c[0], "logical_name", "logicalName")
-                        and _api_value(v, "attribute_index", "attributeIndex")
-                        == _api_value(c[1], "attribute_index", "attributeIndex")
-                        and _api_value(v, "data_index", "dataIndex")
-                        == _api_value(c[1], "data_index", "dataIndex")
+                        k.logical_name == c[0].logical_name
+                        and v.attribute_index == c[1].attribute_index
+                        and v.data_index == c[1].data_index
                     ):
                         found = True
                         columnIndex = min(columnIndex, pos)
                         columnCount = pos - columnIndex + 1
                         break
                 if not found:
-                    raise ValueError(
-                        "Invalid column: "
-                        + _api_value(c, "logical_name", "logicalName")
-                    )
+                    raise ValueError("Invalid column: " + c.logical_name)
         _GXCommon.set_data(self.settings, buff, DataType.UINT16, columnIndex)
         _GXCommon.set_data(self.settings, buff, DataType.UINT16, columnCount)
         return self._read(pg.name, ObjectType.PROFILE_GENERIC, 2, buff)
@@ -2196,23 +2013,23 @@ class GXDLMSClient(object):
     def read_rows_by_range(self, pg, start, end, columns=None):
         """Execute the read rows by range operation using the supplied protocol state."""
         pg.buffer = []
-        _api_value(self.settings, "reset_block_index", "resetBlockIndex")()
+        self.settings.reset_block_index()
         if not isinstance(start, GXDateTime):
             start = GXDateTime(start)
         if not isinstance(end, GXDateTime):
             end = GXDateTime(end)
-        sort = _api_value(pg, "sort_object", "sortObject")
-        if not sort and _api_value(pg, "capture_objects", "captureObjects"):
-            sort = _api_value(pg, "capture_objects", "captureObjects")[0][0]
+        sort = pg.sort_object
+        if not sort and pg.capture_objects:
+            sort = pg.capture_objects[0][0]
         buff = GXByteBuffer(51)
-        _api_value(buff, "set_uint8", "setUInt8")(0x01)
-        _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(buff, "set_uint8", "setUInt8")(0x04)
-        _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(buff, "set_uint8", "setUInt8")(0x04)
+        buff.set_uint8(0x01)
+        buff.set_uint8(DataType.STRUCTURE)
+        buff.set_uint8(0x04)
+        buff.set_uint8(DataType.STRUCTURE)
+        buff.set_uint8(0x04)
         if sort:
-            ot = _api_value(sort, "object_type", "objectType")
-            ln = _api_value(sort, "logical_name", "logicalName")
+            ot = sort.object_type
+            ln = sort.logical_name
         else:
             ot = ObjectType.CLOCK
             ln = "0.0.1.0.0.255"
@@ -2228,7 +2045,7 @@ class GXDLMSClient(object):
         if (
             sort
             and isinstance(sort, GXDLMSData)
-            and _api_value(sort, "logical_name", "logicalName") == "0.0.1.1.0.255"
+            and sort.logical_name == "0.0.1.1.0.255"
         ):
             _GXCommon.set_data(
                 self.settings, buff, DataType.UINT32, GXDateTime.to_unix_time(start)
@@ -2239,39 +2056,37 @@ class GXDLMSClient(object):
         else:
             _GXCommon.set_data(self.settings, buff, DataType.OCTET_STRING, start)
             _GXCommon.set_data(self.settings, buff, DataType.OCTET_STRING, end)
-        _api_value(buff, "set_uint8", "setUInt8")(DataType.ARRAY)
+        buff.set_uint8(DataType.ARRAY)
         if not columns:
-            _api_value(buff, "set_uint8", "setUInt8")(0x00)
+            buff.set_uint8(0x00)
         else:
             _GXCommon.set_object_count(len(columns), buff)
             for it in columns:
-                _api_value(buff, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-                _api_value(buff, "set_uint8", "setUInt8")(4)
+                buff.set_uint8(DataType.STRUCTURE)
+                buff.set_uint8(4)
                 _GXCommon.set_data(
                     self.settings,
                     buff,
                     DataType.UINT16,
-                    _api_value(it[0], "object_type", "objectType"),
+                    it[0].object_type,
                 )
                 _GXCommon.set_data(
                     self.settings,
                     buff,
                     DataType.OCTET_STRING,
-                    _GXCommon.logical_name_to_bytes(
-                        _api_value(it[0], "logical_name", "logicalName")
-                    ),
+                    _GXCommon.logical_name_to_bytes(it[0].logical_name),
                 )
                 _GXCommon.set_data(
                     self.settings,
                     buff,
                     DataType.INT8,
-                    _api_value(it[1], "attribute_index", "attributeIndex"),
+                    it[1].attribute_index,
                 )
                 _GXCommon.set_data(
                     self.settings,
                     buff,
                     DataType.UINT16,
-                    _api_value(it[1], "data_index", "dataIndex"),
+                    it[1].data_index,
                 )
         return self._read(pg.name, ObjectType.PROFILE_GENERIC, 2, buff)
 
@@ -2289,6 +2104,7 @@ class GXDLMSClient(object):
 
     def data_notification_confirm(self, notify):
         """Acknowledge a complete confirmed data notification (Push Setup v2)."""
+        # pylint: disable=too-many-boolean-expressions
         if (
             notify is None
             or not self.use_logical_name_referencing
@@ -2302,10 +2118,17 @@ class GXDLMSClient(object):
         if notify.ciphered_command != Command.NONE and (
             self.settings.cipher is None or not self.settings.cipher.security
         ):
-            raise ValueError("Protected notification requires a protected confirmation.")
+            raise ValueError(
+                "Protected notification requires a protected confirmation."
+            )
         p = GXDLMSLNParameters(
-            self.settings, notify.invoke_id & 0x40FFFFFF,
-            Command.DATA_NOTIFICATION_CONFIRM, 0, None, None, 0xFF
+            self.settings,
+            notify.invoke_id & 0x40FFFFFF,
+            Command.DATA_NOTIFICATION_CONFIRM,
+            0,
+            None,
+            None,
+            0xFF,
         )
         return GXDLMS.get_ln_messages(p)
 
@@ -2334,21 +2157,13 @@ class GXDLMSClient(object):
             if self.translator is None or self.throw_exceptions:
                 raise ex
             ret = True
-        if (
-            ret
-            and self.translator
-            and _api_value(data, "more_data", "moreData") == RequestTypes.NONE
-        ):
+        if ret and self.translator and data.more_data == RequestTypes.NONE:
             if data.xml is None:
                 data.xml = GXDLMSTranslatorStructure(
-                    _api_value(self.translator, "output_type", "outputType"),
-                    _api_value(
-                        self.translator, "omit_xml_name_space", "omitXmlNameSpace"
-                    ),
+                    self.translator.output_type,
+                    self.translator.omit_xml_name_space,
                     self.translator.hex,
-                    _api_value(
-                        self.translator, "show_string_as_hex", "showStringAsHex"
-                    ),
+                    self.translator.show_string_as_hex,
                     self.translator.comments,
                     self.translator.tags,
                 )
@@ -2357,77 +2172,51 @@ class GXDLMSClient(object):
                 data2 = data.data
                 if data.command == Command.GET_RESPONSE:
                     tmp = GXByteBuffer((4 + data.data.size))
-                    _api_value(tmp, "set_uint8", "setUInt8")(data.command)
-                    _api_value(tmp, "set_uint8", "setUInt8")(GetCommandType.NORMAL)
-                    _api_value(tmp, "set_uint8", "setUInt8")(
-                        int(_api_value(data, "invoke_id", "invokeId"))
-                    )
-                    _api_value(tmp, "set_uint8", "setUInt8")(0)
+                    tmp.set_uint8(data.command)
+                    tmp.set_uint8(GetCommandType.NORMAL)
+                    tmp.set_uint8(int(data.invoke_id))
+                    tmp.set_uint8(0)
                     tmp.set(data.data)
                     data.data = tmp
                 elif data.command == Command.METHOD_RESPONSE:
                     tmp = GXByteBuffer((6 + data.data.size))
-                    _api_value(tmp, "set_uint8", "setUInt8")(data.command)
-                    _api_value(tmp, "set_uint8", "setUInt8")(GetCommandType.NORMAL)
-                    _api_value(tmp, "set_uint8", "setUInt8")(
-                        int(_api_value(data, "invoke_id", "invokeId"))
-                    )
-                    _api_value(tmp, "set_uint8", "setUInt8")(0)
-                    _api_value(tmp, "set_uint8", "setUInt8")(1)
-                    _api_value(tmp, "set_uint8", "setUInt8")(0)
+                    tmp.set_uint8(data.command)
+                    tmp.set_uint8(GetCommandType.NORMAL)
+                    tmp.set_uint8(int(data.invoke_id))
+                    tmp.set_uint8(0)
+                    tmp.set_uint8(1)
+                    tmp.set_uint8(0)
                     tmp.set(data.data)
                     data.data = tmp
                 elif data.command == Command.READ_RESPONSE:
                     tmp = GXByteBuffer(3 + data.data.size)
-                    _api_value(tmp, "set_uint8", "setUInt8")(data.command)
-                    _api_value(tmp, "set_uint8", "setUInt8")(
-                        VariableAccessSpecification.VARIABLE_NAME
-                    )
-                    _api_value(tmp, "set_uint8", "setUInt8")(
-                        int(_api_value(data, "invoke_id", "invokeId"))
-                    )
-                    _api_value(tmp, "set_uint8", "setUInt8")(0)
+                    tmp.set_uint8(data.command)
+                    tmp.set_uint8(VariableAccessSpecification.VARIABLE_NAME)
+                    tmp.set_uint8(int(data.invoke_id))
+                    tmp.set_uint8(0)
                     tmp.set(data.data)
                     data.data = tmp
                 data.data.position = 0
                 if data.command in (Command.SNRM, Command.UA):
-                    _api_value(data.xml, "append_start_tag", "appendStartTag")(
-                        data.command
-                    )
+                    data.xml.append_start_tag(data.command)
                     if data.data.size != 0:
                         # pylint: disable=protected-access
                         self.translator._pduToXml2(
                             data.xml,
                             data.data,
-                            _api_value(
-                                self.translator,
-                                "omit_xml_declaration",
-                                "omitXmlDeclaration",
-                            ),
-                            _api_value(
-                                self.translator,
-                                "omit_xml_name_space",
-                                "omitXmlNameSpace",
-                            ),
+                            self.translator.omit_xml_declaration,
+                            self.translator.omit_xml_name_space,
                             True,
                         )
-                    _api_value(data.xml, "append_end_tag", "appendEndTag")(data.command)
+                    data.xml.append_end_tag(data.command)
                 else:
                     if data.data.size != 0:
                         # pylint: disable=protected-access
                         self.translator._pduToXml2(
                             data.xml,
                             data.data,
-                            _api_value(
-                                self.translator,
-                                "omit_xml_declaration",
-                                "omitXmlDeclaration",
-                            ),
-                            _api_value(
-                                self.translator,
-                                "omit_xml_name_space",
-                                "omitXmlNameSpace",
-                            ),
+                            self.translator.omit_xml_declaration,
+                            self.translator.omit_xml_name_space,
                             True,
                         )
                     data.data = data2
@@ -2521,28 +2310,22 @@ class GXDLMSClient(object):
         bb = GXByteBuffer()
         _GXCommon.set_object_count(len(list_), bb)
         for it in list_:
-            _api_value(bb, "set_uint8", "setUInt8")(it.command)
-            _api_value(bb, "set_uint16", "setUInt16")(
-                _api_value(it.target, "object_type", "objectType")
-            )
-            bb.set(
-                _GXCommon.logical_name_to_bytes(
-                    _api_value(it.target, "logical_name", "logicalName")
-                )
-            )
-            _api_value(bb, "set_uint8", "setUInt8")(it.index)
+            bb.set_uint8(it.command)
+            bb.set_uint16(it.target.object_type)
+            bb.set(_GXCommon.logical_name_to_bytes(it.target.logical_name))
+            bb.set_uint8(it.index)
         _GXCommon.set_object_count(len(list_), bb)
         for it in list_:
             if it.command == AccessServiceCommandType.GET:
-                _api_value(bb, "set_uint8", "setUInt8")(0)
+                bb.set_uint8(0)
             elif it.command in (
                 AccessServiceCommandType.SET,
                 AccessServiceCommandType.ACTION,
             ):
-                value = _api_value((it.target), "get_value", "getValue")(
+                value = it.target.get_value(
                     self.settings, ValueEventArgs(it.target, it.index, 0, None)
                 )
-                type_ = _api_value(it.target, "get_data_type", "getDataType")(it.index)
+                type_ = it.target.get_data_type(it.index)
                 if type_ == DataType.NONE:
                     raise Exception(
                         "Invalid parameter. In python value type must give."
@@ -2579,9 +2362,9 @@ class GXDLMSClient(object):
             raise ValueError("List size and values size do not match.")
         for it in list_:
             # Get access type.
-            _api_value(data, "get_uint8", "getUInt8")()
+            data.get_uint8()
             # Get status.
-            it.error = ErrorCode(_api_value(data, "get_uint8", "getUInt8")())
+            it.error = ErrorCode(data.get_uint8())
             if it.command == AccessServiceCommandType.GET and it.error == ErrorCode.OK:
                 self.update_value(it.target, it.index, it.value)
 
@@ -2635,7 +2418,7 @@ class GXDLMSClient(object):
                 classID = tmp[0]
                 if classID > 0:
                     comp = None
-                    comp = _api_value(self.objects, "find_by_ln", "findByLN")(
+                    comp = self.objects.find_by_ln(
                         classID, _GXCommon.to_logical_name(tmp[1])
                     )
                     if comp is None:
@@ -2643,11 +2426,7 @@ class GXDLMSClient(object):
                             classID, 0, 0, tmp[1], None, 2
                         )
                         self.settings.objects.append(comp)
-                        _api_value(
-                            c,
-                            "update_obis_code_information",
-                            "updateOBISCodeInformation",
-                        )(comp)
+                        c.update_obis_code_information(comp)
                     if comp.__class__ != GXDLMSObject.__class__:
                         objects.append((comp, tmp[2]))
                     else:
@@ -2667,16 +2446,9 @@ class GXDLMSClient(object):
     def get_frame_size(self, data):
         """Return the current frame size value."""
         if self.interface_type == InterfaceType.WRAPPER:
-            if (
-                data.available() < 8
-                or _api_value(data, "get_uint16", "getUInt16")(data.position) != 1
-            ):
+            if data.available() < 8 or data.get_uint16(data.position) != 1:
                 return 8 - data.available()
-            return (
-                8
-                + _api_value(data, "get_uint16", "getUInt16")(data.position + 6)
-                - data.available()
-            )
+            return 8 + data.get_uint16(data.position + 6) - data.available()
         return 1
 
     getFrameSize = _deprecated_method(get_frame_size, "getFrameSize", "get_frame_size")

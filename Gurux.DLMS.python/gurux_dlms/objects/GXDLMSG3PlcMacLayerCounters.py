@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSG3PlcMacLayerCounters; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -259,61 +258,41 @@ class GXDLMSG3PlcMacLayerCounters(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.tx_data_packet_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TxDataPacketCount")
-        self.rx_data_packet_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("RxDataPacketCount")
-        self.tx_cmd_packet_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TxCmdPacketCount")
-        self.rx_cmd_packet_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("RxCmdPacketCount")
-        self.csma_fail_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CSMAFailCount")
-        self.csma_no_ack_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("CSMANoAckCount")
-        self.bad_crc_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("BadCrcCount")
-        self.tx_data_broadcast_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("TxDataBroadcastCount")
-        self.rx_data_broadcast_count = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("RxDataBroadcastCount")
+        self.tx_data_packet_count = reader.read_element_content_as_int(
+            "TxDataPacketCount"
+        )
+        self.rx_data_packet_count = reader.read_element_content_as_int(
+            "RxDataPacketCount"
+        )
+        self.tx_cmd_packet_count = reader.read_element_content_as_int(
+            "TxCmdPacketCount"
+        )
+        self.rx_cmd_packet_count = reader.read_element_content_as_int(
+            "RxCmdPacketCount"
+        )
+        self.csma_fail_count = reader.read_element_content_as_int("CSMAFailCount")
+        self.csma_no_ack_count = reader.read_element_content_as_int("CSMANoAckCount")
+        self.bad_crc_count = reader.read_element_content_as_int("BadCrcCount")
+        self.tx_data_broadcast_count = reader.read_element_content_as_int(
+            "TxDataBroadcastCount"
+        )
+        self.rx_data_broadcast_count = reader.read_element_content_as_int(
+            "RxDataBroadcastCount"
+        )
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TxDataPacketCount", self.tx_data_packet_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "RxDataPacketCount", self.rx_data_packet_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "TxCmdPacketCount", self.tx_cmd_packet_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "RxCmdPacketCount", self.rx_cmd_packet_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CSMAFailCount", self.csma_fail_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "CSMANoAckCount", self.csma_no_ack_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "BadCrcCount", self.bad_crc_count
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string("TxDataPacketCount", self.tx_data_packet_count)
+        writer.write_element_string("RxDataPacketCount", self.rx_data_packet_count)
+        writer.write_element_string("TxCmdPacketCount", self.tx_cmd_packet_count)
+        writer.write_element_string("RxCmdPacketCount", self.rx_cmd_packet_count)
+        writer.write_element_string("CSMAFailCount", self.csma_fail_count)
+        writer.write_element_string("CSMANoAckCount", self.csma_no_ack_count)
+        writer.write_element_string("BadCrcCount", self.bad_crc_count)
+        writer.write_element_string(
             "TxDataBroadcastCount", self.tx_data_broadcast_count
         )
-        _api_value(writer, "write_element_string", "writeElementString")(
+        writer.write_element_string(
             "RxDataBroadcastCount", self.rx_data_broadcast_count
         )
 

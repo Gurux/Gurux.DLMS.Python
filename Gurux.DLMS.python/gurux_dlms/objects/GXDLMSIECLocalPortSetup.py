@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSIECLocalPortSetup; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -263,57 +262,25 @@ class GXDLMSIECLocalPortSetup(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.default_mode = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("DefaultMode")
-        self.default_baudrate = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("DefaultBaudrate")
-        self.proposed_baudrate = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ProposedBaudrate")
-        self.response_time = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ResponseTime")
-        self.device_address = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("DeviceAddress")
-        self.password1 = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Password1")
-        self.password2 = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Password2")
-        self.password5 = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("Password5")
+        self.default_mode = reader.read_element_content_as_int("DefaultMode")
+        self.default_baudrate = reader.read_element_content_as_int("DefaultBaudrate")
+        self.proposed_baudrate = reader.read_element_content_as_int("ProposedBaudrate")
+        self.response_time = reader.read_element_content_as_int("ResponseTime")
+        self.device_address = reader.read_element_content_as_string("DeviceAddress")
+        self.password1 = reader.read_element_content_as_string("Password1")
+        self.password2 = reader.read_element_content_as_string("Password2")
+        self.password5 = reader.read_element_content_as_string("Password5")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DefaultMode", int(self.default_mode)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DefaultBaudrate", int(self.default_baudrate)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ProposedBaudrate", int(self.proposed_baudrate)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ResponseTime", int(self.response_time)
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "DeviceAddress", self.device_address
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Password1", self.password1
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Password2", self.password2
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "Password5", self.password5
-        )
+        writer.write_element_string("DefaultMode", int(self.default_mode))
+        writer.write_element_string("DefaultBaudrate", int(self.default_baudrate))
+        writer.write_element_string("ProposedBaudrate", int(self.proposed_baudrate))
+        writer.write_element_string("ResponseTime", int(self.response_time))
+        writer.write_element_string("DeviceAddress", self.device_address)
+        writer.write_element_string("Password1", self.password1)
+        writer.write_element_string("Password2", self.password2)
+        writer.write_element_string("Password5", self.password5)
 
     default_baudrate, defaultBaudrate = _migrated_attribute(
         "defaultBaudrate", "default_baudrate"

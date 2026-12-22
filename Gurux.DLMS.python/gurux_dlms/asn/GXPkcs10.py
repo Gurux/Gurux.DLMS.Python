@@ -31,7 +31,6 @@ import re
 import urllib.request
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _deprecated_property,
@@ -279,7 +278,7 @@ class GXPkcs10:
         signature = GXAsn1Converter._decode_ecdsa_signature(self.signature, size)
         if not e.verify(
             signature,
-            _api_value(tmp2, "sub_array", "subArray")(tmp2.position, tmp2.available()),
+            tmp2.sub_array(tmp2.position, tmp2.available()),
         ):
             raise ValueError("Invalid Signature.")
 
@@ -290,9 +289,7 @@ class GXPkcs10:
         else:
             alg = GXAsn1ObjectIdentifier("1.3.132.0.34")
 
-        subjectPKInfo = GXBitString(
-            _api_value(self.public_key, "raw_value", "rawValue"), 0
-        )
+        subjectPKInfo = GXBitString(self.public_key.raw_value, 0)
         tmp = GXArray([GXAsn1ObjectIdentifier("1.2.840.10045.2.1"), alg])
         attributes = GXAsn1Context()
         for k, v in self.attributes:
@@ -456,34 +453,20 @@ class GXPkcs10:
             if usage:
                 usage += ", "
             usage += '{"KeyUsage":'
-            if (
-                _api_value(it, "certificate_type", "certificateType")
-                == CertificateType.DIGITAL_SIGNATURE
-            ):
+            if it.certificate_type == CertificateType.DIGITAL_SIGNATURE:
                 usage += str(int(KeyUsage.DIGITAL_SIGNATURE))
-            elif (
-                _api_value(it, "certificate_type", "certificateType")
-                == CertificateType.KEY_AGREEMENT
-            ):
+            elif it.certificate_type == CertificateType.KEY_AGREEMENT:
                 usage += str(int(KeyUsage.KEY_AGREEMENT))
-            elif (
-                _api_value(it, "certificate_type", "certificateType")
-                == CertificateType.TLS
-            ):
+            elif it.certificate_type == CertificateType.TLS:
                 usage += str(int(KeyUsage.DIGITAL_SIGNATURE | KeyUsage.KEY_AGREEMENT))
             else:
                 raise ValueError("Invalid type.")
 
-            if (
-                _api_value(it, "extended_key_usage", "extendedKeyUsage")
-                != ExtendedKeyUsage.NONE
-            ):
+            if it.extended_key_usage != ExtendedKeyUsage.NONE:
                 usage += ', "ExtendedKeyUsage":'
-                usage += str(
-                    int(_api_value(it, "extended_key_usage", "extendedKeyUsage"))
-                )
+                usage += str(int(it.extended_key_usage))
             usage += ', "CSR":"'
-            usage += _api_value(it.certificate, "to_der", "toDer")()
+            usage += it.certificate.to_der()
             usage += '"}'
 
         der = '{"Certificates":[' + usage + "]}"
@@ -508,16 +491,9 @@ class GXPkcs10:
                 # Ignore empty.
                 if it:
                     x509 = GXx509Certificate.from_der(it)
-                    if _api_value(
-                        _api_value(
-                            certifications[pos].certificate, "public_key", "publicKey"
-                        ),
-                        "raw_value",
-                        "rawValue",
-                    ) != _api_value(
-                        _api_value(x509, "public_key", "publicKey"),
-                        "raw_value",
-                        "rawValue",
+                    if (
+                        certifications[pos].certificate.public_key.raw_value
+                        != x509.public_key.raw_value
                     ):
                         raise ValueError(
                             "Create certificate signingRequest generated wrong public key."
@@ -563,7 +539,11 @@ class GXPkcs10:
             Public key as in PEM string."""
         der = self.to_der()
         body = "\n".join(der[pos : pos + 64] for pos in range(0, len(der), 64))
-        return "-----BEGIN CERTIFICATE REQUEST-----\n" + body + "\n-----END CERTIFICATE REQUEST-----\n"
+        return (
+            "-----BEGIN CERTIFICATE REQUEST-----\n"
+            + body
+            + "\n-----END CERTIFICATE REQUEST-----\n"
+        )
 
     toPem = _deprecated_method(to_pem, "toPem", "to_pem")
 

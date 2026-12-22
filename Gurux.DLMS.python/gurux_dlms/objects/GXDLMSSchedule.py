@@ -27,8 +27,6 @@
 """Public protocol APIs for GXDLMSSchedule; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_slot,
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -96,9 +94,9 @@ class GXDLMSSchedule(GXDLMSObject, IGXDLMSBase):
     def delete(self, client, entry):
         """Remove entry from entries list. client: DLMS client. entry: Schedule entry. Returns Action bytes."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        data.set_uint8(DataType.STRUCTURE)
         # Add structure size.
-        _api_value(data, "set_uint8", "setUInt8")(2)
+        data.set_uint8(2)
         # firstIndex
         _GXCommon.set_data(None, data, DataType.UINT16, entry.index)
         # lastIndex
@@ -114,9 +112,9 @@ class GXDLMSSchedule(GXDLMSObject, IGXDLMSBase):
     def enable(self, client, entry):
         """Enable entry from entries list. client: DLMS client. entry: Schedule entries. Returns Action bytes."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        data.set_uint8(DataType.STRUCTURE)
         # Add structure size.
-        _api_value(data, "set_uint8", "setUInt8")(4)
+        data.set_uint8(4)
         # firstIndex
         _GXCommon.set_data(None, data, DataType.UINT16, entry.index)
         # lastIndex
@@ -134,9 +132,9 @@ class GXDLMSSchedule(GXDLMSObject, IGXDLMSBase):
     def disable(self, client, entry):
         """Disable entry from entries list. client: DLMS client. entry: Schedule entries. Returns Action bytes."""
         data = GXByteBuffer()
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
+        data.set_uint8(DataType.STRUCTURE)
         # Add structure size.
-        _api_value(data, "set_uint8", "setUInt8")(4)
+        data.set_uint8(4)
         # firstIndex
         _GXCommon.set_data(None, data, DataType.UINT16, 0)
         _GXCommon.set_data(None, data, DataType.UINT16, 0)
@@ -235,66 +233,58 @@ class GXDLMSSchedule(GXDLMSObject, IGXDLMSBase):
     @_canonical_api("addEntry", "add_entry", "class", {}, "method")
     def add_entry(cls, it, data):
         """Execute the add entry operation using the supplied protocol state."""
-        _api_value(data, "set_uint8", "setUInt8")(DataType.STRUCTURE)
-        _api_value(data, "set_uint8", "setUInt8")(10)
+        data.set_uint8(DataType.STRUCTURE)
+        data.set_uint8(10)
         # Add index.
-        _api_value(data, "set_uint8", "setUInt8")(DataType.UINT16)
-        _api_value(data, "set_uint16", "setUInt16")(it.index)
+        data.set_uint8(DataType.UINT16)
+        data.set_uint16(it.index)
         # Add enable.
-        _api_value(data, "set_uint8", "setUInt8")(DataType.BOOLEAN)
-        _api_value(data, "set_uint8", "setUInt8")(it.enable)
+        data.set_uint8(DataType.BOOLEAN)
+        data.set_uint8(it.enable)
         # Add logical Name.
-        _api_value(data, "set_uint8", "setUInt8")(DataType.OCTET_STRING)
-        _api_value(data, "set_uint8", "setUInt8")(6)
-        data.set(
-            _GXCommon.logical_name_to_bytes(
-                _api_value(it, "logical_name", "logicalName")
-            )
-        )
+        data.set_uint8(DataType.OCTET_STRING)
+        data.set_uint8(6)
+        data.set(_GXCommon.logical_name_to_bytes(it.logical_name))
         # Add script selector.
-        _api_value(data, "set_uint8", "setUInt8")(DataType.UINT16)
-        _api_value(data, "set_uint16", "setUInt16")(
-            _api_value(it, "script_selector", "scriptSelector")
-        )
+        data.set_uint8(DataType.UINT16)
+        data.set_uint16(it.script_selector)
         # Add switch time.
         _GXCommon.set_data(
             None,
             data,
             DataType.OCTET_STRING,
-            GXTime(_api_value(it, "switch_time", "switchTime")),
+            GXTime(it.switch_time),
         )
         # Add validity window.
-        _api_value(data, "set_uint8", "setUInt8")(DataType.UINT16)
-        _api_value(data, "set_uint16", "setUInt16")(
-            _api_value(it, "validity_window", "validityWindow")
-        )
+        data.set_uint8(DataType.UINT16)
+        data.set_uint16(it.validity_window)
         # Add exec week days.
         _GXCommon.set_data(
             None,
             data,
             DataType.BITSTRING,
-            GXBitString(_api_value(it, "exec_weekdays", "execWeekdays"), 7),
+            GXBitString(it.exec_weekdays, 7),
         )
         # Add exec spec days.
         _GXCommon.set_data(
             None,
             data,
             DataType.BITSTRING,
-            _api_value(it, "exec_spec_days", "execSpecDays"),
+            it.exec_spec_days,
         )
         # Add begin date.
         _GXCommon.set_data(
             None,
             data,
             DataType.OCTET_STRING,
-            GXDate(_api_value(it, "begin_date", "beginDate")),
+            GXDate(it.begin_date),
         )
         # Add end date.
         _GXCommon.set_data(
             None,
             data,
             DataType.OCTET_STRING,
-            GXDate(_api_value(it, "end_date", "endDate")),
+            GXDate(it.end_date),
         )
 
     addEntry = _deprecated_method(add_entry, "addEntry", "add_entry")
@@ -309,7 +299,7 @@ class GXDLMSSchedule(GXDLMSObject, IGXDLMSBase):
             return _GXCommon.logical_name_to_bytes(self.logical_name)
         if e.index == 2:
             data = GXByteBuffer()
-            _api_value(data, "set_uint8", "setUInt8")(DataType.ARRAY)
+            data.set_uint8(DataType.ARRAY)
             _GXCommon.set_object_count(len(self.entries), data)
             for it in self.entries:
                 self.add_entry(it, data)
@@ -329,24 +319,14 @@ class GXDLMSSchedule(GXDLMSObject, IGXDLMSBase):
         item = GXDLMSScheduleEntry()
         item.index = it[0]
         item.enable = it[1]
-        _api_slot(item, "logical_name", "logicalName").value = (
-            _GXCommon.to_logical_name(it[2])
-        )
-        _api_slot(item, "script_selector", "scriptSelector").value = it[3]
-        _api_slot(item, "switch_time", "switchTime").value = _GXCommon.change_type(
-            settings, it[4], DataType.TIME
-        )
-        _api_slot(item, "validity_window", "validityWindow").value = it[5]
-        _api_slot(item, "exec_weekdays", "execWeekdays").value = Weekdays(
-            _api_value(it[6], "to_integer", "toInteger")()
-        )
-        _api_slot(item, "exec_spec_days", "execSpecDays").value = str(it[7])
-        _api_slot(item, "begin_date", "beginDate").value = _GXCommon.change_type(
-            settings, it[8], DataType.DATE
-        )
-        _api_slot(item, "end_date", "endDate").value = _GXCommon.change_type(
-            settings, it[9], DataType.DATE
-        )
+        item.logical_name = _GXCommon.to_logical_name(it[2])
+        item.script_selector = it[3]
+        item.switch_time = _GXCommon.change_type(settings, it[4], DataType.TIME)
+        item.validity_window = it[5]
+        item.exec_weekdays = Weekdays(it[6].to_integer())
+        item.exec_spec_days = str(it[7])
+        item.begin_date = _GXCommon.change_type(settings, it[8], DataType.DATE)
+        item.end_date = _GXCommon.change_type(settings, it[9], DataType.DATE)
         return item
 
     createEntry = _deprecated_method(create_entry, "createEntry", "create_entry")
@@ -372,92 +352,53 @@ class GXDLMSSchedule(GXDLMSObject, IGXDLMSBase):
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
         self.entries = []
-        if _api_value(reader, "is_start_element", "isStartElement")("Entries", True):
-            while _api_value(reader, "is_start_element", "isStartElement")(
-                "Item", True
-            ):
+        if reader.is_start_element("Entries", True):
+            while reader.is_start_element("Item", True):
                 it = GXDLMSScheduleEntry()
-                it.index = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("Index")
-                it.enable = (
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("Enable")
-                    != 0
+                it.index = reader.read_element_content_as_int("Index")
+                it.enable = reader.read_element_content_as_int("Enable") != 0
+                it.logical_name = reader.read_element_content_as_string("LogicalName")
+                it.script_selector = reader.read_element_content_as_int(
+                    "ScriptSelector"
                 )
-                _api_slot(it, "logical_name", "logicalName").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("LogicalName")
-                _api_slot(it, "script_selector", "scriptSelector").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ScriptSelector")
-                _api_slot(it, "switch_time", "switchTime").value = _api_value(
-                    reader, "read_element_content_as_time", "readElementContentAsTime"
-                )("SwitchTime")
-                _api_slot(it, "validity_window", "validityWindow").value = _api_value(
-                    reader, "read_element_content_as_int", "readElementContentAsInt"
-                )("ValidityWindow")
-                _api_slot(it, "exec_weekdays", "execWeekdays").value = Weekdays(
-                    _api_value(
-                        reader, "read_element_content_as_int", "readElementContentAsInt"
-                    )("ExecWeekdays")
+                it.switch_time = reader.read_element_content_as_time("SwitchTime")
+                it.validity_window = reader.read_element_content_as_int(
+                    "ValidityWindow"
                 )
-                _api_slot(it, "exec_spec_days", "execSpecDays").value = _api_value(
-                    reader,
-                    "read_element_content_as_string",
-                    "readElementContentAsString",
-                )("ExecSpecDays")
-                _api_slot(it, "begin_date", "beginDate").value = _api_value(
-                    reader, "read_element_content_as_date", "readElementContentAsDate"
-                )("BeginDate")
-                _api_slot(it, "end_date", "endDate").value = _api_value(
-                    reader, "read_element_content_as_date", "readElementContentAsDate"
-                )("EndDate")
+                it.exec_weekdays = Weekdays(
+                    reader.read_element_content_as_int("ExecWeekdays")
+                )
+                it.exec_spec_days = reader.read_element_content_as_string(
+                    "ExecSpecDays"
+                )
+                it.begin_date = reader.read_element_content_as_date("BeginDate")
+                it.end_date = reader.read_element_content_as_date("EndDate")
                 self.entries.append(it)
-            _api_value(reader, "read_end_element", "readEndElement")("Entries")
+            reader.read_end_element("Entries")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
         if self.entries:
-            _api_value(writer, "write_start_element", "writeStartElement")("Entries")
+            writer.write_start_element("Entries")
             for it in self.entries:
-                _api_value(writer, "write_start_element", "writeStartElement")("Item")
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Index", it.index
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "Enable", it.enable
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "LogicalName", _api_value(it, "logical_name", "logicalName")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_start_element("Item")
+                writer.write_element_string("Index", it.index)
+                writer.write_element_string("Enable", it.enable)
+                writer.write_element_string("LogicalName", it.logical_name)
+                writer.write_element_string(
                     "ScriptSelector",
-                    _api_value(it, "script_selector", "scriptSelector"),
+                    it.script_selector,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "SwitchTime", _api_value(it, "switch_time", "switchTime")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
+                writer.write_element_string("SwitchTime", it.switch_time)
+                writer.write_element_string(
                     "ValidityWindow",
-                    _api_value(it, "validity_window", "validityWindow"),
+                    it.validity_window,
                 )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ExecWeekdays", int(_api_value(it, "exec_weekdays", "execWeekdays"))
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "ExecSpecDays", _api_value(it, "exec_spec_days", "execSpecDays")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "BeginDate", _api_value(it, "begin_date", "beginDate")
-                )
-                _api_value(writer, "write_element_string", "writeElementString")(
-                    "EndDate", _api_value(it, "end_date", "endDate")
-                )
-                _api_value(writer, "write_end_element", "writeEndElement")()
-            _api_value(writer, "write_end_element", "writeEndElement")()
+                writer.write_element_string("ExecWeekdays", int(it.exec_weekdays))
+                writer.write_element_string("ExecSpecDays", it.exec_spec_days)
+                writer.write_element_string("BeginDate", it.begin_date)
+                writer.write_element_string("EndDate", it.end_date)
+                writer.write_end_element()
+            writer.write_end_element()
 
     logical_name, logicalName = _migrated_attribute("logicalName", "logical_name")

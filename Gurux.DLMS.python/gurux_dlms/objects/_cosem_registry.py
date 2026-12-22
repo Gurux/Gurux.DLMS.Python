@@ -28,8 +28,6 @@
 
 from importlib import import_module
 
-from .._api_migration import _api_slot
-
 _OBJECTS = {
     68: ("gxdlms_arbitrator", "GXDLMSArbitrator", "Arbitrator"),
     170: ("gxdlms_attestation", "GXDLMSAttestation", "Attestation"),
@@ -178,7 +176,7 @@ def create_object(object_type):
         return None
     module, name, _ = entry
     result = getattr(import_module("gurux_dlms.objects." + module), name)()
-    _api_slot(result, "object_type", "objectType").value = object_type
+    result.object_type = object_type
     return result
 
 

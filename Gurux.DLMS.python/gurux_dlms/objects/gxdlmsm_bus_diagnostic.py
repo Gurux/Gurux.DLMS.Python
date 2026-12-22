@@ -32,6 +32,7 @@ from .gx_broadcast_frame_counter import GXBroadcastFrameCounter
 from .gx_capture_time import GXCaptureTime
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSMBusDiagnostic(_CosemObject):
     """Implement MBusDiagnostic attributes and protocol serialization.
 

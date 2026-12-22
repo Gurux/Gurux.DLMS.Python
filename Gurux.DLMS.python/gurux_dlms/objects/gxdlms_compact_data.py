@@ -54,10 +54,11 @@ class GXDLMSCompactData(_CosemObject):
         """Version 1 uses the five-field capture definition with restriction."""
         if self.version == 0:
             return self._BASE_ATTRIBUTES
-        return (self._BASE_ATTRIBUTES[0],
-                ("capture_objects", "CaptureObjects", "protected_objects"),
-                *self._BASE_ATTRIBUTES[2:])
-
+        return (
+            self._BASE_ATTRIBUTES[0],
+            ("capture_objects", "CaptureObjects", "protected_objects"),
+            *self._BASE_ATTRIBUTES[2:],
+        )
 
     _BASE_ATTRIBUTES = (
         ("buffer", "Buffer", DataType.OCTET_STRING),
@@ -112,10 +113,10 @@ class GXDLMSCompactData(_CosemObject):
     def _describe(value, description, contents):
         """Append a compact-array type description and its untagged value."""
         data_type = _GXCommon.get_dlms_data_type(value)
-        _api_value(description, "set_uint8", "setUInt8")(data_type)
+        description.set_uint8(data_type)
         if data_type in (DataType.ARRAY, DataType.STRUCTURE):
             if data_type == DataType.ARRAY:
-                _api_value(description, "set_uint16", "setUInt16")(len(value))
+                description.set_uint16(len(value))
             else:
                 _GXCommon.set_object_count(len(value), description)
             first = None
@@ -133,7 +134,7 @@ class GXDLMSCompactData(_CosemObject):
                         )
                     )
             if data_type == DataType.ARRAY and not value:
-                _api_value(description, "set_uint8", "setUInt8")(DataType.NONE)
+                description.set_uint8(DataType.NONE)
         else:
             encoded = GXByteBuffer()
             _write_value(None, encoded, data_type, value)
@@ -147,18 +148,18 @@ class GXDLMSCompactData(_CosemObject):
                 settings,
                 server,
                 target,
-                _api_value(capture, "attribute_index", "attributeIndex"),
+                capture.attribute_index,
             )
-            if _api_value(capture, "data_index", "dataIndex"):
-                if not isinstance(value, (list, tuple)) or not 1 <= _api_value(
-                    capture, "data_index", "dataIndex"
-                ) <= len(value):
+            if capture.data_index:
+                if not isinstance(
+                    value, (list, tuple)
+                ) or not 1 <= capture.data_index <= len(value):
                     raise ValueError(
                         _GXLocalizer.gettext(
                             "Capture data index is outside the source structure."
                         )
                     )
-                value = value[_api_value(capture, "data_index", "dataIndex") - 1]
+                value = value[capture.data_index - 1]
             fields.append(value)
         return _structure(fields)
 
@@ -204,7 +205,7 @@ class GXDLMSCompactData(_CosemObject):
     @staticmethod
     def _parse_description(data):
         """Parse one compact-array type description, including nested containers."""
-        data_type = DataType(_api_value(data, "get_uint8", "getUInt8")())
+        data_type = DataType(data.get_uint8())
         if data_type == DataType.STRUCTURE:
             return (
                 "structure",
@@ -214,7 +215,7 @@ class GXDLMSCompactData(_CosemObject):
                 ],
             )
         if data_type == DataType.ARRAY:
-            count = _api_value(data, "get_uint16", "getUInt16")()
+            count = data.get_uint16()
             return ("array", count, GXDLMSCompactData._parse_description(data))
         return data_type
 

@@ -30,6 +30,7 @@ from ._cosem_support import _CosemObject, _alias
 from ..enums import DataType, ObjectType
 
 
+# pylint: disable=too-many-instance-attributes
 class GXDLMSSFSKMacCounters(_CosemObject):
     """Implement SFSKMacCounters attributes and protocol serialization.
 

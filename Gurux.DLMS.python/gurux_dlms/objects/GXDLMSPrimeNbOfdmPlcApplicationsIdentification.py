@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSPrimeNbOfdmPlcApplicationsIdentification; obsolete spellings remain compatible."""
 
 from .._api_migration import (
-    _api_value,
     _canonical_api,
     _deprecated_method,
     _migrated_attribute,
@@ -208,27 +207,15 @@ class GXDLMSPrimeNbOfdmPlcApplicationsIdentification(GXDLMSObject, IGXDLMSBase):
 
     def load(self, reader):
         """Restore COSEM attributes from the supplied Gurux XML reader."""
-        self.firmware_version = _api_value(
-            reader, "read_element_content_as_string", "readElementContentAsString"
-        )("FirmwareVersion")
-        self.vendor_id = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("VendorId")
-        self.product_id = _api_value(
-            reader, "read_element_content_as_int", "readElementContentAsInt"
-        )("ProductId")
+        self.firmware_version = reader.read_element_content_as_string("FirmwareVersion")
+        self.vendor_id = reader.read_element_content_as_int("VendorId")
+        self.product_id = reader.read_element_content_as_int("ProductId")
 
     def save(self, writer):
         """Write the current COSEM attributes to the supplied Gurux XML writer."""
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "FirmwareVersion", self.firmware_version
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "VendorId", self.vendor_id
-        )
-        _api_value(writer, "write_element_string", "writeElementString")(
-            "ProductId", self.product_id
-        )
+        writer.write_element_string("FirmwareVersion", self.firmware_version)
+        writer.write_element_string("VendorId", self.vendor_id)
+        writer.write_element_string("ProductId", self.product_id)
 
     firmware_version, firmwareVersion = _migrated_attribute(
         "firmwareVersion", "firmware_version"

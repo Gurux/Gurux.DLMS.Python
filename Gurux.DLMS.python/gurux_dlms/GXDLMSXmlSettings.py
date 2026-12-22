@@ -27,7 +27,6 @@
 """Public protocol APIs for GXDLMSXmlSettings; obsolete spellings remain compatible."""
 
 from ._api_migration import (
-    _api_slot,
     _canonical_api,
     _deprecated_method,
     _keyword_aliases,
@@ -63,9 +62,7 @@ class GXDLMSXmlSettings:
             self.output_type != TranslatorOutputType.STANDARD_XML and numerics_as_hex
         )
         self.show_string_as_hex = is_hex
-        _api_slot(self.settings, "interface_type", "interfaceType").value = (
-            InterfaceType.PDU
-        )
+        self.settings.interface_type = InterfaceType.PDU
         self.settings.register_cipher(GXCiphering("ABCDEFGH".encode()))
         self.tags = list_
         self.result = AssociationResult.ACCEPTED
