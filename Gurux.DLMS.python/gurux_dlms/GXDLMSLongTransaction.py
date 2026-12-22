@@ -58,6 +58,8 @@ class GXDLMSLongTransaction:
         # Targets.
         """Initialize GXDLMSLongTransaction with the supplied configuration."""
         self.targets = for_targets
+        self.sign_response = False
+        self.signed_request = False
         # Executed command.
         self.command = for_command
         # Extra data from PDU.

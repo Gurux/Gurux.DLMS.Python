@@ -107,6 +107,7 @@ class GXDLMSServer(object):
         self.reply_data = GXByteBuffer()
         # Long get or read transaction information.
         self.transaction = None
+        self._signed_blocks = None
         # Server settings.
         self.settings = GXDLMSSettings(True, self)
         # Is server initialized.
@@ -1239,6 +1240,7 @@ class GXDLMSServer(object):
         self.settings.server_to_client_challenge = None
         self.received_data.clear()
         self.transaction = None
+        self._signed_blocks = None
         self.settings.count = 0
         self.settings.index = 0
         self.settings.connected = ConnectionState.NONE
@@ -1536,10 +1538,16 @@ class GXDLMSServer(object):
         frame_ = 0
         if self.reply_data:
             frame_ = self.settings.get_next_send(False)
+        if cmd not in (Command.NONE, Command.GENERAL_BLOCK_TRANSFER):
+            self._signed_blocks = None
         if cmd == Command.ACCESS_REQUEST:
             GXDLMSLNCommandHandler.handle_access_request(
                 self.settings, self, data, self.reply_data, None
             )
+            if not self.reply_data:
+                if GXDLMS.use_hdlc(self.settings.interface_type):
+                    self.settings.get_receiver_ready()
+                return None
         elif cmd == Command.SET_REQUEST:
             GXDLMSLNCommandHandler.handle_set_request(
                 self.settings, self, data, self.reply_data, None
@@ -1582,12 +1590,21 @@ class GXDLMSServer(object):
             self.settings.connected = ConnectionState.HDLC
             frame_ = Command.UA
         elif cmd == Command.GENERAL_BLOCK_TRANSFER:
-            if not self.handle_general_block_transfer(data, sr):
+            if self._signed_blocks is not None:
+                self._next_signed_block(data)
+            elif not self.handle_general_block_transfer(data, sr):
                 return None
         elif cmd == Command.NONE:
             pass
         else:
             raise Exception("Invalid command: " + str(cmd))
+        if (cmd in (Command.GET_REQUEST, Command.SET_REQUEST, Command.METHOD_REQUEST, Command.ACCESS_REQUEST)
+                and self.settings.negotiated_conformance & Conformance.GENERAL_BLOCK_TRANSFER):
+            offset = 3 if GXDLMS.use_hdlc(self.settings.interface_type) else 0
+            if (self.reply_data.size - offset > self.settings.max_pdu_size
+                    and self.reply_data.get_uint8(offset) == Command.GENERAL_SIGNING):
+                self._signed_blocks = (self.reply_data.array()[offset:], 0, 0)
+                self._next_signed_block(None)
         if self.settings.interface_type == InterfaceType.WRAPPER:
             reply = GXDLMS.get_wrapper_frame(self.settings, cmd, self.reply_data)
         else:
@@ -1598,6 +1615,31 @@ class GXDLMSServer(object):
         ):
             self.reset()
         return reply
+
+    def _next_signed_block(self, ack):
+        """Keep the original signed bytes until the last GBT block."""
+        payload, start, sent = self._signed_blocks
+        received = 0
+        if ack is not None:
+            ack.get_uint8()
+            received = ack.get_uint16()
+            if ack.get_uint16() != sent or _GXCommon.get_object_count(ack) or ack.available():
+                raise ValueError("Invalid signed GBT acknowledgement")
+        end = min(start + self.settings.max_pdu_size - 9, len(payload))
+        if end <= start or sent >= 0xFFFF:
+            raise ValueError("Invalid signed GBT size")
+        last = end == len(payload)
+        block = self.reply_data
+        block.clear()
+        block.set_uint8(Command.GENERAL_BLOCK_TRANSFER)
+        block.set_uint8(0x81 if last else 1)
+        block.set_uint16(sent + 1)
+        block.set_uint16(received)
+        _GXCommon.set_object_count(end - start, block)
+        block.set(payload[start:end])
+        if GXDLMS.use_hdlc(self.settings.interface_type):
+            GXDLMS.add_llc_bytes(self.settings, block)
+        self._signed_blocks = None if last else (payload, end, sent + 1)
 
     handleCommand = _deprecated_method(
         handle_command, "handleCommand", "handle_command"

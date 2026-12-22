@@ -126,7 +126,7 @@ def decode_compact_array(settings, buffer, info):
     """
     start = buffer.position
     try:
-        description = _read_description(buffer)
+        description = _read_description(buffer, info.depth)
         if description[0] == DataType.ARRAY:
             raise ValueError("A compact-array root cannot be an array descriptor")
         length = _GXCommon.get_object_count(buffer)

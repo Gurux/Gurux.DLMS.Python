@@ -74,6 +74,7 @@ class GXDLMSLNParameters:
         # DLMS settings.
         """Initialize GXDLMSLNParameters with the supplied configuration."""
         self.settings = for_settings
+        self.sign_response = False
         self.invoke_id = for_invoke_id
         self.block_index = self.settings.block_index
         self.block_number_ack = self.settings.block_number_ack

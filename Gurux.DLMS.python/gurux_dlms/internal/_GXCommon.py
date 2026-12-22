@@ -326,6 +326,8 @@ class _GXCommon:
             info.complete = False
             return None
         if info.type_ in (DataType.ARRAY, DataType.STRUCTURE):
+            if info.depth >= 64:
+                raise ValueError("Data nesting is too deep")
             value = cls.get_array(settings, data, info, startIndex)
         elif info.type_ in _DELTA_TYPES:
             wrapper, reader, _, _ = _DELTA_TYPES[info.type_]
@@ -457,6 +459,7 @@ class _GXCommon:
         pos = info.index
         while pos != info.count:
             info2 = _GXDataInfo()
+            info2.depth = info.depth + 1
             info2.xml = info.xml
             tmp = cls.get_data(settings, buff, info2)
             if not info2.complete:
@@ -963,7 +966,13 @@ class _GXCommon:
     @classmethod
     @_canonical_api("getDataTypes", "get_data_types", "class", {}, "method")
     def get_data_types(cls, buff, cols, len_):
-        """Return the current data types value."""
+        """Read a list of compact-array type descriptions."""
+        cls._read_data_types(buff, cols, len_, 0)
+
+    @classmethod
+    def _read_data_types(cls, buff, cols, len_, depth):
+        if depth > 64:
+            raise ValueError("Data nesting is too deep")
         dt = None
         pos = 0
         while pos != len_:
@@ -972,7 +981,7 @@ class _GXCommon:
                 cnt = buff.get_uint16()
                 tmp = []
                 tmp2 = []
-                cls.get_data_types(buff, tmp, 1)
+                cls._read_data_types(buff, tmp, 1, depth + 1)
                 i = 0
                 while i != cnt:
                     tmp2.append(tmp)
@@ -980,7 +989,7 @@ class _GXCommon:
                 cols.append(tmp2)
             elif dt == DataType.STRUCTURE:
                 tmp = []
-                cls.get_data_types(buff, tmp, buff.get_uint8())
+                cls._read_data_types(buff, tmp, buff.get_uint8(), depth + 1)
                 cols.append(tmp)
             else:
                 cols.append(dt)

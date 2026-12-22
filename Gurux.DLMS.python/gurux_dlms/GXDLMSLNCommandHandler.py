@@ -54,8 +54,11 @@ from .ConnectionState import ConnectionState
 from .objects.GXDLMSAssociationLogicalName import GXDLMSAssociationLogicalName
 from .objects.GXDLMSSecuritySetup import GXDLMSSecuritySetup
 from .GXDLMS import GXDLMS
+from . import _general_signing
+from .enums.AccessMode3 import AccessMode3
 from .GXDLMSLongTransaction import GXDLMSLongTransaction
 from .enums.AccessMode import AccessMode
+from .enums.Conformance import Conformance
 from .enums.MethodAccessMode import MethodAccessMode
 from .objects.GXDLMSProfileGeneric import GXDLMSProfileGeneric
 
@@ -173,6 +176,8 @@ class GXDLMSLNCommandHandler:
         elif type_ == SetRequestType.WITH_DATA_BLOCK:
             cls.hanle_set_request_with_data_block(settings, server, data, p, xml)
         elif type_ == SetRequestType.WITH_LIST:
+            if not xml:
+                return cls._write_list(settings, server, data, reply_data, p, False)
             cls.hanle_set_request_with_list(settings, invoke, server, data, xml)
         else:
             settings.reset_block_index()
@@ -319,6 +324,7 @@ class GXDLMSLNCommandHandler:
             obj = _api_value(server, "on_find_object", "onFindObject")(
                 ot, 0, _GXCommon.to_logical_name(ln)
             )
+        p = GXDLMSLNParameters(settings, invoke_id, Command.GET_RESPONSE, 1, None, bb, 0)
         e = ValueEventArgs(server, obj, attributeIndex, selector, parameters)
         e.invoke_id = invoke_id
         if obj is None:
@@ -326,10 +332,8 @@ class GXDLMSLNCommandHandler:
             status = ErrorCode.UNDEFINED_OBJECT
         else:
             e.invoke_id = invoke_id
-            if (
-                _api_value(server, "on_get_attribute_access", "onGetAttributeAccess")(e)
-                == AccessMode.NO_ACCESS
-            ):
+            access = _api_value(server, "on_get_attribute_access", "onGetAttributeAccess")(e)
+            if not access & AccessMode.READ or not cls._protect(settings, server, e, access, False, p):
                 #  Read Write denied.
                 status = ErrorCode.READ_WRITE_DENIED
             else:
@@ -369,20 +373,14 @@ class GXDLMSLNCommandHandler:
                 else:
                     GXDLMS.append_data(settings, obj, attributeIndex, bb, value)
                 status = e.error
-        GXDLMS.get_ln_pdu(
-            GXDLMSLNParameters(
-                settings,
-                e.invoke_id,
-                Command.GET_RESPONSE,
-                1,
-                None,
-                bb,
-                status,
-            ),
-            reply_data,
-        )
+        p.invoke_id, p.status = e.invoke_id, status
+        GXDLMS.get_ln_pdu(p, reply_data)
         if settings.count != settings.index or len(bb) != bb.position:
             server.transaction = GXDLMSLongTransaction([e], Command.GET_REQUEST, bb)
+            server.transaction.sign_response = p.sign_response
+            server.transaction.signed_request = (
+                getattr(getattr(server, "info", None), "ciphered_command", None) == Command.GENERAL_SIGNING
+            )
 
     getRequestNormal = _deprecated_method(
         get_request_normal, "getRequestNormal", "get_request_normal"
@@ -449,6 +447,10 @@ class GXDLMSLNCommandHandler:
         if server.transaction is None:
             p.status = int(ErrorCode.NO_LONG_GET_OR_READ_IN_PROGRESS)
         else:
+            if (not streaming and server.transaction.signed_request
+                    and server.info.ciphered_command != Command.GENERAL_SIGNING):
+                raise ValueError("Signed GET continuation required")
+            p.sign_response = not streaming and server.transaction.sign_response
             bb.set(server.transaction.data)
             moreData = settings.index != settings.get_count()
             if moreData:
@@ -504,6 +506,9 @@ class GXDLMSLNCommandHandler:
     def get_request_with_list(cls, settings, invoke_id, server, data, reply_data, xml):
         """Handle get request with list command. Received data."""
         bb = GXByteBuffer()
+        p = GXDLMSLNParameters(
+            settings, invoke_id, Command.GET_RESPONSE, 3, None, bb, 0xFF
+        )
         pos = int()
         cnt = _GXCommon.get_object_count(data)
         _GXCommon.set_object_count(cnt, bb)
@@ -560,28 +565,24 @@ class GXDLMSLNCommandHandler:
                     arg.error = ErrorCode.UNDEFINED_OBJECT
                     list_.append(arg)
                 else:
-                    if (
-                        _api_value(
-                            server, "on_get_attribute_access", "onGetAttributeAccess"
-                        )(arg)
-                        == AccessMode.NO_ACCESS
-                    ):
-                        #  Read Write denied.
+                    access = _api_value(server, "on_get_attribute_access", "onGetAttributeAccess")(arg)
+                    if not access & AccessMode.READ or not cls._protect(settings, server, arg, access, False, p):
                         arg.error = ErrorCode.READ_WRITE_DENIED
-                        list_.append(arg)
-                    else:
-                        list_.append(arg)
+                    list_.append(arg)
             pos += 1
         if xml:
             xml.append_end_tag(TranslatorTags.ATTRIBUTE_DESCRIPTOR_LIST)
             return
-        _api_value(server, "on_pre_read", "onPreRead")(list_)
+        admitted = [item for item in list_ if not item.error]
+        if admitted:
+            _api_value(server, "on_pre_read", "onPreRead")(admitted)
         value = None
         pos = 0
-        p = GXDLMSLNParameters(
-            settings, invoke_id, Command.GET_RESPONSE, 3, None, bb, 0xFF
-        )
         for it in list_:
+            if it.error:
+                bb.set_uint8(1)
+                bb.set_uint8(it.error)
+                continue
             try:
                 if it.handled:
                     value = it.value
@@ -594,14 +595,18 @@ class GXDLMSLNCommandHandler:
                     GXDLMS.append_data(settings, it.target, it.index, bb, value)
                 p.invoke_id = it.invoke_id
             except Exception:
+                bb.set_uint8(1)
                 bb.set_uint8(ErrorCode.HARDWARE_FAULT)
-            if settings.index != settings.count:
-                server.transaction = GXDLMSLongTransaction(
-                    list_, Command.GET_REQUEST, None
-                )
             pos += 1
-        _api_value(server, "on_post_read", "onPostRead")(list_)
+        if admitted:
+            _api_value(server, "on_post_read", "onPostRead")(admitted)
         GXDLMS.get_ln_pdu(p, reply_data)
+        if settings.index != settings.count or bb.available():
+            server.transaction = GXDLMSLongTransaction(admitted, Command.GET_REQUEST, bb)
+            server.transaction.sign_response = p.sign_response
+            server.transaction.signed_request = (
+                getattr(getattr(server, "info", None), "ciphered_command", None) == Command.GENERAL_SIGNING
+            )
 
     getRequestWithList = _deprecated_method(
         get_request_with_list, "getRequestWithList", "get_request_with_list"
@@ -691,7 +696,7 @@ class GXDLMSLNCommandHandler:
                 e
             )
             #  If write is denied.
-            if am not in (AccessMode.WRITE, AccessMode.READ_WRITE):
+            if not am & AccessMode.WRITE or not cls._protect(settings, server, e, am, False, p):
                 #  Read Write denied.
                 p.status = ErrorCode.READ_WRITE_DENIED
             else:
@@ -704,7 +709,11 @@ class GXDLMSLNCommandHandler:
                     list_ = [e]
                     if p.multiple_blocks:
                         server.transaction = GXDLMSLongTransaction(
-                            list_, Command.GET_REQUEST, data
+                            list_, Command.SET_REQUEST, data
+                        )
+                        server.transaction.sign_response = p.sign_response
+                        server.transaction.signed_request = (
+                            getattr(getattr(server, "info", None), "ciphered_command", None) == Command.GENERAL_SIGNING
                         )
                     _api_value(server, "on_pre_write", "onPreWrite")(list_)
                     if e.error != ErrorCode.OK:
@@ -760,6 +769,12 @@ class GXDLMSLNCommandHandler:
                     data.remaining_hex_string(False),
                 )
                 xml.append_end_tag(TranslatorTags.DATA_BLOCK)
+                return
+            p.sign_response = server.transaction.sign_response
+            if (server.transaction.signed_request and server.info.ciphered_command != Command.GENERAL_SIGNING
+                    or not cls._protect(settings, server, server.transaction.targets[0], 0, False, p)):
+                p.status = ErrorCode.READ_WRITE_DENIED
+                server.transaction = None
                 return
             server.transaction.data.set(data)
             if not p.multiple_blocks:
@@ -937,6 +952,9 @@ class GXDLMSLNCommandHandler:
         type_ = data.get_uint8()
         invokeId = data.get_uint8()
         settings.update_invoke_id(invokeId)
+        p = GXDLMSLNParameters(settings, invokeId, Command.METHOD_RESPONSE, 1, None, bb, error)
+        if not xml and type_ == ActionRequestType.WITH_LIST:
+            return cls._write_list(settings, server, data, reply_data, p, True)
         ci = data.get_uint16()
         ot = ObjectType(ci)
         ln = bytearray(6)
@@ -996,10 +1014,9 @@ class GXDLMSLNCommandHandler:
         else:
             e = ValueEventArgs(server, obj, id_, 0, parameters)
             e.invoke_id = invokeId
-            if (
-                _api_value(server, "on_get_method_access", "onGetMethodAccess")(e)
-                == MethodAccessMode.NO_ACCESS
-            ):
+            access = _api_value(server, "on_get_method_access", "onGetMethodAccess")(e)
+            if (not access & MethodAccessMode.ACCESS and access != MethodAccessMode.AUTHENTICATED_ACCESS
+                    or not cls._protect(settings, server, e, access, True, p)):
                 error = ErrorCode.READ_WRITE_DENIED
             else:
                 _api_value(server, "on_pre_action", "onPreAction")([e])
@@ -1026,9 +1043,7 @@ class GXDLMSLNCommandHandler:
                     error = e.error
                     bb.set_uint8(0)
                 invokeId = int(e.invoke_id)
-        p = GXDLMSLNParameters(
-            settings, invokeId, Command.METHOD_RESPONSE, 1, None, bb, error
-        )
+        p.invoke_id, p.status = invokeId, error
         GXDLMS.get_ln_pdu(p, reply_data)
         if isinstance(obj, (GXDLMSAssociationLogicalName,)) and id_ == 1:
             if obj.association_status == AssociationStatus.ASSOCIATED:
@@ -1060,7 +1075,10 @@ class GXDLMSLNCommandHandler:
     def handle_access_request(cls, settings, server, data, reply, xml):
         # pylint: disable=bad-option-value,redefined-variable-type
         """Execute the handle access request operation using the supplied protocol state."""
-        if xml is None and not settings.accept_connection():
+        if xml is None and (
+            not settings.accept_connection()
+            or not settings.negotiated_conformance & Conformance.ACCESS
+        ):
             reply.set(
                 _api_value(
                     server,
@@ -1076,20 +1094,17 @@ class GXDLMSLNCommandHandler:
         invokeId = data.get_uint32()
         settings.set_long_invoke_id(invokeId)
         len_ = _GXCommon.get_object_count(data)
+        if xml is None and len_ not in (0, 4, 5, 12):
+            raise ValueError("Invalid ACCESS timestamp.")
         tmp = None
         if len_ != 0:
             tmp = bytearray(len_)
             data.get(tmp)
-            if xml is None:
-                dt = DataType.DATETIME
-                if len_ == 4:
-                    dt = DataType.TIME
-                elif len_ == 5:
-                    dt = DataType.DATE
-                info = _GXDataInfo()
-                info.type = dt
-                _GXCommon.get_data(settings, GXByteBuffer(tmp), info)
         cnt = _GXCommon.get_object_count(data)
+        start = data.position
+        if xml is None and not 1 <= cnt <= 16:
+            raise ValueError("Invalid ACCESS operation count.")
+        operations = []
         if xml:
             xml.append_start_tag(Command.ACCESS_REQUEST)
             xml.append_line(
@@ -1120,6 +1135,8 @@ class GXDLMSLNCommandHandler:
             ln = bytearray(6)
             data.get(ln)
             attributeIndex = data.get_uint8()
+            if xml is None:
+                operations.append((type_, ci, _GXCommon.to_logical_name(ln), attributeIndex))
             if xml:
                 xml.append_start_tag(TranslatorTags.ACCESS_REQUEST_SPECIFICATION)
                 xml.append_start_tag(Command.ACCESS_REQUEST, type_)
@@ -1135,6 +1152,54 @@ class GXDLMSLNCommandHandler:
                 xml.integer_to_hex(cnt, 2),
             )
         cnt = _GXCommon.get_object_count(data)
+        if xml is None:
+            if cnt != len(operations):
+                raise ValueError("ACCESS list sizes differ.")
+            # Validate the entire list before running any operation.
+            inputs = []
+            for _ in operations:
+                info = _GXDataInfo()
+                inputs.append(_GXCommon.get_data(settings, data, info))
+                if not info.complete:
+                    raise ValueError("Incomplete ACCESS data.")
+            if data.available():
+                raise ValueError("Unexpected ACCESS data.")
+            body = GXByteBuffer()
+            describe = bool(invokeId & 0x10000000)
+            body.set_uint8(int(describe))
+            if describe:
+                _GXCommon.set_object_count(cnt, body)
+                body.set(data.array()[start:start + 10 * cnt])
+            _GXCommon.set_object_count(cnt, body)
+            results = GXByteBuffer()
+            _GXCommon.set_object_count(cnt, results)
+            stopped = False
+            params = GXDLMSLNParameters(
+                settings, invokeId, Command.ACCESS_RESPONSE, 0xFF, None, body, 0xFF
+            )
+            signed = getattr(getattr(server, "info", None), "ciphered_command", None)
+            params.sign_response = signed == Command.GENERAL_SIGNING or _general_signing.enabled(settings.cipher)
+            for operation, value in zip(operations, inputs):
+                output = GXByteBuffer()
+                try:
+                    if stopped:
+                        status = ErrorCode.READ_WRITE_DENIED
+                    else:
+                        status = cls._access_item(settings, server, operation, value, output, params)
+                except (ValueError, TypeError, IndexError, OverflowError):
+                    status = ErrorCode.HARDWARE_FAULT
+                if status and invokeId & 0x20000000:
+                    stopped = True
+                if status or not output:
+                    body.set_uint8(DataType.NONE)
+                else:
+                    body.set(output)
+                results.set_uint8(operation[0])
+                results.set_uint8(status)
+            if invokeId & 0x40000000:
+                body.set(results)
+                GXDLMS.get_ln_pdu(params, reply)
+            return
         pos = 0
         while pos != cnt:
             di = _GXDataInfo()
@@ -1155,6 +1220,162 @@ class GXDLMSLNCommandHandler:
             xml.append_end_tag(TranslatorTags.ACCESS_REQUEST_LIST_OF_DATA)
             xml.append_end_tag(TranslatorTags.ACCESS_REQUEST_BODY)
             xml.append_end_tag(Command.ACCESS_REQUEST)
+
+    @classmethod
+    def _write_list(cls, settings, server, data, reply, params, action):
+        service = Conformance.ACTION if action else Conformance.SET
+        if not settings.negotiated_conformance & service or not settings.connected & ConnectionState.DLMS:
+            raise ValueError("Service was not negotiated")
+        count = _GXCommon.get_object_count(data)
+        if not 0 < count <= data.available() // 9:
+            raise ValueError("Invalid descriptor count")
+        items = []
+        kind = AccessServiceCommandType.ACTION if action else AccessServiceCommandType.SET
+        for _ in range(count):
+            ci = data.get_uint16()
+            ln = bytearray(6)
+            data.get(ln)
+            index = data.get_uint8()
+            if not action and data.get_uint8():
+                raise ValueError("Unsupported selective write")
+            items.append((kind, ci, _GXCommon.to_logical_name(ln), index))
+        if _GXCommon.get_object_count(data) != count:
+            raise ValueError("Mismatched list size")
+        values = []
+        for _ in items:
+            info = _GXDataInfo()
+            values.append(_GXCommon.get_data(settings, data, info))
+            if not info.complete:
+                raise ValueError("Incomplete list item")
+        if data.available():
+            raise ValueError("Trailing list data")
+        params.request_type = 3 if action else 5
+        params.status = 0xFF
+        params.data = GXByteBuffer()
+        _GXCommon.set_object_count(count, params.data)
+        for item, value in zip(items, values):
+            output = GXByteBuffer()
+            status = cls._access_item(settings, server, item, value, output, params)
+            params.data.set_uint8(status)
+            if action:
+                params.data.set_uint8(int(bool(output) and not status))
+                if output and not status:
+                    params.data.set_uint8(0)
+                    params.data.set(output)
+        GXDLMS.get_ln_pdu(params, reply)
+
+    @staticmethod
+    def _protect(settings, server, event, access, action, params):
+        obj, index = event.target, event.index
+        required = int(obj.get_method_access3(index) if action else obj.get_access3(index))
+        if not isinstance(access, (AccessMode, MethodAccessMode)):
+            required |= int(access)
+        command = getattr(getattr(server, "info", None), "ciphered_command", None)
+        security = int(settings.cipher.security) if settings.cipher else 0
+        # Map AccessMode3 authentication and encryption flags to the security control byte.
+        request = (required & 0x0C) << 2
+        response = (required & 0x60) >> 1
+        if request and (not isinstance(command, int) or not command or security & request != request):
+            return False
+        if security & response != response:
+            return False
+        if required & AccessMode3.DIGITALLY_SIGNED_REQUEST and command != Command.GENERAL_SIGNING:
+            return False
+        if command == Command.GENERAL_SIGNING or _general_signing.enabled(settings.cipher) or params.sign_response or required & AccessMode3.DIGITALLY_SIGNED_RESPONSE:
+            if not GXDLMSLNCommandHandler._can_sign_access(settings):
+                return False
+            params.sign_response = True
+        return True
+
+    @staticmethod
+    def _can_sign_access(settings):
+        if settings.cipher is None:
+            return False
+        try:
+            _general_signing.response_key(settings)
+            return True
+        except (ValueError, TypeError, IndexError):
+            return False
+
+    @staticmethod
+    def _access_item(settings, server, operation, value, output, params):
+        kind, class_id, name, index = operation
+        obj = settings.objects.find_by_ln(class_id, name)
+        if obj is None:
+            return ErrorCode.UNAVAILABLE_OBJECT
+        action = kind == AccessServiceCommandType.ACTION
+        if not index and kind == AccessServiceCommandType.GET and class_id == 1:
+            output.set_uint8(DataType.STRUCTURE)
+            output.set_uint8(2)
+            for attribute in (1, 2):
+                result = GXDLMSLNCommandHandler._access_item(
+                    settings, server, (kind, class_id, name, attribute), None, output, params
+                )
+                if result:
+                    return result
+            return ErrorCode.OK
+        if not 1 <= index <= (obj.get_method_count() if action else obj.get_attribute_count()):
+            return ErrorCode.READ_WRITE_DENIED
+        event = ValueEventArgs(server, obj, index, 0, value if action else None)
+        if kind == AccessServiceCommandType.SET and index == 1:
+            return ErrorCode.READ_WRITE_DENIED
+        # Scope the nested ACCESS service to this permission check.
+        negotiated = settings.negotiated_conformance
+        try:
+            if action:
+                settings.negotiated_conformance = negotiated | Conformance.ACTION
+                access = server.on_get_method_access(event)
+            else:
+                if kind == AccessServiceCommandType.SET:
+                    settings.negotiated_conformance = negotiated | Conformance.SET
+                access = server.on_get_attribute_access(event)
+        finally:
+            settings.negotiated_conformance = negotiated
+        if not GXDLMSLNCommandHandler._protect(settings, server, event, access, action, params):
+            return ErrorCode.READ_WRITE_DENIED
+        args = [event]
+        if action:
+            if access != MethodAccessMode.AUTHENTICATED_ACCESS and not access & MethodAccessMode.ACCESS:
+                return ErrorCode.READ_WRITE_DENIED
+            server.on_pre_action(args)
+            if not event.error:
+                answer = event.value if event.handled else obj.invoke(settings, event)
+                if answer is not None and not event.error:
+                    if event.byte_array:
+                        output.set(answer)
+                    else:
+                        _GXCommon.set_data(
+                            settings, output, _GXCommon.get_dlms_data_type(answer), answer
+                        )
+            server.on_post_action(args)
+        elif kind == AccessServiceCommandType.GET:
+            if not access & AccessMode.READ:
+                return ErrorCode.READ_WRITE_DENIED
+            server.on_pre_read(args)
+            if not event.error:
+                answer = event.value if event.handled else obj.get_value(settings, event)
+                if settings.index != settings.count:
+                    settings.index = settings.count = 0
+                    event.error = ErrorCode.READ_WRITE_DENIED
+                elif not event.error:
+                    if event.byte_array:
+                        output.set(answer)
+                    else:
+                        GXDLMS.append_data(settings, obj, index, output, answer)
+            server.on_post_read(args)
+        else:
+            if not access & AccessMode.WRITE:
+                return ErrorCode.READ_WRITE_DENIED
+            if isinstance(value, (bytes, bytearray)):
+                dt = obj.get_data_type(index)
+                if dt not in (DataType.NONE, DataType.OCTET_STRING, DataType.STRUCTURE):
+                    value = _GXCommon.change_type(settings, value, dt)
+            event.value = value
+            server.on_pre_write(args)
+            if not event.handled and not event.error:
+                obj.set_value(settings, event)
+            server.on_post_write(args)
+        return event.error
 
     handleAccessRequest = _deprecated_method(
         handle_access_request, "handleAccessRequest", "handle_access_request"

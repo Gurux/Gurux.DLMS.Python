@@ -49,8 +49,8 @@ def _read_field(buffer):
     return bytes(value)
 
 
-def sign(settings, content):
-    """Sign the header and content, excluding the tag and content length."""
+def response_key(settings):
+    """Validate signing prerequisites before invoking an ACCESS operation."""
     cipher = settings.cipher
     local, peer = _titles(settings)
     scheme, width = _scheme(cipher)
@@ -61,6 +61,14 @@ def sign(settings, content):
         or len(private.raw_value) != width
     ):
         raise ValueError("Missing or incompatible private signing key")
+    if getattr(cipher, "invocation_counter", 0) > 0xFFFFFFFF:
+        raise ValueError("Invocation counter exhausted")
+    return local, peer, private
+
+
+def sign(settings, content):
+    """Sign the header and content, excluding the tag and content length."""
+    local, peer, private = response_key(settings)
     # Empty transaction ID, date-time and other-information fields.
     header = b"\x00" + _field(local) + _field(peer) + b"\x00\x00"
     # GXEcdsa already returns the DLMS fixed-width r || s representation.

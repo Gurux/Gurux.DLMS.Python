@@ -437,6 +437,7 @@ class GXDLMS:
             and (
                 p.settings.cipher.security != Security.NONE
                 or _general_signing.enabled(p.settings.cipher)
+                or p.sign_response
             )
         )
         len_ = 0
@@ -627,7 +628,10 @@ class GXDLMS:
                             p.data.set(tmp)
                             reply.size = 0
                             len_ = p.data.size
-                            if 7 + len_ > p.settings.max_pdu_size:
+                            # The server splits the complete signature envelope, never its plaintext.
+                            if p.settings.is_server and tmp[0] == Command.GENERAL_SIGNING:
+                                p.multiple_blocks = False
+                            elif 7 + len_ > p.settings.max_pdu_size:
                                 len_ = p.settings.max_pdu_size - 7
                             ciphering = False
                     elif (
@@ -731,7 +735,10 @@ class GXDLMS:
         cmd = 0
         key = None
         cipher = p.settings.cipher
-        if (
+        if p.command in (Command.ACCESS_REQUEST, Command.ACCESS_RESPONSE):
+            cmd = Command.GENERAL_DED_CIPHERING if cipher.dedicated_key else Command.GENERAL_GLO_CIPHERING
+            key = cipher.dedicated_key or cipher.block_cipher_key
+        elif (
             (p.settings.connected & ConnectionState.DLMS) == 0
             or (p.settings.negotiated_conformance & Conformance.GENERAL_PROTECTION) == 0
         ) and (
@@ -762,7 +769,7 @@ class GXDLMS:
             key = cipher.broadcast_block_cipher_key
             if len(key or b"") != (32 if cipher.security_suite == 2 else 16):
                 raise ValueError("A broadcast block cipher key is required")
-        if _general_signing.enabled(cipher) and cipher.security:
+        if _general_signing.enabled(cipher) and cipher.security and p.command not in (Command.ACCESS_REQUEST, Command.ACCESS_RESPONSE):
             cmd = (
                 cls.get_ded_message if cipher.dedicated_key else cls.get_glo_message
             )(p.command)
@@ -825,7 +832,7 @@ class GXDLMS:
             tmp = cls._encrypt_pdu(p.settings, s, data)
         else:
             tmp = data.array() if isinstance(data, GXByteBuffer) else data
-        if _general_signing.enabled(cipher):
+        if _general_signing.enabled(cipher) or getattr(p, "sign_response", False):
             tmp = _general_signing.sign(p.settings, tmp)
         p.settings.cipher.invocation_counter = p.settings.cipher.invocation_counter + 1
         return tmp
@@ -3154,7 +3161,18 @@ class GXDLMS:
     @classmethod
     @_canonical_api("getPdu", "get_pdu", "class", {}, "method")
     def get_pdu(cls, settings, data):
-        """Return the current pdu value."""
+        """Decode one PDU, counting the outermost message as level one."""
+        depth = getattr(settings, "_pdu_depth", 0)
+        if depth >= 64:
+            raise ValueError("PDU nesting is too deep")
+        settings._pdu_depth = depth + 1
+        try:
+            return cls._parse_pdu(settings, data)
+        finally:
+            settings._pdu_depth = depth
+
+    @classmethod
+    def _parse_pdu(cls, settings, data):
         cmd = data.command
         if data.command == Command.NONE:
             if data.data.size - data.data.position == 0:
@@ -3255,6 +3273,7 @@ class GXDLMS:
                 Command.WRITE_REQUEST,
                 Command.SET_REQUEST,
                 Command.METHOD_REQUEST,
+                Command.ACCESS_REQUEST,
                 Command.RELEASE_REQUEST,
             ):
                 pass
@@ -3511,6 +3530,10 @@ class GXDLMS:
                     settings.cipher.authentication_key,
                 )
             tmp = cls._decrypt_pdu(settings, p, data.data)
+            if tmp and tmp[0] in (Command.ACCESS_REQUEST, Command.GET_REQUEST, Command.SET_REQUEST, Command.METHOD_REQUEST):
+                if p.security != settings.cipher.security or p.security_suite != settings.cipher.security_suite:
+                    raise ValueError("Unexpected service protection")
+                data.ciphered_command = data.command
             if data.is_complete and (data.more_data & RequestTypes.FRAME) == 0:
                 # pylint: disable=W0212
                 settings._onPduEventHandler(data.more_data == 0, tmp)
@@ -3520,7 +3543,7 @@ class GXDLMS:
             if data.command in (Command.DATA_NOTIFICATION, Command.INFORMATION_REPORT):
                 data.command = Command.NONE
                 data.data.position = data.data.position - 1
-                GXDLMS.get_pdu(cls, settings, data)
+                GXDLMS.get_pdu(settings, data)
         else:
             data.data.position = data.data.position - 1
 

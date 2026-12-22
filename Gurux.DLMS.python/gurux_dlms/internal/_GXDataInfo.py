@@ -41,6 +41,7 @@ class _GXDataInfo:
 
     def __init__(self):
         """Constructor."""
+        self.depth = 0
         # Last array index.
         self.index = 0
         # Items count in array.
